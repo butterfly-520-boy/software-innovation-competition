@@ -1,0 +1,599 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$ref": "#/$defs/Evidence",
+  "$defs": {
+    "Evidence": {
+      "properties": {
+        "evidence_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,95}$",
+          "title": "Evidence Id"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1.0,
+          "title": "Version"
+        },
+        "product_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,95}$",
+          "title": "Product Id"
+        },
+        "variant_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,95}$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Variant Id"
+        },
+        "metric_id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_.]{0,95}$",
+          "title": "Metric Id"
+        },
+        "value": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/NumberValue"
+            },
+            {
+              "$ref": "#/$defs/MoneyValue"
+            },
+            {
+              "$ref": "#/$defs/BooleanValue"
+            },
+            {
+              "$ref": "#/$defs/TextValue"
+            },
+            {
+              "$ref": "#/$defs/MissingValue"
+            },
+            {
+              "$ref": "#/$defs/SeriesValue"
+            }
+          ],
+          "title": "Value",
+          "discriminator": {
+            "propertyName": "kind",
+            "mapping": {
+              "boolean": "#/$defs/BooleanValue",
+              "missing": "#/$defs/MissingValue",
+              "money": "#/$defs/MoneyValue",
+              "number": "#/$defs/NumberValue",
+              "series": "#/$defs/SeriesValue",
+              "text": "#/$defs/TextValue"
+            }
+          }
+        },
+        "conditions": {
+          "items": {
+            "$ref": "#/$defs/Attribute"
+          },
+          "type": "array",
+          "title": "Conditions"
+        },
+        "evidence_type": {
+          "type": "string",
+          "enum": [
+            "manufacturer_spec",
+            "retailer_listing",
+            "media_report",
+            "user_provided",
+            "model_estimate",
+            "calculated"
+          ],
+          "title": "Evidence Type"
+        },
+        "source": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/WebSource"
+            },
+            {
+              "$ref": "#/$defs/AssetSource"
+            },
+            {
+              "$ref": "#/$defs/TextSource"
+            }
+          ],
+          "title": "Source",
+          "discriminator": {
+            "propertyName": "kind",
+            "mapping": {
+              "asset": "#/$defs/AssetSource",
+              "user_text": "#/$defs/TextSource",
+              "web": "#/$defs/WebSource"
+            }
+          }
+        },
+        "extraction_status": {
+          "type": "string",
+          "enum": [
+            "unverified",
+            "reviewed",
+            "needs_review"
+          ],
+          "title": "Extraction Status"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "evidence_id",
+        "version",
+        "product_id",
+        "metric_id",
+        "value",
+        "conditions",
+        "evidence_type",
+        "source",
+        "extraction_status"
+      ],
+      "title": "Evidence"
+    },
+    "NumberValue": {
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "number",
+          "title": "Kind"
+        },
+        "value": {
+          "type": "number",
+          "title": "Value"
+        },
+        "unit": {
+          "type": "string",
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Unit"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "kind",
+        "value",
+        "unit"
+      ],
+      "title": "NumberValue"
+    },
+    "MoneyValue": {
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "money",
+          "title": "Kind"
+        },
+        "amount": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,11})(\\.[0-9]{1,2})?$",
+          "title": "Amount"
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$",
+          "title": "Currency"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "kind",
+        "amount",
+        "currency"
+      ],
+      "title": "MoneyValue"
+    },
+    "BooleanValue": {
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "boolean",
+          "title": "Kind"
+        },
+        "value": {
+          "type": "boolean",
+          "title": "Value"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "kind",
+        "value"
+      ],
+      "title": "BooleanValue"
+    },
+    "TextValue": {
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "text",
+          "title": "Kind"
+        },
+        "value": {
+          "type": "string",
+          "maxLength": 20000,
+          "minLength": 1,
+          "title": "Value"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "kind",
+        "value"
+      ],
+      "title": "TextValue"
+    },
+    "MissingValue": {
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "missing",
+          "title": "Kind"
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "unknown",
+            "unavailable",
+            "not_applicable"
+          ],
+          "title": "Reason"
+        },
+        "explanation": {
+          "type": "string",
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Explanation"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "kind",
+        "reason",
+        "explanation"
+      ],
+      "title": "MissingValue"
+    },
+    "SeriesValue": {
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "series",
+          "title": "Kind"
+        },
+        "x_unit": {
+          "type": "string",
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "X Unit"
+        },
+        "y_unit": {
+          "type": "string",
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Y Unit"
+        },
+        "points": {
+          "items": {
+            "$ref": "#/$defs/SeriesPoint"
+          },
+          "type": "array",
+          "minItems": 2,
+          "title": "Points"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "kind",
+        "x_unit",
+        "y_unit",
+        "points"
+      ],
+      "title": "SeriesValue"
+    },
+    "SeriesPoint": {
+      "properties": {
+        "x": {
+          "type": "number",
+          "title": "X"
+        },
+        "y": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Y"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "x",
+        "y"
+      ],
+      "title": "SeriesPoint"
+    },
+    "Attribute": {
+      "properties": {
+        "key": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_.]{0,95}$",
+          "title": "Key"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Label"
+        },
+        "value": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/NumberValue"
+            },
+            {
+              "$ref": "#/$defs/MoneyValue"
+            },
+            {
+              "$ref": "#/$defs/BooleanValue"
+            },
+            {
+              "$ref": "#/$defs/TextValue"
+            }
+          ],
+          "title": "Value",
+          "discriminator": {
+            "propertyName": "kind",
+            "mapping": {
+              "boolean": "#/$defs/BooleanValue",
+              "money": "#/$defs/MoneyValue",
+              "number": "#/$defs/NumberValue",
+              "text": "#/$defs/TextValue"
+            }
+          }
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "key",
+        "label",
+        "value"
+      ],
+      "title": "Attribute"
+    },
+    "WebSource": {
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "web",
+          "title": "Kind"
+        },
+        "source_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,95}$",
+          "title": "Source Id"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Title"
+        },
+        "url": {
+          "type": "string",
+          "maxLength": 2083,
+          "minLength": 1,
+          "format": "uri",
+          "title": "Url"
+        },
+        "published_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Published At"
+        },
+        "collected_at": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Collected At"
+        },
+        "locator": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/WebLocator"
+            },
+            {
+              "$ref": "#/$defs/ImageLocator"
+            },
+            {
+              "$ref": "#/$defs/VideoLocator"
+            }
+          ],
+          "title": "Locator",
+          "discriminator": {
+            "propertyName": "kind",
+            "mapping": {
+              "image": "#/$defs/ImageLocator",
+              "video": "#/$defs/VideoLocator",
+              "web": "#/$defs/WebLocator"
+            }
+          }
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "kind",
+        "source_id",
+        "title",
+        "url",
+        "collected_at",
+        "locator"
+      ],
+      "title": "WebSource"
+    },
+    "WebLocator": {
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "web",
+          "title": "Kind"
+        },
+        "section": {
+          "type": "string",
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Section"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "kind",
+        "section"
+      ],
+      "title": "WebLocator"
+    },
+    "ImageLocator": {
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "image",
+          "title": "Kind"
+        },
+        "page": {
+          "type": "integer",
+          "minimum": 1.0,
+          "title": "Page",
+          "default": 1
+        },
+        "bbox": {
+          "items": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0
+          },
+          "type": "array",
+          "maxItems": 4,
+          "minItems": 4,
+          "title": "Bbox"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "kind",
+        "bbox"
+      ],
+      "title": "ImageLocator"
+    },
+    "VideoLocator": {
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "video",
+          "title": "Kind"
+        },
+        "timestamp_ms": {
+          "type": "integer",
+          "minimum": 0.0,
+          "title": "Timestamp Ms"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "kind",
+        "timestamp_ms"
+      ],
+      "title": "VideoLocator"
+    },
+    "AssetSource": {
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "asset",
+          "title": "Kind"
+        },
+        "asset_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,95}$",
+          "title": "Asset Id"
+        },
+        "locator": {
+          "$ref": "#/$defs/ImageLocator"
+        },
+        "collected_at": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Collected At"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "kind",
+        "asset_id",
+        "locator",
+        "collected_at"
+      ],
+      "title": "AssetSource"
+    },
+    "TextSource": {
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "user_text",
+          "title": "Kind"
+        },
+        "input_index": {
+          "type": "integer",
+          "minimum": 0.0,
+          "title": "Input Index"
+        },
+        "excerpt": {
+          "type": "string",
+          "maxLength": 20000,
+          "minLength": 1,
+          "title": "Excerpt"
+        },
+        "collected_at": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Collected At"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "kind",
+        "input_index",
+        "excerpt",
+        "collected_at"
+      ],
+      "title": "TextSource"
+    }
+  }
+}

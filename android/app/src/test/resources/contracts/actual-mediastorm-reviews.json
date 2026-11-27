@@ -1,0 +1,154 @@
+{
+  "data": {
+    "task_id": "task_a09dbb60ef16459e8a6e60f2f8b3a910",
+    "run_id": "run_a7ae367d52b7445aa7ec89055ecc4ede",
+    "task_revision": 1,
+    "measurements": [
+      {
+        "target_product_ids": [
+          "product_805f55cf5c5b4883ab5b6100265e9223"
+        ],
+        "evidence": {
+          "evidence_id": "evidence_1a8e103a9fdc481faf5212764d536fa6",
+          "version": 1,
+          "product_id": "product_7640b2e2d164455f9b7d693359aa7726",
+          "variant_id": null,
+          "metric_id": "battery_runtime_socpk_5",
+          "value": {
+            "kind": "number",
+            "value": 333.0,
+            "unit": "min"
+          },
+          "conditions": [
+            {
+              "key": "publisher",
+              "label": "测评媒体",
+              "value": {
+                "kind": "text",
+                "value": "极客湾 SOCPK"
+              }
+            },
+            {
+              "key": "test_protocol",
+              "label": "测试项目",
+              "value": {
+                "kind": "text",
+                "value": "SOCPK battery-life 5.0"
+              }
+            },
+            {
+              "key": "measurement_scope",
+              "label": "适用范围",
+              "value": {
+                "kind": "text",
+                "value": "whole_device"
+              }
+            },
+            {
+              "key": "system_version",
+              "label": "测试系统版本",
+              "value": {
+                "kind": "text",
+                "value": "iOS 26.5"
+              }
+            },
+            {
+              "key": "sample_status",
+              "label": "样机说明",
+              "value": {
+                "kind": "text",
+                "value": "均使用自购零售机测试。点击机型或系统版本可观看全程录像。"
+              }
+            },
+            {
+              "key": "dataset_version",
+              "label": "数据集版本",
+              "value": {
+                "kind": "text",
+                "value": "7ddf4f90e2c1"
+              }
+            },
+            {
+              "key": "series_id",
+              "label": "原始记录编号",
+              "value": {
+                "kind": "text",
+                "value": "14365"
+              }
+            },
+            {
+              "key": "codec_version",
+              "label": "图表格式",
+              "value": {
+                "kind": "text",
+                "value": "socpk-chart-wire-1"
+              }
+            },
+            {
+              "key": "decoded_raw_value",
+              "label": "原格式解码值",
+              "value": {
+                "kind": "text",
+                "value": "333.00000105413403 min"
+              }
+            },
+            {
+              "key": "rated_energy_wh",
+              "label": "来源额定能量",
+              "value": {
+                "kind": "text",
+                "value": "13.94"
+              }
+            },
+            {
+              "key": "video_url",
+              "label": "全程测试录像",
+              "value": {
+                "kind": "text",
+                "value": "https://www.bilibili.com/video/BV1U3gb69EZY/"
+              }
+            },
+            {
+              "key": "configuration_scope",
+              "label": "配置范围",
+              "value": {
+                "kind": "text",
+                "value": "按此页面实际展示记录；具体容量、地区和优惠条件未自动确认，不能作为完整套装结论。"
+              }
+            },
+            {
+              "key": "snapshot_sha256",
+              "label": "原文快照SHA256",
+              "value": {
+                "kind": "text",
+                "value": "cdb651b73940acaee11fd4e0d17803f254db2f270bc4daa2ab5cc229acf02ba1"
+              }
+            }
+          ],
+          "evidence_type": "media_report",
+          "source": {
+            "kind": "web",
+            "source_id": "document_452a8e4f985b4bc2a029b9b7915ce194",
+            "title": "Apple iPhone 16 Pro · 手机续航排行榜",
+            "url": "https://socpk.com/chart/battery-life-5-0",
+            "published_at": null,
+            "collected_at": "2026-11-18T11:01:17.611571Z",
+            "locator": {
+              "kind": "web",
+              "section": "测试表 battery-life-5-0，series=14365；系统=iOS 26.5"
+            }
+          },
+          "extraction_status": "unverified"
+        }
+      }
+    ],
+    "notices": [
+      "只提供通过型号关联的媒体正文或公开实验表记录，视频时长、产品规格库和广告不作为实验室结果。",
+      "测试项目、系统、样机和编码按来源披露；条件未完整核实时不进行跨来源排名或平均。充电曲线在通用结果指标中返回。"
+    ]
+  },
+  "meta": {
+    "data_mode": "live",
+    "request_id": "actual_source_verification"
+  }
+}

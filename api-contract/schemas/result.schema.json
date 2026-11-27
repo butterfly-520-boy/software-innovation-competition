@@ -1,0 +1,1026 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$ref": "#/$defs/Result",
+  "$defs": {
+    "Result": {
+      "properties": {
+        "result_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,95}$",
+          "title": "Result Id"
+        },
+        "task_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,95}$",
+          "title": "Task Id"
+        },
+        "task_revision": {
+          "type": "integer",
+          "minimum": 1.0,
+          "title": "Task Revision"
+        },
+        "run_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,95}$",
+          "title": "Run Id"
+        },
+        "schema_version": {
+          "type": "integer",
+          "const": 1,
+          "title": "Schema Version"
+        },
+        "quality": {
+          "type": "string",
+          "enum": [
+            "complete",
+            "partial"
+          ],
+          "title": "Quality"
+        },
+        "alternatives": {
+          "items": {
+            "$ref": "#/$defs/Alternative"
+          },
+          "type": "array",
+          "minItems": 1,
+          "title": "Alternatives"
+        },
+        "blocks": {
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/SummaryBlock"
+              },
+              {
+                "$ref": "#/$defs/MetricBlock"
+              },
+              {
+                "$ref": "#/$defs/SeriesBlock"
+              },
+              {
+                "$ref": "#/$defs/MatrixBlock"
+              },
+              {
+                "$ref": "#/$defs/IssuesBlock"
+              }
+            ],
+            "discriminator": {
+              "propertyName": "type",
+              "mapping": {
+                "capability_matrix": "#/$defs/MatrixBlock",
+                "evidence_issues": "#/$defs/IssuesBlock",
+                "metric_comparison": "#/$defs/MetricBlock",
+                "series_chart": "#/$defs/SeriesBlock",
+                "summary": "#/$defs/SummaryBlock"
+              }
+            }
+          },
+          "type": "array",
+          "minItems": 1,
+          "title": "Blocks"
+        },
+        "evidence_refs": {
+          "items": {
+            "$ref": "#/$defs/EvidenceRef"
+          },
+          "type": "array",
+          "title": "Evidence Refs"
+        },
+        "model_version": {
+          "type": "string",
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Model Version"
+        },
+        "rules_version": {
+          "type": "string",
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Rules Version"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Created At"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "result_id",
+        "task_id",
+        "task_revision",
+        "run_id",
+        "schema_version",
+        "quality",
+        "alternatives",
+        "blocks",
+        "evidence_refs",
+        "model_version",
+        "rules_version",
+        "created_at"
+      ],
+      "title": "Result"
+    },
+    "Alternative": {
+      "properties": {
+        "alternative_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,95}$",
+          "title": "Alternative Id"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Label"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/ProductItem"
+          },
+          "type": "array",
+          "maxItems": 20,
+          "minItems": 1,
+          "title": "Items"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "alternative_id",
+        "label",
+        "items"
+      ],
+      "title": "Alternative"
+    },
+    "ProductItem": {
+      "properties": {
+        "product_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,95}$",
+          "title": "Product Id"
+        },
+        "variant_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,95}$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Variant Id"
+        },
+        "quantity": {
+          "type": "integer",
+          "maximum": 100.0,
+          "minimum": 1.0,
+          "title": "Quantity",
+          "default": 1
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "product_id"
+      ],
+      "title": "ProductItem"
+    },
+    "SummaryBlock": {
+      "properties": {
+        "block_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,95}$",
+          "title": "Block Id"
+        },
+        "type": {
+          "type": "string",
+          "const": "summary",
+          "title": "Type"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Title"
+        },
+        "claims": {
+          "items": {
+            "$ref": "#/$defs/Claim"
+          },
+          "type": "array",
+          "minItems": 1,
+          "title": "Claims"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "block_id",
+        "type",
+        "title",
+        "claims"
+      ],
+      "title": "SummaryBlock"
+    },
+    "Claim": {
+      "properties": {
+        "text": {
+          "type": "string",
+          "maxLength": 20000,
+          "minLength": 1,
+          "title": "Text"
+        },
+        "evidence_refs": {
+          "items": {
+            "$ref": "#/$defs/EvidenceRef"
+          },
+          "type": "array",
+          "title": "Evidence Refs"
+        },
+        "scope": {
+          "type": "string",
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Scope"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "text",
+        "evidence_refs",
+        "scope"
+      ],
+      "title": "Claim"
+    },
+    "EvidenceRef": {
+      "properties": {
+        "evidence_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,95}$",
+          "title": "Evidence Id"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1.0,
+          "title": "Version"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "evidence_id",
+        "version"
+      ],
+      "title": "EvidenceRef"
+    },
+    "MetricBlock": {
+      "properties": {
+        "block_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,95}$",
+          "title": "Block Id"
+        },
+        "type": {
+          "type": "string",
+          "const": "metric_comparison",
+          "title": "Type"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Title"
+        },
+        "metric_id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_.]{0,95}$",
+          "title": "Metric Id"
+        },
+        "unit": {
+          "type": "string",
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Unit"
+        },
+        "comparability": {
+          "type": "string",
+          "enum": [
+            "comparable",
+            "not_comparable",
+            "unknown"
+          ],
+          "title": "Comparability"
+        },
+        "conditions_note": {
+          "type": "string",
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Conditions Note"
+        },
+        "data": {
+          "items": {
+            "$ref": "#/$defs/Datum"
+          },
+          "type": "array",
+          "minItems": 1,
+          "title": "Data"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "block_id",
+        "type",
+        "title",
+        "metric_id",
+        "unit",
+        "comparability",
+        "conditions_note",
+        "data"
+      ],
+      "title": "MetricBlock"
+    },
+    "Datum": {
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "value": {
+                "properties": {
+                  "kind": {
+                    "const": "missing"
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "basis": {
+                "properties": {
+                  "kind": {
+                    "const": "unavailable"
+                  }
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "basis": {
+                "properties": {
+                  "kind": {
+                    "not": {
+                      "const": "unavailable"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "value_type": {
+                "const": "calculated"
+              },
+              "value": {
+                "properties": {
+                  "kind": {
+                    "not": {
+                      "const": "missing"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "basis": {
+                "properties": {
+                  "kind": {
+                    "const": "calculation"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "properties": {
+        "alternative_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,95}$",
+          "title": "Alternative Id"
+        },
+        "value": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/NumberValue"
+            },
+            {
+              "$ref": "#/$defs/MoneyValue"
+            },
+            {
+              "$ref": "#/$defs/BooleanValue"
+            },
+            {
+              "$ref": "#/$defs/TextValue"
+            },
+            {
+              "$ref": "#/$defs/MissingValue"
+            }
+          ],
+          "title": "Value",
+          "discriminator": {
+            "propertyName": "kind",
+            "mapping": {
+              "boolean": "#/$defs/BooleanValue",
+              "missing": "#/$defs/MissingValue",
+              "money": "#/$defs/MoneyValue",
+              "number": "#/$defs/NumberValue",
+              "text": "#/$defs/TextValue"
+            }
+          }
+        },
+        "value_type": {
+          "type": "string",
+          "enum": [
+            "manufacturer_spec",
+            "retailer_listing",
+            "media_report",
+            "user_provided",
+            "model_estimate",
+            "calculated"
+          ],
+          "title": "Value Type"
+        },
+        "basis": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/EvidenceBasis"
+            },
+            {
+              "$ref": "#/$defs/CalculationBasis"
+            },
+            {
+              "$ref": "#/$defs/UnavailableBasis"
+            }
+          ],
+          "title": "Basis",
+          "discriminator": {
+            "propertyName": "kind",
+            "mapping": {
+              "calculation": "#/$defs/CalculationBasis",
+              "evidence": "#/$defs/EvidenceBasis",
+              "unavailable": "#/$defs/UnavailableBasis"
+            }
+          }
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "alternative_id",
+        "value",
+        "value_type",
+        "basis"
+      ],
+      "title": "Datum"
+    },
+    "NumberValue": {
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "number",
+          "title": "Kind"
+        },
+        "value": {
+          "type": "number",
+          "title": "Value"
+        },
+        "unit": {
+          "type": "string",
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Unit"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "kind",
+        "value",
+        "unit"
+      ],
+      "title": "NumberValue"
+    },
+    "MoneyValue": {
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "money",
+          "title": "Kind"
+        },
+        "amount": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,11})(\\.[0-9]{1,2})?$",
+          "title": "Amount"
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$",
+          "title": "Currency"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "kind",
+        "amount",
+        "currency"
+      ],
+      "title": "MoneyValue"
+    },
+    "BooleanValue": {
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "boolean",
+          "title": "Kind"
+        },
+        "value": {
+          "type": "boolean",
+          "title": "Value"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "kind",
+        "value"
+      ],
+      "title": "BooleanValue"
+    },
+    "TextValue": {
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "text",
+          "title": "Kind"
+        },
+        "value": {
+          "type": "string",
+          "maxLength": 20000,
+          "minLength": 1,
+          "title": "Value"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "kind",
+        "value"
+      ],
+      "title": "TextValue"
+    },
+    "MissingValue": {
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "missing",
+          "title": "Kind"
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "unknown",
+            "unavailable",
+            "not_applicable"
+          ],
+          "title": "Reason"
+        },
+        "explanation": {
+          "type": "string",
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Explanation"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "kind",
+        "reason",
+        "explanation"
+      ],
+      "title": "MissingValue"
+    },
+    "EvidenceBasis": {
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "evidence",
+          "title": "Kind"
+        },
+        "refs": {
+          "items": {
+            "$ref": "#/$defs/EvidenceRef"
+          },
+          "type": "array",
+          "minItems": 1,
+          "title": "Refs"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "kind",
+        "refs"
+      ],
+      "title": "EvidenceBasis"
+    },
+    "CalculationBasis": {
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "calculation",
+          "title": "Kind"
+        },
+        "method_id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_.]{0,95}$",
+          "title": "Method Id"
+        },
+        "method_version": {
+          "type": "string",
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Method Version"
+        },
+        "input_refs": {
+          "items": {
+            "$ref": "#/$defs/EvidenceRef"
+          },
+          "type": "array",
+          "minItems": 1,
+          "title": "Input Refs"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "kind",
+        "method_id",
+        "method_version",
+        "input_refs"
+      ],
+      "title": "CalculationBasis"
+    },
+    "UnavailableBasis": {
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "unavailable",
+          "title": "Kind"
+        },
+        "explanation": {
+          "type": "string",
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Explanation"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "kind",
+        "explanation"
+      ],
+      "title": "UnavailableBasis"
+    },
+    "SeriesBlock": {
+      "properties": {
+        "block_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,95}$",
+          "title": "Block Id"
+        },
+        "type": {
+          "type": "string",
+          "const": "series_chart",
+          "title": "Type"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Title"
+        },
+        "metric_id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_.]{0,95}$",
+          "title": "Metric Id"
+        },
+        "x_axis": {
+          "$ref": "#/$defs/Axis"
+        },
+        "y_axis": {
+          "$ref": "#/$defs/Axis"
+        },
+        "comparability": {
+          "type": "string",
+          "enum": [
+            "comparable",
+            "not_comparable",
+            "unknown"
+          ],
+          "title": "Comparability"
+        },
+        "conditions_note": {
+          "type": "string",
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Conditions Note"
+        },
+        "series": {
+          "items": {
+            "$ref": "#/$defs/Series"
+          },
+          "type": "array",
+          "minItems": 1,
+          "title": "Series"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "block_id",
+        "type",
+        "title",
+        "metric_id",
+        "x_axis",
+        "y_axis",
+        "comparability",
+        "conditions_note",
+        "series"
+      ],
+      "title": "SeriesBlock"
+    },
+    "Axis": {
+      "properties": {
+        "label": {
+          "type": "string",
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Label"
+        },
+        "unit": {
+          "type": "string",
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Unit"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "label",
+        "unit"
+      ],
+      "title": "Axis"
+    },
+    "Series": {
+      "properties": {
+        "alternative_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,95}$",
+          "title": "Alternative Id"
+        },
+        "points": {
+          "items": {
+            "$ref": "#/$defs/SeriesPoint"
+          },
+          "type": "array",
+          "minItems": 2,
+          "title": "Points"
+        },
+        "value_type": {
+          "type": "string",
+          "enum": [
+            "manufacturer_spec",
+            "retailer_listing",
+            "media_report",
+            "user_provided",
+            "model_estimate",
+            "calculated"
+          ],
+          "title": "Value Type"
+        },
+        "basis": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EvidenceBasis"
+            },
+            {
+              "$ref": "#/$defs/CalculationBasis"
+            }
+          ],
+          "title": "Basis"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "alternative_id",
+        "points",
+        "value_type",
+        "basis"
+      ],
+      "title": "Series"
+    },
+    "SeriesPoint": {
+      "properties": {
+        "x": {
+          "type": "number",
+          "title": "X"
+        },
+        "y": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Y"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "x",
+        "y"
+      ],
+      "title": "SeriesPoint"
+    },
+    "MatrixBlock": {
+      "properties": {
+        "block_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,95}$",
+          "title": "Block Id"
+        },
+        "type": {
+          "type": "string",
+          "const": "capability_matrix",
+          "title": "Type"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Title"
+        },
+        "rows": {
+          "items": {
+            "$ref": "#/$defs/MatrixRow"
+          },
+          "type": "array",
+          "minItems": 1,
+          "title": "Rows"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "block_id",
+        "type",
+        "title",
+        "rows"
+      ],
+      "title": "MatrixBlock"
+    },
+    "MatrixRow": {
+      "properties": {
+        "capability_id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_.]{0,95}$",
+          "title": "Capability Id"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Label"
+        },
+        "cells": {
+          "items": {
+            "$ref": "#/$defs/Datum"
+          },
+          "type": "array",
+          "minItems": 1,
+          "title": "Cells"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "capability_id",
+        "label",
+        "cells"
+      ],
+      "title": "MatrixRow"
+    },
+    "IssuesBlock": {
+      "properties": {
+        "block_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,95}$",
+          "title": "Block Id"
+        },
+        "type": {
+          "type": "string",
+          "const": "evidence_issues",
+          "title": "Type"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Title"
+        },
+        "issues": {
+          "items": {
+            "$ref": "#/$defs/Issue"
+          },
+          "type": "array",
+          "minItems": 1,
+          "title": "Issues"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "block_id",
+        "type",
+        "title",
+        "issues"
+      ],
+      "title": "IssuesBlock"
+    },
+    "Issue": {
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_.]{0,95}$",
+          "title": "Code"
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Message"
+        },
+        "source_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,95}$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Source Id"
+        },
+        "evidence_refs": {
+          "items": {
+            "$ref": "#/$defs/EvidenceRef"
+          },
+          "type": "array",
+          "title": "Evidence Refs"
+        },
+        "retryable": {
+          "type": "boolean",
+          "title": "Retryable"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "code",
+        "message",
+        "retryable"
+      ],
+      "title": "Issue"
+    }
+  }
+}

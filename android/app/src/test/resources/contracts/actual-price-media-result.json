@@ -1,0 +1,602 @@
+{
+  "data": {
+    "result_id": "result_a0909564a0b0434c9209f210a5549275",
+    "task_id": "task_b96da5bd4a524b4ea69a0eb6a610c08d",
+    "task_revision": 1,
+    "run_id": "run_52d197bfe36d498fb7081039931d0452",
+    "schema_version": 1,
+    "quality": "partial",
+    "alternatives": [
+      {
+        "alternative_id": "alternative_cbabf48b273741f49c13bbf2ac343f1e",
+        "label": "WH-1000XM5",
+        "items": [
+          {
+            "product_id": "product_1639b35ebeaf40c39de038efb5b0b6b8",
+            "variant_id": null,
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "alternative_id": "alternative_5d7fb9411b584e1d9a33997e15449e57",
+        "label": "WH-1000XM4",
+        "items": [
+          {
+            "product_id": "product_610b346837f143d18b81f149fa6a8359",
+            "variant_id": null,
+            "quantity": 1
+          }
+        ]
+      }
+    ],
+    "blocks": [
+      {
+        "block_id": "summary",
+        "type": "summary",
+        "title": "资料核对结果",
+        "claims": [
+          {
+            "text": "本次对照2个购买对象，关联4条官网或媒体参考。价格为公开标价，实测按条件分列；缺失数据保持缺失。",
+            "evidence_refs": [
+              {
+                "evidence_id": "evidence_656f7d0463f94c93810a7e964df85de9",
+                "version": 1
+              },
+              {
+                "evidence_id": "evidence_30108c9d04af45529a26a73437474242",
+                "version": 1
+              },
+              {
+                "evidence_id": "evidence_99e5d9b6d4c641d5b84c310d61ecc8e2",
+                "version": 1
+              },
+              {
+                "evidence_id": "evidence_f781ae06edf44addb8c44ff6fece848d",
+                "version": 1
+              },
+              {
+                "evidence_id": "evidence_9bb38c008e3e4c94b52bd6651616b21a",
+                "version": 1
+              },
+              {
+                "evidence_id": "evidence_1b9d8120c6894edfa39019447abee962",
+                "version": 1
+              },
+              {
+                "evidence_id": "evidence_7adfe56e584c4bb7b53016cae5826bc6",
+                "version": 1
+              },
+              {
+                "evidence_id": "evidence_7bcf703d2ede4a4784cb85551603f206",
+                "version": 1
+              },
+              {
+                "evidence_id": "evidence_e1caa6812efb47b8b7da814c0875e71a",
+                "version": 1
+              },
+              {
+                "evidence_id": "evidence_f25ac59a98cf42ef97a5117f6ba1004b",
+                "version": 1
+              },
+              {
+                "evidence_id": "evidence_b97e1b39cabe4deba8ce2542eaf4f330",
+                "version": 1
+              }
+            ],
+            "scope": "已识别机型的来源关联；未验证全部SKU配置或购买优劣"
+          }
+        ]
+      },
+      {
+        "block_id": "identity_comparison",
+        "type": "capability_matrix",
+        "title": "商品身份与配置差异",
+        "rows": [
+          {
+            "capability_id": "brand",
+            "label": "品牌",
+            "cells": [
+              {
+                "alternative_id": "alternative_cbabf48b273741f49c13bbf2ac343f1e",
+                "value": {
+                  "kind": "text",
+                  "value": "Sony"
+                },
+                "value_type": "calculated",
+                "basis": {
+                  "kind": "calculation",
+                  "method_id": "normalize_product_identity",
+                  "method_version": "identity-rules-1.0.0",
+                  "input_refs": [
+                    {
+                      "evidence_id": "evidence_30108c9d04af45529a26a73437474242",
+                      "version": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "alternative_id": "alternative_5d7fb9411b584e1d9a33997e15449e57",
+                "value": {
+                  "kind": "text",
+                  "value": "Sony"
+                },
+                "value_type": "calculated",
+                "basis": {
+                  "kind": "calculation",
+                  "method_id": "normalize_product_identity",
+                  "method_version": "identity-rules-1.0.0",
+                  "input_refs": [
+                    {
+                      "evidence_id": "evidence_f781ae06edf44addb8c44ff6fece848d",
+                      "version": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "capability_id": "model",
+            "label": "规范型号",
+            "cells": [
+              {
+                "alternative_id": "alternative_cbabf48b273741f49c13bbf2ac343f1e",
+                "value": {
+                  "kind": "text",
+                  "value": "WH-1000XM5"
+                },
+                "value_type": "calculated",
+                "basis": {
+                  "kind": "calculation",
+                  "method_id": "normalize_product_identity",
+                  "method_version": "identity-rules-1.0.0",
+                  "input_refs": [
+                    {
+                      "evidence_id": "evidence_30108c9d04af45529a26a73437474242",
+                      "version": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "alternative_id": "alternative_5d7fb9411b584e1d9a33997e15449e57",
+                "value": {
+                  "kind": "text",
+                  "value": "WH-1000XM4"
+                },
+                "value_type": "calculated",
+                "basis": {
+                  "kind": "calculation",
+                  "method_id": "normalize_product_identity",
+                  "method_version": "identity-rules-1.0.0",
+                  "input_refs": [
+                    {
+                      "evidence_id": "evidence_f781ae06edf44addb8c44ff6fece848d",
+                      "version": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "capability_id": "model_number",
+            "label": "机型编号",
+            "cells": [
+              {
+                "alternative_id": "alternative_cbabf48b273741f49c13bbf2ac343f1e",
+                "value": {
+                  "kind": "missing",
+                  "reason": "unknown",
+                  "explanation": "来源尚未明确该项，未猜选配置。"
+                },
+                "value_type": "calculated",
+                "basis": {
+                  "kind": "unavailable",
+                  "explanation": "缺少可引用的身份字段"
+                }
+              },
+              {
+                "alternative_id": "alternative_5d7fb9411b584e1d9a33997e15449e57",
+                "value": {
+                  "kind": "missing",
+                  "reason": "unknown",
+                  "explanation": "来源尚未明确该项，未猜选配置。"
+                },
+                "value_type": "calculated",
+                "basis": {
+                  "kind": "unavailable",
+                  "explanation": "缺少可引用的身份字段"
+                }
+              }
+            ]
+          },
+          {
+            "capability_id": "storage_gb",
+            "label": "存储容量/GB",
+            "cells": [
+              {
+                "alternative_id": "alternative_cbabf48b273741f49c13bbf2ac343f1e",
+                "value": {
+                  "kind": "missing",
+                  "reason": "unknown",
+                  "explanation": "来源尚未明确该项，未猜选配置。"
+                },
+                "value_type": "calculated",
+                "basis": {
+                  "kind": "unavailable",
+                  "explanation": "缺少可引用的身份字段"
+                }
+              },
+              {
+                "alternative_id": "alternative_5d7fb9411b584e1d9a33997e15449e57",
+                "value": {
+                  "kind": "missing",
+                  "reason": "unknown",
+                  "explanation": "来源尚未明确该项，未猜选配置。"
+                },
+                "value_type": "calculated",
+                "basis": {
+                  "kind": "unavailable",
+                  "explanation": "缺少可引用的身份字段"
+                }
+              }
+            ]
+          },
+          {
+            "capability_id": "ram_gb",
+            "label": "运行内存/GB",
+            "cells": [
+              {
+                "alternative_id": "alternative_cbabf48b273741f49c13bbf2ac343f1e",
+                "value": {
+                  "kind": "missing",
+                  "reason": "unknown",
+                  "explanation": "来源尚未明确该项，未猜选配置。"
+                },
+                "value_type": "calculated",
+                "basis": {
+                  "kind": "unavailable",
+                  "explanation": "缺少可引用的身份字段"
+                }
+              },
+              {
+                "alternative_id": "alternative_5d7fb9411b584e1d9a33997e15449e57",
+                "value": {
+                  "kind": "missing",
+                  "reason": "unknown",
+                  "explanation": "来源尚未明确该项，未猜选配置。"
+                },
+                "value_type": "calculated",
+                "basis": {
+                  "kind": "unavailable",
+                  "explanation": "缺少可引用的身份字段"
+                }
+              }
+            ]
+          },
+          {
+            "capability_id": "sales_region",
+            "label": "销售版本",
+            "cells": [
+              {
+                "alternative_id": "alternative_cbabf48b273741f49c13bbf2ac343f1e",
+                "value": {
+                  "kind": "missing",
+                  "reason": "unknown",
+                  "explanation": "来源尚未明确该项，未猜选配置。"
+                },
+                "value_type": "calculated",
+                "basis": {
+                  "kind": "unavailable",
+                  "explanation": "缺少可引用的身份字段"
+                }
+              },
+              {
+                "alternative_id": "alternative_5d7fb9411b584e1d9a33997e15449e57",
+                "value": {
+                  "kind": "missing",
+                  "reason": "unknown",
+                  "explanation": "来源尚未明确该项，未猜选配置。"
+                },
+                "value_type": "calculated",
+                "basis": {
+                  "kind": "unavailable",
+                  "explanation": "缺少可引用的身份字段"
+                }
+              }
+            ]
+          },
+          {
+            "capability_id": "bundle",
+            "label": "购买范围",
+            "cells": [
+              {
+                "alternative_id": "alternative_cbabf48b273741f49c13bbf2ac343f1e",
+                "value": {
+                  "kind": "missing",
+                  "reason": "unknown",
+                  "explanation": "来源尚未明确该项，未猜选配置。"
+                },
+                "value_type": "calculated",
+                "basis": {
+                  "kind": "unavailable",
+                  "explanation": "缺少可引用的身份字段"
+                }
+              },
+              {
+                "alternative_id": "alternative_5d7fb9411b584e1d9a33997e15449e57",
+                "value": {
+                  "kind": "missing",
+                  "reason": "unknown",
+                  "explanation": "来源尚未明确该项，未猜选配置。"
+                },
+                "value_type": "calculated",
+                "basis": {
+                  "kind": "unavailable",
+                  "explanation": "缺少可引用的身份字段"
+                }
+              }
+            ]
+          },
+          {
+            "capability_id": "reference_status",
+            "label": "参考资料关联",
+            "cells": [
+              {
+                "alternative_id": "alternative_cbabf48b273741f49c13bbf2ac343f1e",
+                "value": {
+                  "kind": "text",
+                  "value": "2条机型参考"
+                },
+                "value_type": "calculated",
+                "basis": {
+                  "kind": "calculation",
+                  "method_id": "normalize_product_identity",
+                  "method_version": "identity-rules-1.0.0",
+                  "input_refs": [
+                    {
+                      "evidence_id": "evidence_30108c9d04af45529a26a73437474242",
+                      "version": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "alternative_id": "alternative_5d7fb9411b584e1d9a33997e15449e57",
+                "value": {
+                  "kind": "text",
+                  "value": "2条机型参考"
+                },
+                "value_type": "calculated",
+                "basis": {
+                  "kind": "calculation",
+                  "method_id": "normalize_product_identity",
+                  "method_version": "identity-rules-1.0.0",
+                  "input_refs": [
+                    {
+                      "evidence_id": "evidence_f781ae06edf44addb8c44ff6fece848d",
+                      "version": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "block_id": "metric_727af443db19627b",
+        "type": "metric_comparison",
+        "title": "公开网页标价 · 非到手价",
+        "metric_id": "purchase_cost",
+        "unit": "USD",
+        "comparability": "unknown",
+        "conditions_note": "仅为采集时网页标价；币种、市场、销售方、税费、运费、优惠和库存可能不同，不代表当前到手价或最低价。报价接口提供采集时间及过期状态。",
+        "data": [
+          {
+            "alternative_id": "alternative_cbabf48b273741f49c13bbf2ac343f1e",
+            "value": {
+              "kind": "money",
+              "amount": "229.99",
+              "currency": "USD"
+            },
+            "value_type": "retailer_listing",
+            "basis": {
+              "kind": "evidence",
+              "refs": [
+                {
+                  "evidence_id": "evidence_656f7d0463f94c93810a7e964df85de9",
+                  "version": 1
+                }
+              ]
+            }
+          },
+          {
+            "alternative_id": "alternative_5d7fb9411b584e1d9a33997e15449e57",
+            "value": {
+              "kind": "money",
+              "amount": "349.99",
+              "currency": "USD"
+            },
+            "value_type": "retailer_listing",
+            "basis": {
+              "kind": "evidence",
+              "refs": [
+                {
+                  "evidence_id": "evidence_99e5d9b6d4c641d5b84c310d61ecc8e2",
+                  "version": 1
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "block_id": "metric_dcc04563deb35925",
+        "type": "metric_comparison",
+        "title": "SoundGuys · 媒体实测续航 · ANC ON",
+        "metric_id": "battery_runtime_anc_on",
+        "unit": "min",
+        "comparability": "unknown",
+        "conditions_note": "媒体正文报告的实验室实测，单位分钟；主动降噪开/关分列，来源、音量、样机和固件见证据。未核实完整测试协议时不判定可比或生成排名；不同来源数值冲突时保留缺失。",
+        "data": [
+          {
+            "alternative_id": "alternative_cbabf48b273741f49c13bbf2ac343f1e",
+            "value": {
+              "kind": "number",
+              "value": 1913.0,
+              "unit": "min"
+            },
+            "value_type": "media_report",
+            "basis": {
+              "kind": "evidence",
+              "refs": [
+                {
+                  "evidence_id": "evidence_7adfe56e584c4bb7b53016cae5826bc6",
+                  "version": 1
+                }
+              ]
+            }
+          },
+          {
+            "alternative_id": "alternative_5d7fb9411b584e1d9a33997e15449e57",
+            "value": {
+              "kind": "number",
+              "value": 1199.0,
+              "unit": "min"
+            },
+            "value_type": "media_report",
+            "basis": {
+              "kind": "evidence",
+              "refs": [
+                {
+                  "evidence_id": "evidence_f25ac59a98cf42ef97a5117f6ba1004b",
+                  "version": 1
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "block_id": "metric_249a2fff85c6ae83",
+        "type": "metric_comparison",
+        "title": "SoundGuys · 媒体实测续航 · ANC OFF",
+        "metric_id": "battery_runtime_anc_off",
+        "unit": "min",
+        "comparability": "unknown",
+        "conditions_note": "媒体正文报告的实验室实测，单位分钟；主动降噪开/关分列，来源、音量、样机和固件见证据。未核实完整测试协议时不判定可比或生成排名；不同来源数值冲突时保留缺失。",
+        "data": [
+          {
+            "alternative_id": "alternative_cbabf48b273741f49c13bbf2ac343f1e",
+            "value": {
+              "kind": "number",
+              "value": 3186.0,
+              "unit": "min"
+            },
+            "value_type": "media_report",
+            "basis": {
+              "kind": "evidence",
+              "refs": [
+                {
+                  "evidence_id": "evidence_7bcf703d2ede4a4784cb85551603f206",
+                  "version": 1
+                }
+              ]
+            }
+          },
+          {
+            "alternative_id": "alternative_5d7fb9411b584e1d9a33997e15449e57",
+            "value": {
+              "kind": "missing",
+              "reason": "unavailable",
+              "explanation": "字段缺失、口径冲突或不适用于所选套装。"
+            },
+            "value_type": "model_estimate",
+            "basis": {
+              "kind": "unavailable",
+              "explanation": "缺少唯一且适用的证据"
+            }
+          }
+        ]
+      },
+      {
+        "block_id": "source_issues",
+        "type": "evidence_issues",
+        "title": "来源、冲突与缺失",
+        "issues": [
+          {
+            "code": "source_metadata_only",
+            "message": "仅取得页面商品/内容元数据，没有生成测评指标。",
+            "source_id": null,
+            "evidence_refs": [],
+            "retryable": false
+          },
+          {
+            "code": "coverage_partial",
+            "message": "仅包含本次取得的官网、公开标价及已接入媒体正文；媒体自动发现目前限耳机公开目录。京东到手价、视频OCR及领域模型尚未启用。",
+            "source_id": null,
+            "evidence_refs": [],
+            "retryable": false
+          }
+        ]
+      }
+    ],
+    "evidence_refs": [
+      {
+        "evidence_id": "evidence_656f7d0463f94c93810a7e964df85de9",
+        "version": 1
+      },
+      {
+        "evidence_id": "evidence_30108c9d04af45529a26a73437474242",
+        "version": 1
+      },
+      {
+        "evidence_id": "evidence_99e5d9b6d4c641d5b84c310d61ecc8e2",
+        "version": 1
+      },
+      {
+        "evidence_id": "evidence_f781ae06edf44addb8c44ff6fece848d",
+        "version": 1
+      },
+      {
+        "evidence_id": "evidence_9bb38c008e3e4c94b52bd6651616b21a",
+        "version": 1
+      },
+      {
+        "evidence_id": "evidence_1b9d8120c6894edfa39019447abee962",
+        "version": 1
+      },
+      {
+        "evidence_id": "evidence_7adfe56e584c4bb7b53016cae5826bc6",
+        "version": 1
+      },
+      {
+        "evidence_id": "evidence_7bcf703d2ede4a4784cb85551603f206",
+        "version": 1
+      },
+      {
+        "evidence_id": "evidence_e1caa6812efb47b8b7da814c0875e71a",
+        "version": 1
+      },
+      {
+        "evidence_id": "evidence_f25ac59a98cf42ef97a5117f6ba1004b",
+        "version": 1
+      },
+      {
+        "evidence_id": "evidence_b97e1b39cabe4deba8ce2542eaf4f330",
+        "version": 1
+      }
+    ],
+    "model_version": "none-deterministic-extraction",
+    "rules_version": "price-media-1.0.0",
+    "created_at": "2026-11-18T10:07:42.004751Z"
+  },
+  "meta": {
+    "data_mode": "live",
+    "request_id": "request_verification"
+  }
+}

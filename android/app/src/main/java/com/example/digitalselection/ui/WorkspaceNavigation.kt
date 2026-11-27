@@ -1,0 +1,230 @@
+package com.example.digitalselection.ui
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.example.digitalselection.model.AnalysisResult
+
+internal enum class WorkspacePage(val label: String, val key: String) {
+    Shop("货架", "shop"),
+    Picks("候选", "picks"),
+    Compare("对比", "compare"),
+    Reviews("测评", "reviews"),
+    Tools("工作台", "tools")
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun WorkspaceAppBar(page: WorkspacePage, onSettings: () -> Unit) {
+    TopAppBar(
+        title = {
+            Text(
+                when (page) {
+                    WorkspacePage.Shop -> "数码选购"
+                    WorkspacePage.Picks -> "浏览候选"
+                    WorkspacePage.Compare -> "商品对比"
+                    WorkspacePage.Reviews -> "数码测评"
+                    WorkspacePage.Tools -> "工作台"
+                },
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        },
+        actions = {
+            FilledTonalIconButton(onClick = onSettings, modifier = Modifier.testTag("workspace_settings")) {
+                SettingsMark()
+            }
+        },
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
+    )
+}
+
+@Composable
+internal fun WorkspaceNavBar(page: WorkspacePage, onChange: (WorkspacePage) -> Unit) {
+    NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
+        WorkspacePage.entries.forEach { destination ->
+            NavigationBarItem(
+                selected = page == destination,
+                onClick = { onChange(destination) },
+                modifier = Modifier.testTag("workspace_${destination.key}"),
+                icon = { WorkspaceIcon(destination) },
+                label = { Text(destination.label, maxLines = 1) },
+                colors = NavigationBarItemDefaults.colors(indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                    selectedIconColor = MaterialTheme.colorScheme.primary, selectedTextColor = MaterialTheme.colorScheme.primary)
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingsMark() {
+    val color = LocalContentColor.current
+    Canvas(Modifier.size(21.dp).semantics { contentDescription = "设置" }) {
+        val radius = size.minDimension * .33f
+        val stroke = 1.65.dp.toPx()
+        drawCircle(color, radius, center, style = Stroke(stroke))
+        drawCircle(color, radius * .33f, center, style = Stroke(stroke))
+        repeat(8) { index ->
+            val angle = index * PI / 4
+            val direction = Offset(cos(angle).toFloat(), sin(angle).toFloat())
+            drawLine(color, center + direction * radius, center + direction * (radius * 1.25f), stroke, StrokeCap.Round)
+        }
+    }
+}
+
+@Composable
+private fun WorkspaceIcon(page: WorkspacePage) {
+    val color = LocalContentColor.current
+    Canvas(Modifier.size(22.dp)) {
+        val factor = size.width / 24
+        val stroke = Stroke(width = 1.8f * factor)
+        fun point(x: Float, y: Float) = Offset(x * factor, y * factor)
+        when (page) {
+            WorkspacePage.Shop -> {
+                drawRoundRect(color, point(4f, 8f), Size(16 * factor, 13 * factor), CornerRadius(2 * factor), style = stroke)
+                drawArc(color, 180f, 180f, false, point(8f, 3f), Size(8 * factor, 10 * factor), style = stroke)
+            }
+            WorkspacePage.Picks -> {
+                drawRoundRect(color, point(5f, 4f), Size(14 * factor, 16 * factor), CornerRadius(3 * factor), style = stroke)
+                drawLine(color, point(8f, 9f), point(16f, 9f), stroke.width)
+                drawLine(color, point(8f, 14f), point(14f, 14f), stroke.width)
+            }
+            WorkspacePage.Compare -> {
+                drawRoundRect(color, point(4f, 4f), Size(16 * factor, 16 * factor), CornerRadius(2 * factor), style = stroke)
+                drawLine(color, point(8f, 15f), point(8f, 11f), stroke.width)
+                drawLine(color, point(12f, 15f), point(12f, 8f), stroke.width)
+                drawLine(color, point(16f, 15f), point(16f, 10f), stroke.width)
+            }
+            WorkspacePage.Reviews -> {
+                drawRoundRect(color, point(3f, 5f), Size(18 * factor, 14 * factor), CornerRadius(2 * factor), style = stroke)
+                drawPath(Path().apply { moveTo(10 * factor, 9 * factor); lineTo(15 * factor, 12 * factor); lineTo(10 * factor, 15 * factor); close() }, color)
+            }
+            WorkspacePage.Tools -> {
+                val outline = Path().apply {
+                    moveTo(12 * factor, 2 * factor)
+                    lineTo(21 * factor, 6 * factor)
+                    lineTo(21 * factor, 13 * factor)
+                    quadraticTo(20 * factor, 19 * factor, 12 * factor, 22 * factor)
+                    quadraticTo(4 * factor, 19 * factor, 3 * factor, 13 * factor)
+                    lineTo(3 * factor, 6 * factor)
+                    close()
+                }
+                drawPath(outline, color, style = stroke)
+                drawLine(color, point(8f, 12f), point(11f, 15f), stroke.width)
+                drawLine(color, point(11f, 15f), point(17f, 9f), stroke.width)
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun WorkspaceResultTabs(live: Boolean, selected: Int, onSelect: (Int) -> Unit) {
+    val tabs = if (live) listOf(0 to "总览", 3 to "价格", 4 to "测评", 1 to "指标", 2 to "证据")
+    else listOf(0 to "结论", 1 to "指标", 2 to "证据")
+    PrimaryTabRow(
+        selectedTabIndex = tabs.indexOfFirst { it.first == selected }.coerceAtLeast(0),
+        modifier = Modifier.testTag("workspace_result_tabs"),
+        containerColor = MaterialTheme.colorScheme.surface
+    ) {
+        tabs.forEach { (id, title) ->
+            Tab(selected == id, onClick = { onSelect(id) }, modifier = Modifier.testTag("result_tab_$id"),
+                text = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) })
+        }
+    }
+}
+
+@Composable
+internal fun ResultOverview(state: AnalysisState, live: Boolean, onSelect: (Int) -> Unit) {
+    val result = state.result ?: return
+    val report = state.audit
+    val gapCount = report?.counts?.get("missing")
+    val conflictCount = report?.counts?.get("conflict")
+    Surface(
+        modifier = Modifier.fillMaxWidth().testTag("workspace_overview"),
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+    ) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            Text(
+                if (result.alternatives.size == 1) "单品分析" else "比较 ${result.alternatives.size} 个方案",
+                modifier = Modifier.testTag("analysis_result").semantics { contentDescription = "result:${result.id}" },
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold
+            )
+            result.alternatives.forEach { alternative ->
+                Text(alternative.label, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            if (!state.resultIsCurrent) {
+                Text("正在更新 · 当前显示上一版", style = MaterialTheme.typography.bodySmall)
+            } else {
+                Text(
+                    when {
+                        result.mode == "mock" -> "模拟数据"
+                        result.partial -> "资料有缺口 · 已保留可核验证据"
+                        else -> "已返回分析结果"
+                    },
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        }
+    }
+    if (live && state.resultIsCurrent) {
+        Spacer(Modifier.height(12.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OverviewLink("价格", overviewValue(state.prices?.quotes?.size, state.pricesLoading, state.pricesError, "条报价"), Modifier.weight(1f), "overview_prices") { onSelect(3) }
+                OverviewLink("测评", overviewValue(state.reviews?.measurements?.size, state.reviewsLoading, state.reviewsError, "条实测"), Modifier.weight(1f), "overview_reviews") { onSelect(4) }
+            }
+            OverviewLink(
+                "证据核对",
+                when {
+                    state.auditLoading -> "正在读取"
+                    state.auditError != null -> "暂不可用 · 可重试"
+                    report == null -> "等待核对记录"
+                    else -> "${gapCount ?: 0} 组缺口 · ${conflictCount ?: 0} 组冲突"
+                },
+                Modifier.fillMaxWidth(), "overview_audit"
+            ) { onSelect(1) }
+        }
+    }
+}
+
+private fun overviewValue(count: Int?, loading: Boolean, error: String?, unit: String): String = when {
+    loading -> "正在读取"
+    error != null -> "暂不可用"
+    count == null -> "等待资料"
+    count == 0 -> "尚无可核验资料"
+    else -> "$count $unit"
+}
+
+@Composable
+private fun OverviewLink(title: String, detail: String, modifier: Modifier, tag: String, open: () -> Unit) {
+    OutlinedCard(onClick = open, modifier = modifier.testTag(tag)) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}

@@ -1,0 +1,125 @@
+{
+  "data": {
+    "asset_id": "asset_6e87679f5a0a4da19d7362f838573eaf",
+    "revision": 1,
+    "state": "pending_review",
+    "image_width": 900,
+    "image_height": 1200,
+    "lines": [
+      {
+        "line_id": "line_1",
+        "text": "测试样张：价格并非真实报价",
+        "confidence": 0.99986,
+        "bbox": [
+          0.04555555555555556,
+          0.07,
+          0.5155555555555555,
+          0.10166666666666667
+        ]
+      },
+      {
+        "line_id": "line_2",
+        "text": "Apple iPhone 17 Pro 256GB",
+        "confidence": 0.98672,
+        "bbox": [
+          0.044444444444444446,
+          0.18,
+          0.5255555555555556,
+          0.21833333333333332
+        ]
+      },
+      {
+        "line_id": "line_3",
+        "text": "图中标价￥6999.00",
+        "confidence": 0.97187,
+        "bbox": [
+          0.04666666666666667,
+          0.29333333333333333,
+          0.37555555555555553,
+          0.3258333333333333
+        ]
+      },
+      {
+        "line_id": "line_4",
+        "text": "会员专享价¥6499.00",
+        "confidence": 0.96463,
+        "bbox": [
+          0.04666666666666667,
+          0.4058333333333333,
+          0.41,
+          0.43833333333333335
+        ]
+      },
+      {
+        "line_id": "line_5",
+        "text": "分期每期￥583.25",
+        "confidence": 0.97645,
+        "bbox": [
+          0.04555555555555556,
+          0.52,
+          0.35333333333333333,
+          0.55
+        ]
+      },
+      {
+        "line_id": "line_6",
+        "text": "截图价格不代表当前成交价",
+        "confidence": 0.99999,
+        "bbox": [
+          0.04666666666666667,
+          0.6333333333333333,
+          0.47888888888888886,
+          0.6625
+        ]
+      }
+    ],
+    "candidates": [
+      {
+        "candidate_id": "candidate_1",
+        "line_id": "line_3",
+        "amount": "6999.00",
+        "currency": "CNY",
+        "price_kind": "listed",
+        "context": "图中标价￥6999.00",
+        "confidence": 0.97187
+      },
+      {
+        "candidate_id": "candidate_2",
+        "line_id": "line_4",
+        "amount": "6499.00",
+        "currency": "CNY",
+        "price_kind": "member",
+        "context": "会员专享价¥6499.00",
+        "confidence": 0.96463
+      },
+      {
+        "candidate_id": "candidate_3",
+        "line_id": "line_5",
+        "amount": "583.25",
+        "currency": "CNY",
+        "price_kind": "installment",
+        "context": "分期每期￥583.25",
+        "confidence": 0.97645
+      }
+    ],
+    "suggested_model_text": "Apple iPhone 17 Pro 256GB",
+    "model_line_id": "line_2",
+    "model_version": "RapidOCR-3.10.0-PP-OCRv6-small-cpu",
+    "inference_location": "local_backend_cpu",
+    "inference_offline": true,
+    "original_sha256": "8fb479453ae03d0762c788c08207c287cba69482baa367c6fa7900ad03effac0",
+    "preview_sha256": "8fb479453ae03d0762c788c08207c287cba69482baa367c6fa7900ad03effac0",
+    "created_at": "2026-11-18T12:14:45.640953Z",
+    "review": null,
+    "notices": [
+      "OCR结果需要核对后才参与分析；识别可信度不是报价真实性或型号关联概率。",
+      "截图拍摄时间和结算条件未核实，图中价格不代表当前到手价。",
+      "识别到多个金额，请区分商品价格、分期、定金和优惠说明。"
+    ],
+    "matching_products": []
+  },
+  "meta": {
+    "data_mode": "live",
+    "request_id": "request_a79715fd20674da09ab1c93563d9bdab"
+  }
+}

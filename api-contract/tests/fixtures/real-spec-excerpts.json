@@ -1,0 +1,73 @@
+{
+  "apple_iphone16pro": {
+    "html": "<h1>iPhone 16 Pro - 技术规格 - 官方 Apple 支持 (中国)</h1><p>重量： 199 克 (7.03 盎司)</p><p>厚度： 8.25 毫米 (0.32 英寸)</p><p>6.3 英寸 (对角线) OLED 全面屏</p>",
+    "expected": {
+      "carry_weight": 199.0,
+      "thickness": 8.25,
+      "screen_size": 6.3
+    },
+    "source_url": "https://support.apple.com/zh-cn/121031",
+    "original_sha256": "2c31f61fcc089eb2f2ae0d3897807abe80433d59fb81a1e3f5b47d89fd1c7ad5",
+    "note": "Test-only minimal captured text excerpts; not a network snapshot"
+  },
+  "apple_iphone16promax": {
+    "html": "<h1>iPhone 16 Pro Max - 技术规格 - 官方 Apple 支持 (中国)</h1><p>重量： 227 克(7.99 盎司)</p><p>厚度： 8.25 毫米 (0.32 英寸)</p><p>6.9 英寸 (对角线) OLED 全面屏</p>",
+    "expected": {
+      "carry_weight": 227.0,
+      "thickness": 8.25,
+      "screen_size": 6.9
+    },
+    "source_url": "https://support.apple.com/zh-cn/121032",
+    "original_sha256": "5efbb864ec8768de7b1b9a475e4cfe513127cb980f3e7f03aa8b51be992901ea",
+    "note": "Test-only minimal captured text excerpts; not a network snapshot"
+  },
+  "apple_ipad13m4": {
+    "html": "<h1>13 英寸 iPad Pro (M4) - 技术规格 - 官方 Apple 支持 (中国)</h1><p>重量: 579 克 (1.28 磅)</p><p>厚度: 5.1 毫米 (0.20 英寸)</p>",
+    "expected": {
+      "carry_weight": 579.0,
+      "thickness": 5.1
+    },
+    "source_url": "https://support.apple.com/zh-cn/119891",
+    "original_sha256": "7a7be16762f0fe12ce2b29a953cf6eb2c5f1fd06302aef350c3c43cd2231aebe",
+    "note": "Test-only minimal captured text excerpts; not a network snapshot"
+  },
+  "apple_air13m4": {
+    "html": "<h1>MacBook Air（13 英寸，M4，2025 年） - 技术规格 - 官方 Apple 支持 (中国)</h1><p>重量： 1.24 千克 (2.7 磅)6</p><p>高度： 1.13 厘米 (0.44 英寸)</p><p>13.6 英寸 (对角线) LED 背光显示屏 (采用 IPS 技术)1；初始分辨率 2560 x 1664 (224 ppi)</p>",
+    "expected": {
+      "carry_weight": 1240.0,
+      "thickness": 11.3,
+      "screen_size": 13.6
+    },
+    "source_url": "https://support.apple.com/zh-cn/122209",
+    "original_sha256": "783f0b43a07b1f9d69a69602ad90e118dbba45e453d40ad22acfa248a78a2614",
+    "note": "Test-only minimal captured text excerpts; not a network snapshot"
+  },
+  "apple_watch10_46gps": {
+    "html": "<h1>Apple Watch Series 10 - 技术规格 - 官方 Apple 支持 (中国)</h1><p>46mm</p><p>46mm</p><p>高度：46 毫米</p><p>宽度：39 毫米</p><p>厚度：9.7 毫米</p><p>416 x 496 像素</p><p>1220 平方毫米显示面积</p><p>重量 (铝金属；GPS)：36.2 克</p><p>46mm</p><p>高度：46 毫米</p><p>宽度：39 毫米</p><p>厚度：9.7 毫米</p>",
+    "expected": {
+      "carry_weight": 36.2,
+      "thickness": 9.7
+    },
+    "source_url": "https://support.apple.com/zh-cn/121202",
+    "original_sha256": "15301f4608d70b0ec62cf51430a51e8c188b098ba036c1ec3dc0ccbb1d187e4f",
+    "note": "Test-only minimal captured text excerpts; not a network snapshot"
+  },
+  "sony_a6700": {
+    "html": "<h1>ILCE-6700 Specifications | Sony USA</h1><p>WEIGHT (WITH BATTERY AND MEMORY CARD INCLUDED)</p><p>Approx. 1 lb 1.4 oz / Approx. 493 g</p>",
+    "expected": {
+      "carry_weight": 493.0
+    },
+    "source_url": "https://www.sony.com/electronics/support/e-mount-body/ilce-6700/specifications",
+    "original_sha256": "bf9d8326a312f46a29a46e45b66710fba95cd8754cf033b9ab375ac370d74a88",
+    "note": "Test-only minimal captured text excerpts; not a network snapshot"
+  },
+  "sony_wh1000xm5": {
+    "html": "<h1>WH-1000XM5 Specifications | Headband | Sony India</h1><p>WEIGHT</p><p>Approx. 250 g</p>",
+    "expected": {
+      "carry_weight": 250.0
+    },
+    "source_url": "https://www.sony.co.in/electronics/headband-headphones/wh-1000xm5/specifications",
+    "original_sha256": "94f2fbe4fb03299445fe04031be39230b4e6835d1bad068b28d41454d3acbc4e",
+    "note": "Test-only minimal captured text excerpts; not a network snapshot"
+  }
+}

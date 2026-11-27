@@ -1,0 +1,69 @@
+{
+  "data": {
+    "task_id": "task_b96da5bd4a524b4ea69a0eb6a610c08d",
+    "run_id": "run_52d197bfe36d498fb7081039931d0452",
+    "task_revision": 1,
+    "quotes": [
+      {
+        "quote_key": "468ccd99ad118209eb0b2431",
+        "amount": "229.99",
+        "currency": "USD",
+        "listing_sku": "wh1000xm5-b",
+        "offer_sku": null,
+        "seller": "Sony Electronics",
+        "availability": null,
+        "valid_until": null,
+        "market": "US",
+        "quote_kind": "public_listing",
+        "selection": "single_offer",
+        "checkout_verified": false,
+        "document_id": "document_0c2048f4412440d1b4a8c15dc973a15a",
+        "product_id": "product_1639b35ebeaf40c39de038efb5b0b6b8",
+        "source_url": "https://electronics.sony.com/audio/headphones/headband/p/wh1000xm5-b",
+        "collected_at": "2026-11-18T10:07:39.962673Z",
+        "snapshot_sha256": "8a0b7f96b5a6ee712655be7809db24bface52527fa569be500fe4030abc34c97",
+        "freshness": "fresh_snapshot",
+        "evidence_refs": [
+          {
+            "evidence_id": "evidence_656f7d0463f94c93810a7e964df85de9",
+            "version": 1
+          }
+        ]
+      },
+      {
+        "quote_key": "279603d1f9c9c6eaa3621fac",
+        "amount": "349.99",
+        "currency": "USD",
+        "listing_sku": "wh1000xm4-b",
+        "offer_sku": null,
+        "seller": "Sony Electronics",
+        "availability": null,
+        "valid_until": null,
+        "market": "US",
+        "quote_kind": "public_listing",
+        "selection": "single_offer",
+        "checkout_verified": false,
+        "document_id": "document_d0e6d39554b04706ac3a3fe2cd37845b",
+        "product_id": "product_610b346837f143d18b81f149fa6a8359",
+        "source_url": "https://electronics.sony.com/audio/headphones/headband/p/wh1000xm4-b",
+        "collected_at": "2026-11-18T10:07:41.368911Z",
+        "snapshot_sha256": "f6a9232087a791b5ac86c3a41aa7ef3057b9b6fb23ec1248b0632443b06d9eb0",
+        "freshness": "fresh_snapshot",
+        "evidence_refs": [
+          {
+            "evidence_id": "evidence_99e5d9b6d4c641d5b84c310d61ecc8e2",
+            "version": 1
+          }
+        ]
+      }
+    ],
+    "notices": [
+      "公开网页标价并非个性化到手价；不自动换汇、计算补贴或推断最低价。",
+      "超过5分钟的报价快照标为陈旧，可刷新任务；刷新失败不会拿历史报价冒充新报价。"
+    ]
+  },
+  "meta": {
+    "data_mode": "live",
+    "request_id": "actual_web_verification"
+  }
+}

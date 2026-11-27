@@ -1,0 +1,17 @@
+{
+  "base_model": "qwen3:4b",
+  "alias": "digitalselection-agent:latest",
+  "weight_change": false,
+  "base_details": {
+    "parent_model": "",
+    "format": "gguf",
+    "family": "qwen3",
+    "families": [
+      "qwen3"
+    ],
+    "parameter_size": "4.0B",
+    "quantization_level": "Q4_K_M"
+  },
+  "license": "Apache-2.0",
+  "adaptation": "closed empty thinking prefix in upstream tool-call template"
+}

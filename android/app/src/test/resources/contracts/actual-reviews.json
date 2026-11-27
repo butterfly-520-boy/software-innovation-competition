@@ -1,0 +1,404 @@
+{
+  "data": {
+    "task_id": "task_b96da5bd4a524b4ea69a0eb6a610c08d",
+    "run_id": "run_52d197bfe36d498fb7081039931d0452",
+    "task_revision": 1,
+    "measurements": [
+      {
+        "target_product_ids": [
+          "product_1639b35ebeaf40c39de038efb5b0b6b8"
+        ],
+        "evidence": {
+          "evidence_id": "evidence_7adfe56e584c4bb7b53016cae5826bc6",
+          "version": 1,
+          "product_id": "product_7281037a2173489eb332b14d9927d33e",
+          "variant_id": null,
+          "metric_id": "battery_runtime_anc_on",
+          "value": {
+            "kind": "number",
+            "value": 1913.0,
+            "unit": "min"
+          },
+          "conditions": [
+            {
+              "key": "measurement_kind",
+              "label": "数据性质",
+              "value": {
+                "kind": "text",
+                "value": "媒体正文报告的实验室实测；未人工复核"
+              }
+            },
+            {
+              "key": "publisher",
+              "label": "测评媒体",
+              "value": {
+                "kind": "text",
+                "value": "SoundGuys"
+              }
+            },
+            {
+              "key": "test_protocol",
+              "label": "测试协议",
+              "value": {
+                "kind": "text",
+                "value": "SoundGuys battery test; revision unspecified"
+              }
+            },
+            {
+              "key": "protocol_url",
+              "label": "测试方法说明",
+              "value": {
+                "kind": "text",
+                "value": "https://www.soundguys.com/how-we-test/"
+              }
+            },
+            {
+              "key": "anc",
+              "label": "主动降噪",
+              "value": {
+                "kind": "text",
+                "value": "on"
+              }
+            },
+            {
+              "key": "sample_status",
+              "label": "样机与固件",
+              "value": {
+                "kind": "text",
+                "value": "sample/firmware not fully specified"
+              }
+            },
+            {
+              "key": "sound_level",
+              "label": "测试音量",
+              "value": {
+                "kind": "text",
+                "value": "article does not specify"
+              }
+            },
+            {
+              "key": "codec",
+              "label": "蓝牙编码",
+              "value": {
+                "kind": "text",
+                "value": "article does not specify"
+              }
+            },
+            {
+              "key": "article_modified_at",
+              "label": "文章更新日期",
+              "value": {
+                "kind": "text",
+                "value": "2025-09-11T16:47:40+00:00"
+              }
+            },
+            {
+              "key": "duration_original",
+              "label": "原始时长",
+              "value": {
+                "kind": "text",
+                "value": "31 h 53 min"
+              }
+            },
+            {
+              "key": "configuration_scope",
+              "label": "配置范围",
+              "value": {
+                "kind": "text",
+                "value": "按此页面实际展示记录；具体容量、地区和优惠条件未自动确认，不能作为完整套装结论。"
+              }
+            },
+            {
+              "key": "snapshot_sha256",
+              "label": "原文快照SHA256",
+              "value": {
+                "kind": "text",
+                "value": "bbe3d918cb8fb9f310037e196f6ab2bf1a58a4ef7c769b49e332c68ce50f07fb"
+              }
+            }
+          ],
+          "evidence_type": "media_report",
+          "source": {
+            "kind": "web",
+            "source_id": "document_a142b82f6ecf47b9a49aaf405d7c39cb",
+            "title": "Sony WH-1000XM5 review",
+            "url": "https://www.soundguys.com/sony-wh-1000xm5-review-71783/",
+            "published_at": null,
+            "collected_at": "2026-11-18T10:01:55.172982Z",
+            "locator": {
+              "kind": "web",
+              "section": "Our standard battery test yielded a result of 31 hours, 53 minutes"
+            }
+          },
+          "extraction_status": "unverified"
+        }
+      },
+      {
+        "target_product_ids": [
+          "product_1639b35ebeaf40c39de038efb5b0b6b8"
+        ],
+        "evidence": {
+          "evidence_id": "evidence_7bcf703d2ede4a4784cb85551603f206",
+          "version": 1,
+          "product_id": "product_7281037a2173489eb332b14d9927d33e",
+          "variant_id": null,
+          "metric_id": "battery_runtime_anc_off",
+          "value": {
+            "kind": "number",
+            "value": 3186.0,
+            "unit": "min"
+          },
+          "conditions": [
+            {
+              "key": "measurement_kind",
+              "label": "数据性质",
+              "value": {
+                "kind": "text",
+                "value": "媒体正文报告的实验室实测；未人工复核"
+              }
+            },
+            {
+              "key": "publisher",
+              "label": "测评媒体",
+              "value": {
+                "kind": "text",
+                "value": "SoundGuys"
+              }
+            },
+            {
+              "key": "test_protocol",
+              "label": "测试协议",
+              "value": {
+                "kind": "text",
+                "value": "SoundGuys battery test; revision unspecified"
+              }
+            },
+            {
+              "key": "protocol_url",
+              "label": "测试方法说明",
+              "value": {
+                "kind": "text",
+                "value": "https://www.soundguys.com/how-we-test/"
+              }
+            },
+            {
+              "key": "anc",
+              "label": "主动降噪",
+              "value": {
+                "kind": "text",
+                "value": "off"
+              }
+            },
+            {
+              "key": "sample_status",
+              "label": "样机与固件",
+              "value": {
+                "kind": "text",
+                "value": "sample/firmware not fully specified"
+              }
+            },
+            {
+              "key": "sound_level",
+              "label": "测试音量",
+              "value": {
+                "kind": "text",
+                "value": "article does not specify"
+              }
+            },
+            {
+              "key": "codec",
+              "label": "蓝牙编码",
+              "value": {
+                "kind": "text",
+                "value": "article does not specify"
+              }
+            },
+            {
+              "key": "article_modified_at",
+              "label": "文章更新日期",
+              "value": {
+                "kind": "text",
+                "value": "2025-09-11T16:47:40+00:00"
+              }
+            },
+            {
+              "key": "duration_original",
+              "label": "原始时长",
+              "value": {
+                "kind": "text",
+                "value": "53 h 6 min"
+              }
+            },
+            {
+              "key": "configuration_scope",
+              "label": "配置范围",
+              "value": {
+                "kind": "text",
+                "value": "按此页面实际展示记录；具体容量、地区和优惠条件未自动确认，不能作为完整套装结论。"
+              }
+            },
+            {
+              "key": "snapshot_sha256",
+              "label": "原文快照SHA256",
+              "value": {
+                "kind": "text",
+                "value": "bbe3d918cb8fb9f310037e196f6ab2bf1a58a4ef7c769b49e332c68ce50f07fb"
+              }
+            }
+          ],
+          "evidence_type": "media_report",
+          "source": {
+            "kind": "web",
+            "source_id": "document_a142b82f6ecf47b9a49aaf405d7c39cb",
+            "title": "Sony WH-1000XM5 review",
+            "url": "https://www.soundguys.com/sony-wh-1000xm5-review-71783/",
+            "published_at": null,
+            "collected_at": "2026-11-18T10:01:55.172982Z",
+            "locator": {
+              "kind": "web",
+              "section": "disabling ANC and re-running the test improved the result significantly (by more than 20 hours!), yielding a total battery life of 53 hours and 6 minutes"
+            }
+          },
+          "extraction_status": "unverified"
+        }
+      },
+      {
+        "target_product_ids": [
+          "product_610b346837f143d18b81f149fa6a8359"
+        ],
+        "evidence": {
+          "evidence_id": "evidence_f25ac59a98cf42ef97a5117f6ba1004b",
+          "version": 1,
+          "product_id": "product_a733f4f55cc04d3985bcffb4d2666986",
+          "variant_id": null,
+          "metric_id": "battery_runtime_anc_on",
+          "value": {
+            "kind": "number",
+            "value": 1199.0,
+            "unit": "min"
+          },
+          "conditions": [
+            {
+              "key": "measurement_kind",
+              "label": "数据性质",
+              "value": {
+                "kind": "text",
+                "value": "媒体正文报告的实验室实测；未人工复核"
+              }
+            },
+            {
+              "key": "publisher",
+              "label": "测评媒体",
+              "value": {
+                "kind": "text",
+                "value": "SoundGuys"
+              }
+            },
+            {
+              "key": "test_protocol",
+              "label": "测试协议",
+              "value": {
+                "kind": "text",
+                "value": "SoundGuys battery test; revision unspecified"
+              }
+            },
+            {
+              "key": "protocol_url",
+              "label": "测试方法说明",
+              "value": {
+                "kind": "text",
+                "value": "https://www.soundguys.com/how-we-test/"
+              }
+            },
+            {
+              "key": "anc",
+              "label": "主动降噪",
+              "value": {
+                "kind": "text",
+                "value": "on"
+              }
+            },
+            {
+              "key": "sample_status",
+              "label": "样机与固件",
+              "value": {
+                "kind": "text",
+                "value": "pre-production sample"
+              }
+            },
+            {
+              "key": "sound_level",
+              "label": "测试音量",
+              "value": {
+                "kind": "text",
+                "value": "75 dB SPL peak"
+              }
+            },
+            {
+              "key": "codec",
+              "label": "蓝牙编码",
+              "value": {
+                "kind": "text",
+                "value": "article does not specify"
+              }
+            },
+            {
+              "key": "article_modified_at",
+              "label": "文章更新日期",
+              "value": {
+                "kind": "text",
+                "value": "2024-08-02T19:59:54+00:00"
+              }
+            },
+            {
+              "key": "duration_original",
+              "label": "原始时长",
+              "value": {
+                "kind": "text",
+                "value": "19 h 59 min"
+              }
+            },
+            {
+              "key": "configuration_scope",
+              "label": "配置范围",
+              "value": {
+                "kind": "text",
+                "value": "按此页面实际展示记录；具体容量、地区和优惠条件未自动确认，不能作为完整套装结论。"
+              }
+            },
+            {
+              "key": "snapshot_sha256",
+              "label": "原文快照SHA256",
+              "value": {
+                "kind": "text",
+                "value": "293fbd462ba6046964b0cc37bc4515fc8d8b0c3d05d6686488281622908464ae"
+              }
+            }
+          ],
+          "evidence_type": "media_report",
+          "source": {
+            "kind": "web",
+            "source_id": "document_bad8df7cb158455696c673e52b779104",
+            "title": "Sony WH-1000XM4 review",
+            "url": "https://www.soundguys.com/sony-wh-1000xm4-review-38011/",
+            "published_at": null,
+            "collected_at": "2026-11-18T10:02:06.467250Z",
+            "locator": {
+              "kind": "web",
+              "section": "Under these conditions, the WH-1000XM4 lasted exactly 19 hours and 59 minutes"
+            }
+          },
+          "extraction_status": "unverified"
+        }
+      }
+    ],
+    "notices": [
+      "只提供通过型号关联的媒体正文实测，规格库参数、广告宣称与读者评论不作为实验室结果。",
+      "ANC开/关分别呈现；协议、固件、样机和编码未完整核实时不进行跨来源排名或平均。"
+    ]
+  },
+  "meta": {
+    "data_mode": "live",
+    "request_id": "actual_web_verification"
+  }
+}

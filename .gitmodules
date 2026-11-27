@@ -1,0 +1,3 @@
+[submodule "android-llama"]
+	path = android/app/src/main/cpp/vendor/llama.cpp
+	url = https://github.com/ggml-org/llama.cpp.git

@@ -1,0 +1,288 @@
+{
+  "data": {
+    "result_id": "result_00000000000000000000000000000023",
+    "task_id": "task_00000000000000000000000000000021",
+    "task_revision": 1,
+    "run_id": "run_00000000000000000000000000000022",
+    "schema_version": 1,
+    "quality": "partial",
+    "alternatives": [
+      {
+        "alternative_id": "alternative_phone_a",
+        "label": "演示手机A",
+        "items": [
+          {
+            "product_id": "phone_a",
+            "variant_id": "variant_phone_a",
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "alternative_id": "alternative_camera_a",
+        "label": "演示相机A套装",
+        "items": [
+          {
+            "product_id": "camera_a",
+            "variant_id": "variant_camera_a",
+            "quantity": 1
+          }
+        ]
+      }
+    ],
+    "blocks": [
+      {
+        "block_id": "block_summary",
+        "type": "summary",
+        "title": "模拟结果说明",
+        "claims": [
+          {
+            "text": "本结果只用于接口联调，不是购买建议。当前预算为6000.00 CNY。",
+            "evidence_refs": [
+              {
+                "evidence_id": "evidence_phone_a_purchase_cost",
+                "version": 1
+              },
+              {
+                "evidence_id": "evidence_camera_a_purchase_cost",
+                "version": 1
+              },
+              {
+                "evidence_id": "evidence_phone_a_carry_weight",
+                "version": 1
+              },
+              {
+                "evidence_id": "evidence_camera_a_carry_weight",
+                "version": 1
+              },
+              {
+                "evidence_id": "evidence_phone_a_power_curve",
+                "version": 1
+              }
+            ],
+            "scope": "模拟任务与虚构方案"
+          }
+        ]
+      },
+      {
+        "block_id": "block_purchase_cost",
+        "type": "metric_comparison",
+        "title": "模拟方案成本",
+        "metric_id": "purchase_cost",
+        "unit": "CNY",
+        "comparability": "comparable",
+        "conditions_note": "仅相同虚构口径用于渲染；不代表真实跨媒体数据可比。",
+        "data": [
+          {
+            "alternative_id": "alternative_phone_a",
+            "value": {
+              "kind": "money",
+              "amount": "4999.00",
+              "currency": "CNY"
+            },
+            "value_type": "calculated",
+            "basis": {
+              "kind": "calculation",
+              "method_id": "sum_purchase_cost",
+              "method_version": "mock_1",
+              "input_refs": [
+                {
+                  "evidence_id": "evidence_phone_a_purchase_cost",
+                  "version": 1
+                }
+              ]
+            }
+          },
+          {
+            "alternative_id": "alternative_camera_a",
+            "value": {
+              "kind": "money",
+              "amount": "5999.00",
+              "currency": "CNY"
+            },
+            "value_type": "calculated",
+            "basis": {
+              "kind": "calculation",
+              "method_id": "sum_purchase_cost",
+              "method_version": "mock_1",
+              "input_refs": [
+                {
+                  "evidence_id": "evidence_camera_a_purchase_cost",
+                  "version": 1
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "block_id": "block_carry_weight",
+        "type": "metric_comparison",
+        "title": "模拟携带重量",
+        "metric_id": "carry_weight",
+        "unit": "g",
+        "comparability": "comparable",
+        "conditions_note": "仅相同虚构口径用于渲染；不代表真实跨媒体数据可比。",
+        "data": [
+          {
+            "alternative_id": "alternative_phone_a",
+            "value": {
+              "kind": "number",
+              "value": 210.0,
+              "unit": "g"
+            },
+            "value_type": "calculated",
+            "basis": {
+              "kind": "calculation",
+              "method_id": "sum_carry_weight",
+              "method_version": "mock_1",
+              "input_refs": [
+                {
+                  "evidence_id": "evidence_phone_a_carry_weight",
+                  "version": 1
+                }
+              ]
+            }
+          },
+          {
+            "alternative_id": "alternative_camera_a",
+            "value": {
+              "kind": "number",
+              "value": 680.0,
+              "unit": "g"
+            },
+            "value_type": "calculated",
+            "basis": {
+              "kind": "calculation",
+              "method_id": "sum_carry_weight",
+              "method_version": "mock_1",
+              "input_refs": [
+                {
+                  "evidence_id": "evidence_camera_a_carry_weight",
+                  "version": 1
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "block_id": "block_power",
+        "type": "series_chart",
+        "title": "虚构功耗序列（含缺失点）",
+        "metric_id": "power_curve",
+        "x_axis": {
+          "label": "时间",
+          "unit": "s"
+        },
+        "y_axis": {
+          "label": "功耗",
+          "unit": "W"
+        },
+        "comparability": "comparable",
+        "conditions_note": "虚构同条件序列；y=null显示断点，不能画为0。",
+        "series": [
+          {
+            "alternative_id": "alternative_phone_a",
+            "points": [
+              {
+                "x": 0.0,
+                "y": 4.0
+              },
+              {
+                "x": 60.0,
+                "y": 4.5
+              },
+              {
+                "x": 120.0,
+                "y": null
+              },
+              {
+                "x": 180.0,
+                "y": 4.6
+              }
+            ],
+            "value_type": "user_provided",
+            "basis": {
+              "kind": "evidence",
+              "refs": [
+                {
+                  "evidence_id": "evidence_phone_a_power_curve",
+                  "version": 1
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "block_id": "block_matrix",
+        "type": "capability_matrix",
+        "title": "证据覆盖",
+        "rows": [
+          {
+            "capability_id": "same_condition_image_quality",
+            "label": "同条件画质",
+            "cells": [
+              {
+                "alternative_id": "alternative_phone_a",
+                "value": {
+                  "kind": "missing",
+                  "reason": "unavailable",
+                  "explanation": "未模拟该方案的同条件画质测量"
+                },
+                "value_type": "media_report",
+                "basis": {
+                  "kind": "unavailable",
+                  "explanation": "不能据无数据判定画质胜负"
+                }
+              },
+              {
+                "alternative_id": "alternative_camera_a",
+                "value": {
+                  "kind": "missing",
+                  "reason": "unavailable",
+                  "explanation": "未模拟该方案的同条件画质测量"
+                },
+                "value_type": "media_report",
+                "basis": {
+                  "kind": "unavailable",
+                  "explanation": "不能据无数据判定画质胜负"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "evidence_refs": [
+      {
+        "evidence_id": "evidence_phone_a_purchase_cost",
+        "version": 1
+      },
+      {
+        "evidence_id": "evidence_camera_a_purchase_cost",
+        "version": 1
+      },
+      {
+        "evidence_id": "evidence_phone_a_carry_weight",
+        "version": 1
+      },
+      {
+        "evidence_id": "evidence_camera_a_carry_weight",
+        "version": 1
+      },
+      {
+        "evidence_id": "evidence_phone_a_power_curve",
+        "version": 1
+      }
+    ],
+    "model_version": "mock_no_model",
+    "rules_version": "mock_1",
+    "created_at": "2026-11-10T09:00:00+08:00"
+  },
+  "meta": {
+    "data_mode": "mock",
+    "request_id": "request_00000000000000000000000000000029"
+  }
+}

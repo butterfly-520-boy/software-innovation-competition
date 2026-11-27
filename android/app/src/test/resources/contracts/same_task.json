@@ -1,0 +1,73 @@
+{
+  "data": {
+    "task_id": "task_00000000000000000000000000000012",
+    "revision": 1,
+    "inputs": [
+      {
+        "kind": "query",
+        "entry": "search",
+        "payload": {
+          "text": "模拟选购分析"
+        }
+      }
+    ],
+    "alternatives": [
+      {
+        "alternative_id": "alternative_phone_a",
+        "label": "演示手机A",
+        "items": [
+          {
+            "product_id": "phone_a",
+            "variant_id": "variant_phone_a",
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "alternative_id": "alternative_phone_b",
+        "label": "演示手机B",
+        "items": [
+          {
+            "product_id": "phone_b",
+            "variant_id": "variant_phone_b",
+            "quantity": 1
+          }
+        ]
+      }
+    ],
+    "constraints": {
+      "budget": {
+        "amount": "6000.00",
+        "currency": "CNY",
+        "basis": "total_purchase"
+      },
+      "use_cases": [
+        "旅行影像"
+      ],
+      "priorities": [],
+      "owned_items": []
+    },
+    "active_run": {
+      "run_id": "run_00000000000000000000000000000013",
+      "task_id": "task_00000000000000000000000000000012",
+      "task_revision": 1,
+      "state": "succeeded",
+      "stage": "complete",
+      "reason": "initial",
+      "result_id": "result_00000000000000000000000000000014",
+      "issues": [],
+      "confirmations": [],
+      "created_at": "2026-11-10T09:00:00+08:00",
+      "updated_at": "2026-11-10T09:00:00+08:00",
+      "poll_after_ms": 0
+    },
+    "latest_result_id": "result_00000000000000000000000000000014",
+    "result_is_current": true,
+    "created_at": "2026-11-10T09:00:00+08:00",
+    "updated_at": "2026-11-10T09:00:00+08:00"
+  },
+  "meta": {
+    "data_mode": "mock",
+    "request_id": "request_00000000000000000000000000000019"
+  }
+}

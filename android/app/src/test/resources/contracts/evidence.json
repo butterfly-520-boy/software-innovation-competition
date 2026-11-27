@@ -1,0 +1,42 @@
+{
+  "data": {
+    "evidence_id": "evidence_phone_a_purchase_cost",
+    "version": 1,
+    "product_id": "phone_a",
+    "variant_id": "variant_phone_a",
+    "metric_id": "purchase_cost",
+    "value": {
+      "kind": "money",
+      "amount": "4999.00",
+      "currency": "CNY"
+    },
+    "conditions": [
+      {
+        "key": "test_protocol",
+        "label": "测试口径",
+        "value": {
+          "kind": "text",
+          "value": "仅用于契约演示的虚构口径"
+        }
+      }
+    ],
+    "evidence_type": "user_provided",
+    "source": {
+      "kind": "web",
+      "source_id": "mock_lab",
+      "title": "模拟证据，非真实测评",
+      "url": "https://reviews.example.invalid/phone_a/purchase_cost",
+      "published_at": "2026-11-10T09:00:00+08:00",
+      "collected_at": "2026-11-10T09:00:00+08:00",
+      "locator": {
+        "kind": "web",
+        "section": "purchase_cost"
+      }
+    },
+    "extraction_status": "reviewed"
+  },
+  "meta": {
+    "data_mode": "mock",
+    "request_id": "request_0000000000000000000000000000001b"
+  }
+}

@@ -1,0 +1,81 @@
+{
+  "data": {
+    "task_id": "task_edc0e0fa87e5432698617c7e1fb0b768",
+    "run_id": "run_21843ca8f3bd45169477988137a50a61",
+    "task_revision": 1,
+    "videos": [
+      {
+        "document_id": "document_066f73113be4413aaad744fb01f4eabc",
+        "target_product_ids": [
+          "product_6bfbf5dbdeb64530b5ed03ec804c18ac"
+        ],
+        "source_url": "https://www.bilibili.com/video/BV1AMga6WE6u/",
+        "collected_at": "2026-11-18T11:01:19.363088Z",
+        "snapshot_sha256": "0c2ff88ca57c5d8b31ed06bfd453b7003bdd1f439b09b1c86f1732183d686be3",
+        "video": {
+          "bvid": "BV1AMga6WE6u",
+          "title": "极客湾手机续航测试5.0全程录像 iPhone 17 Pro Max 8小时54分钟 2026.5.11",
+          "uploader_id": "3546579269060966",
+          "uploader_name": "极客湾测试录像",
+          "publisher": "极客湾测试录像",
+          "publisher_identity_basis": "matched_account_id",
+          "published_at": "2026-07-24T02:06:32Z",
+          "duration_seconds": 32111,
+          "parts": [
+            {
+              "cid": "40235499913",
+              "page": 1,
+              "title": "极客湾手机续航测试5.0全程录像 iPhone 17 Pro Max 8小时54分钟 2026.5.11",
+              "duration_seconds": 32111
+            }
+          ],
+          "subtitle_status": "not_exposed_in_public_metadata",
+          "subtitle_tracks": [],
+          "analysis_status": "metadata_only",
+          "measurement_extracted": false,
+          "discovered_from": "https://socpk.com/chart/battery-life-5-0"
+        }
+      },
+      {
+        "document_id": "document_6030a6e2056b44bc856bf0ed8b2e8a7e",
+        "target_product_ids": [
+          "product_524d59b0d9f0492aa9341ca47bba8cb6"
+        ],
+        "source_url": "https://www.bilibili.com/video/BV1U3gb69EvL/",
+        "collected_at": "2026-11-18T11:01:19.103760Z",
+        "snapshot_sha256": "8e3004be6d085b93521c166faf71c3688a386e37bf798f4d1044086c42bb1624",
+        "video": {
+          "bvid": "BV1U3gb69EvL",
+          "title": "极客湾手机续航测试5.0全程录像 iPhone 17 Pro 7小时19分钟 2026.5.11",
+          "uploader_id": "3546579269060966",
+          "uploader_name": "极客湾测试录像",
+          "publisher": "极客湾测试录像",
+          "publisher_identity_basis": "matched_account_id",
+          "published_at": "2026-07-23T17:24:44Z",
+          "duration_seconds": 26431,
+          "parts": [
+            {
+              "cid": "40208174271",
+              "page": 1,
+              "title": "极客湾手机续航测试5.0全程录像 iPhone 17 Pro 7小时19分钟 2026.5.11",
+              "duration_seconds": 26431
+            }
+          ],
+          "subtitle_status": "not_exposed_in_public_metadata",
+          "subtitle_tracks": [],
+          "analysis_status": "metadata_only",
+          "measurement_extracted": false,
+          "discovered_from": "https://socpk.com/chart/battery-life-5-0"
+        }
+      }
+    ],
+    "notices": [
+      "账号ID匹配不等于平台认证；作者身份与视频型号分别核对。",
+      "目前只读取公开视频元数据；公开视频不保证匿名接口提供字幕，未将片长或分辨率作为商品测评。"
+    ]
+  },
+  "meta": {
+    "data_mode": "live",
+    "request_id": "actual_source_verification"
+  }
+}

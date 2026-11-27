@@ -1,0 +1,125 @@
+{
+  "data": {
+    "evidence_id": "evidence_839c57eaea2d4ad8a77e22ab170496d9",
+    "version": 1,
+    "product_id": "product_b5561bb5ee6e47979c5313555b9ebf75",
+    "variant_id": "variant_1c54b4d16e534fa78f3dd26f4f67cdc9",
+    "metric_id": "purchase_cost",
+    "value": {
+      "kind": "money",
+      "amount": "6999.00",
+      "currency": "CNY"
+    },
+    "conditions": [
+      {
+        "key": "quote_kind",
+        "label": "价格性质",
+        "value": {
+          "kind": "text",
+          "value": "用户截图资料，不代表当前实时到手价"
+        }
+      },
+      {
+        "key": "ocr_revision",
+        "label": "核对版本",
+        "value": {
+          "kind": "text",
+          "value": "2"
+        }
+      },
+      {
+        "key": "ocr_model_version",
+        "label": "OCR模型",
+        "value": {
+          "kind": "text",
+          "value": "RapidOCR-3.10.0-PP-OCRv6-small-cpu"
+        }
+      },
+      {
+        "key": "price_kind",
+        "label": "图中金额类型",
+        "value": {
+          "kind": "text",
+          "value": "图中标价"
+        }
+      },
+      {
+        "key": "capture_time",
+        "label": "截图拍摄时间",
+        "value": {
+          "kind": "text",
+          "value": "未核实；上传时间不是拍摄时间"
+        }
+      },
+      {
+        "key": "confirmation",
+        "label": "核对来源",
+        "value": {
+          "kind": "text",
+          "value": "用户已核对；可能包含手工修改，不等于独立审核或结算验证"
+        }
+      },
+      {
+        "key": "original_ocr_text",
+        "label": "框选区域OCR原文",
+        "value": {
+          "kind": "text",
+          "value": "图中标价￥6999.00"
+        }
+      },
+      {
+        "key": "preview_sha256",
+        "label": "坐标所对应的预览SHA256",
+        "value": {
+          "kind": "text",
+          "value": "8fb479453ae03d0762c788c08207c287cba69482baa367c6fa7900ad03effac0"
+        }
+      },
+      {
+        "key": "purchase_conditions",
+        "label": "附加条件",
+        "value": {
+          "kind": "text",
+          "value": "受控测试图片，非真实市场报价"
+        }
+      },
+      {
+        "key": "configuration_scope",
+        "label": "配置范围",
+        "value": {
+          "kind": "text",
+          "value": "按此页面实际展示记录；具体容量、地区和优惠条件未自动确认，不能作为完整套装结论。"
+        }
+      },
+      {
+        "key": "snapshot_sha256",
+        "label": "原文快照SHA256",
+        "value": {
+          "kind": "text",
+          "value": "8fb479453ae03d0762c788c08207c287cba69482baa367c6fa7900ad03effac0"
+        }
+      }
+    ],
+    "evidence_type": "user_provided",
+    "source": {
+      "kind": "asset",
+      "asset_id": "asset_6e87679f5a0a4da19d7362f838573eaf",
+      "locator": {
+        "kind": "image",
+        "page": 1,
+        "bbox": [
+          0.04666666666666667,
+          0.29333333333333333,
+          0.37555555555555553,
+          0.3258333333333333
+        ]
+      },
+      "collected_at": "2026-11-18T12:14:31.184091Z"
+    },
+    "extraction_status": "reviewed"
+  },
+  "meta": {
+    "data_mode": "live",
+    "request_id": "request_6404f210add34486b111ea72bfabafb8"
+  }
+}

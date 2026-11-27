@@ -1,0 +1,445 @@
+{
+  "data": {
+    "result_id": "result_551cea05ab5c4c29ad5361ea42df707a",
+    "task_id": "task_a09dbb60ef16459e8a6e60f2f8b3a910",
+    "task_revision": 1,
+    "run_id": "run_a7ae367d52b7445aa7ec89055ecc4ede",
+    "schema_version": 1,
+    "quality": "partial",
+    "alternatives": [
+      {
+        "alternative_id": "alternative_93375de3f1a74a8a9c19de1bae399383",
+        "label": "iPhone 16 Pro · 国行",
+        "items": [
+          {
+            "product_id": "product_805f55cf5c5b4883ab5b6100265e9223",
+            "variant_id": "variant_91a99028d7314a3f86098ca6b08e4c4d",
+            "quantity": 1
+          }
+        ]
+      }
+    ],
+    "blocks": [
+      {
+        "block_id": "summary",
+        "type": "summary",
+        "title": "资料核对结果",
+        "claims": [
+          {
+            "text": "本次对照1个购买对象，关联3条官网或媒体参考。价格为公开标价，实测按条件分列；缺失数据保持缺失。",
+            "evidence_refs": [
+              {
+                "evidence_id": "evidence_73e5bf72c9a14d4a8f493bafd6bc0bd9",
+                "version": 1
+              },
+              {
+                "evidence_id": "evidence_8a0282644193431fa1c0b56555f128f5",
+                "version": 1
+              },
+              {
+                "evidence_id": "evidence_ae78845b4e2a4b0782ba22f8a2221ecf",
+                "version": 1
+              },
+              {
+                "evidence_id": "evidence_7fe11270fc02499f8e11d12c880dac7a",
+                "version": 1
+              },
+              {
+                "evidence_id": "evidence_a070787f51f34f95832bf9b82ea530e7",
+                "version": 1
+              },
+              {
+                "evidence_id": "evidence_1a8e103a9fdc481faf5212764d536fa6",
+                "version": 1
+              },
+              {
+                "evidence_id": "evidence_aa435b475e4741128ba51b9b407d9e17",
+                "version": 1
+              },
+              {
+                "evidence_id": "evidence_c5bb2d0951c8475b91171a09dadb3dbd",
+                "version": 1
+              }
+            ],
+            "scope": "已识别机型的来源关联；未验证全部SKU配置或购买优劣"
+          }
+        ]
+      },
+      {
+        "block_id": "identity_comparison",
+        "type": "capability_matrix",
+        "title": "商品身份与配置差异",
+        "rows": [
+          {
+            "capability_id": "brand",
+            "label": "品牌",
+            "cells": [
+              {
+                "alternative_id": "alternative_93375de3f1a74a8a9c19de1bae399383",
+                "value": {
+                  "kind": "text",
+                  "value": "Apple"
+                },
+                "value_type": "calculated",
+                "basis": {
+                  "kind": "calculation",
+                  "method_id": "normalize_product_identity",
+                  "method_version": "identity-rules-1.1.0",
+                  "input_refs": [
+                    {
+                      "evidence_id": "evidence_73e5bf72c9a14d4a8f493bafd6bc0bd9",
+                      "version": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "capability_id": "model",
+            "label": "规范型号",
+            "cells": [
+              {
+                "alternative_id": "alternative_93375de3f1a74a8a9c19de1bae399383",
+                "value": {
+                  "kind": "text",
+                  "value": "iPhone 16 Pro"
+                },
+                "value_type": "calculated",
+                "basis": {
+                  "kind": "calculation",
+                  "method_id": "normalize_product_identity",
+                  "method_version": "identity-rules-1.1.0",
+                  "input_refs": [
+                    {
+                      "evidence_id": "evidence_73e5bf72c9a14d4a8f493bafd6bc0bd9",
+                      "version": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "capability_id": "model_number",
+            "label": "机型编号",
+            "cells": [
+              {
+                "alternative_id": "alternative_93375de3f1a74a8a9c19de1bae399383",
+                "value": {
+                  "kind": "missing",
+                  "reason": "unknown",
+                  "explanation": "来源尚未明确该项，未猜选配置。"
+                },
+                "value_type": "calculated",
+                "basis": {
+                  "kind": "unavailable",
+                  "explanation": "缺少可引用的身份字段"
+                }
+              }
+            ]
+          },
+          {
+            "capability_id": "storage_gb",
+            "label": "存储容量/GB",
+            "cells": [
+              {
+                "alternative_id": "alternative_93375de3f1a74a8a9c19de1bae399383",
+                "value": {
+                  "kind": "missing",
+                  "reason": "unknown",
+                  "explanation": "来源尚未明确该项，未猜选配置。"
+                },
+                "value_type": "calculated",
+                "basis": {
+                  "kind": "unavailable",
+                  "explanation": "缺少可引用的身份字段"
+                }
+              }
+            ]
+          },
+          {
+            "capability_id": "ram_gb",
+            "label": "运行内存/GB",
+            "cells": [
+              {
+                "alternative_id": "alternative_93375de3f1a74a8a9c19de1bae399383",
+                "value": {
+                  "kind": "missing",
+                  "reason": "unknown",
+                  "explanation": "来源尚未明确该项，未猜选配置。"
+                },
+                "value_type": "calculated",
+                "basis": {
+                  "kind": "unavailable",
+                  "explanation": "缺少可引用的身份字段"
+                }
+              }
+            ]
+          },
+          {
+            "capability_id": "sales_region",
+            "label": "销售版本",
+            "cells": [
+              {
+                "alternative_id": "alternative_93375de3f1a74a8a9c19de1bae399383",
+                "value": {
+                  "kind": "text",
+                  "value": "china"
+                },
+                "value_type": "calculated",
+                "basis": {
+                  "kind": "calculation",
+                  "method_id": "normalize_product_identity",
+                  "method_version": "identity-rules-1.1.0",
+                  "input_refs": [
+                    {
+                      "evidence_id": "evidence_73e5bf72c9a14d4a8f493bafd6bc0bd9",
+                      "version": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "capability_id": "bundle",
+            "label": "购买范围",
+            "cells": [
+              {
+                "alternative_id": "alternative_93375de3f1a74a8a9c19de1bae399383",
+                "value": {
+                  "kind": "missing",
+                  "reason": "unknown",
+                  "explanation": "来源尚未明确该项，未猜选配置。"
+                },
+                "value_type": "calculated",
+                "basis": {
+                  "kind": "unavailable",
+                  "explanation": "缺少可引用的身份字段"
+                }
+              }
+            ]
+          },
+          {
+            "capability_id": "reference_status",
+            "label": "参考资料关联",
+            "cells": [
+              {
+                "alternative_id": "alternative_93375de3f1a74a8a9c19de1bae399383",
+                "value": {
+                  "kind": "text",
+                  "value": "3条机型参考"
+                },
+                "value_type": "calculated",
+                "basis": {
+                  "kind": "calculation",
+                  "method_id": "normalize_product_identity",
+                  "method_version": "identity-rules-1.1.0",
+                  "input_refs": [
+                    {
+                      "evidence_id": "evidence_73e5bf72c9a14d4a8f493bafd6bc0bd9",
+                      "version": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "block_id": "metric_c4b48e5994b2cf89",
+        "type": "metric_comparison",
+        "title": "官网机型参考 · 设备重量",
+        "metric_id": "carry_weight",
+        "unit": "g",
+        "comparability": "unknown",
+        "conditions_note": "官网参考值仅适用于所标机型/组件，不代表全部销售版本实测。套装总量、报价与测试条件未核实项不生成排名。",
+        "data": [
+          {
+            "alternative_id": "alternative_93375de3f1a74a8a9c19de1bae399383",
+            "value": {
+              "kind": "number",
+              "value": 199.0,
+              "unit": "g"
+            },
+            "value_type": "manufacturer_spec",
+            "basis": {
+              "kind": "evidence",
+              "refs": [
+                {
+                  "evidence_id": "evidence_8a0282644193431fa1c0b56555f128f5",
+                  "version": 1
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "block_id": "metric_8b4bac23deeaac27",
+        "type": "metric_comparison",
+        "title": "官网机型参考 · 设备厚度",
+        "metric_id": "thickness",
+        "unit": "mm",
+        "comparability": "unknown",
+        "conditions_note": "官网参考值仅适用于所标机型/组件，不代表全部销售版本实测。套装总量、报价与测试条件未核实项不生成排名。",
+        "data": [
+          {
+            "alternative_id": "alternative_93375de3f1a74a8a9c19de1bae399383",
+            "value": {
+              "kind": "number",
+              "value": 8.25,
+              "unit": "mm"
+            },
+            "value_type": "manufacturer_spec",
+            "basis": {
+              "kind": "evidence",
+              "refs": [
+                {
+                  "evidence_id": "evidence_ae78845b4e2a4b0782ba22f8a2221ecf",
+                  "version": 1
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "block_id": "metric_d3cb74c137623b07",
+        "type": "metric_comparison",
+        "title": "官网机型参考 · 屏幕标称对角线",
+        "metric_id": "screen_size",
+        "unit": "inch",
+        "comparability": "unknown",
+        "conditions_note": "官网参考值仅适用于所标机型/组件，不代表全部销售版本实测。套装总量、报价与测试条件未核实项不生成排名。",
+        "data": [
+          {
+            "alternative_id": "alternative_93375de3f1a74a8a9c19de1bae399383",
+            "value": {
+              "kind": "number",
+              "value": 6.3,
+              "unit": "inch"
+            },
+            "value_type": "manufacturer_spec",
+            "basis": {
+              "kind": "evidence",
+              "refs": [
+                {
+                  "evidence_id": "evidence_7fe11270fc02499f8e11d12c880dac7a",
+                  "version": 1
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "block_id": "metric_604f9b0c64bccc81",
+        "type": "metric_comparison",
+        "title": "极客湾 SOCPK · 极客湾整机续航 · 5.0",
+        "metric_id": "battery_runtime_socpk_5",
+        "unit": "min",
+        "comparability": "unknown",
+        "conditions_note": "极客湾公开整机测试记录；测试项目、系统版本及充电器条件见证据。与其他媒体协议或不同版本不合并，机型测试不代表所有容量/地区SKU。",
+        "data": [
+          {
+            "alternative_id": "alternative_93375de3f1a74a8a9c19de1bae399383",
+            "value": {
+              "kind": "number",
+              "value": 333.0,
+              "unit": "min"
+            },
+            "value_type": "media_report",
+            "basis": {
+              "kind": "evidence",
+              "refs": [
+                {
+                  "evidence_id": "evidence_1a8e103a9fdc481faf5212764d536fa6",
+                  "version": 1
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "block_id": "source_issues",
+        "type": "evidence_issues",
+        "title": "来源、冲突与缺失",
+        "issues": [
+          {
+            "code": "source_metadata_only",
+            "message": "已取得视频标题、作者、分P与公开字幕状态；视频时长不是产品实测，尚未提取画面/语音指标。",
+            "source_id": null,
+            "evidence_refs": [],
+            "retryable": false
+          },
+          {
+            "code": "discovery_not_found",
+            "message": "当前公开测试表没有该型号；未按相似型号替代。",
+            "source_id": null,
+            "evidence_refs": [],
+            "retryable": false
+          },
+          {
+            "code": "coverage_partial",
+            "message": "覆盖已实际取得的官网、公开标价、SoundGuys耳机与SOCPK整机资料。B站当前仅公开元数据和录像链接，尚未自动解析完整视频；京东到手价、视频OCR和领域模型未启用。",
+            "source_id": null,
+            "evidence_refs": [],
+            "retryable": false
+          },
+          {
+            "code": "price_missing",
+            "message": "没有取得适用报价，价格保持缺失。",
+            "source_id": null,
+            "evidence_refs": [],
+            "retryable": false
+          }
+        ]
+      }
+    ],
+    "evidence_refs": [
+      {
+        "evidence_id": "evidence_73e5bf72c9a14d4a8f493bafd6bc0bd9",
+        "version": 1
+      },
+      {
+        "evidence_id": "evidence_8a0282644193431fa1c0b56555f128f5",
+        "version": 1
+      },
+      {
+        "evidence_id": "evidence_ae78845b4e2a4b0782ba22f8a2221ecf",
+        "version": 1
+      },
+      {
+        "evidence_id": "evidence_7fe11270fc02499f8e11d12c880dac7a",
+        "version": 1
+      },
+      {
+        "evidence_id": "evidence_a070787f51f34f95832bf9b82ea530e7",
+        "version": 1
+      },
+      {
+        "evidence_id": "evidence_1a8e103a9fdc481faf5212764d536fa6",
+        "version": 1
+      },
+      {
+        "evidence_id": "evidence_aa435b475e4741128ba51b9b407d9e17",
+        "version": 1
+      },
+      {
+        "evidence_id": "evidence_c5bb2d0951c8475b91171a09dadb3dbd",
+        "version": 1
+      }
+    ],
+    "model_version": "none-deterministic-extraction",
+    "rules_version": "chinese-media-1.0.0",
+    "created_at": "2026-11-18T11:03:53.911138Z"
+  },
+  "meta": {
+    "data_mode": "live",
+    "request_id": "request_verification"
+  }
+}

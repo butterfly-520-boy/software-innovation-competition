@@ -1,0 +1,275 @@
+{
+  "data": {
+    "result_id": "result_b98f1a223088432d81535d9a703a4e6f",
+    "task_id": "task_3a83351b2cce43acbd40d2664018ba16",
+    "task_revision": 1,
+    "run_id": "run_47827b54680540cb9c0020219d7a4b02",
+    "schema_version": 1,
+    "quality": "partial",
+    "alternatives": [
+      {
+        "alternative_id": "alt_apple_iphone16promax",
+        "label": "iPhone 16 Pro Max · 机型级规格；容量、颜色和销售版本待购物信息确认",
+        "items": [
+          {
+            "product_id": "apple_iphone16promax",
+            "variant_id": "apple_iphone16promax_scope",
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "alternative_id": "alt_apple_iphone16pro",
+        "label": "iPhone 16 Pro · 机型级规格；容量、颜色和销售版本待购物信息确认",
+        "items": [
+          {
+            "product_id": "apple_iphone16pro",
+            "variant_id": "apple_iphone16pro_scope",
+            "quantity": 1
+          }
+        ]
+      }
+    ],
+    "blocks": [
+      {
+        "block_id": "summary",
+        "type": "summary",
+        "title": "这次查到了什么",
+        "claims": [
+          {
+            "text": "已识别2个方案，取得6条有原文定位的厂商规格。请先核对“证据”页的配置范围。",
+            "evidence_refs": [
+              {
+                "evidence_id": "evidence_6a2429cad91f46e7b4d32c2496839a4d",
+                "version": 1
+              },
+              {
+                "evidence_id": "evidence_1185e43a85594c6b8f6d350c91f175c2",
+                "version": 1
+              },
+              {
+                "evidence_id": "evidence_7be24d6aec494e87853df9edea5ab2fe",
+                "version": 1
+              },
+              {
+                "evidence_id": "evidence_1747e20d42ba43f6b6f91f8a7ad942eb",
+                "version": 1
+              },
+              {
+                "evidence_id": "evidence_b06c1fdc12ff476abc33d26eaa5469f4",
+                "version": 1
+              },
+              {
+                "evidence_id": "evidence_f3fc0d949d62475bb029e0fa254422d9",
+                "version": 1
+              }
+            ],
+            "scope": "公开规格核查，不是购买排名"
+          }
+        ]
+      },
+      {
+        "block_id": "metric_carry_weight",
+        "type": "metric_comparison",
+        "title": "设备重量（注意配置范围）",
+        "metric_id": "carry_weight",
+        "unit": "g",
+        "comparability": "comparable",
+        "conditions_note": "同类设备仅比较标称物理规格，不代表体验优劣；跨品类不共用排名或柱状图。相机不含镜头、手表不含表带。",
+        "data": [
+          {
+            "alternative_id": "alt_apple_iphone16promax",
+            "value": {
+              "kind": "number",
+              "value": 227.0,
+              "unit": "g"
+            },
+            "value_type": "manufacturer_spec",
+            "basis": {
+              "kind": "evidence",
+              "refs": [
+                {
+                  "evidence_id": "evidence_6a2429cad91f46e7b4d32c2496839a4d",
+                  "version": 1
+                }
+              ]
+            }
+          },
+          {
+            "alternative_id": "alt_apple_iphone16pro",
+            "value": {
+              "kind": "number",
+              "value": 199.0,
+              "unit": "g"
+            },
+            "value_type": "manufacturer_spec",
+            "basis": {
+              "kind": "evidence",
+              "refs": [
+                {
+                  "evidence_id": "evidence_1747e20d42ba43f6b6f91f8a7ad942eb",
+                  "version": 1
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "block_id": "metric_thickness",
+        "type": "metric_comparison",
+        "title": "设备厚度",
+        "metric_id": "thickness",
+        "unit": "mm",
+        "comparability": "comparable",
+        "conditions_note": "同类设备仅比较标称物理规格，不代表体验优劣；跨品类不共用排名或柱状图。相机不含镜头、手表不含表带。",
+        "data": [
+          {
+            "alternative_id": "alt_apple_iphone16promax",
+            "value": {
+              "kind": "number",
+              "value": 8.25,
+              "unit": "mm"
+            },
+            "value_type": "manufacturer_spec",
+            "basis": {
+              "kind": "evidence",
+              "refs": [
+                {
+                  "evidence_id": "evidence_1185e43a85594c6b8f6d350c91f175c2",
+                  "version": 1
+                }
+              ]
+            }
+          },
+          {
+            "alternative_id": "alt_apple_iphone16pro",
+            "value": {
+              "kind": "number",
+              "value": 8.25,
+              "unit": "mm"
+            },
+            "value_type": "manufacturer_spec",
+            "basis": {
+              "kind": "evidence",
+              "refs": [
+                {
+                  "evidence_id": "evidence_b06c1fdc12ff476abc33d26eaa5469f4",
+                  "version": 1
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "block_id": "metric_screen_size",
+        "type": "metric_comparison",
+        "title": "屏幕标称对角线",
+        "metric_id": "screen_size",
+        "unit": "inch",
+        "comparability": "comparable",
+        "conditions_note": "同类设备仅比较标称物理规格，不代表体验优劣；跨品类不共用排名或柱状图。相机不含镜头、手表不含表带。",
+        "data": [
+          {
+            "alternative_id": "alt_apple_iphone16promax",
+            "value": {
+              "kind": "number",
+              "value": 6.9,
+              "unit": "inch"
+            },
+            "value_type": "manufacturer_spec",
+            "basis": {
+              "kind": "evidence",
+              "refs": [
+                {
+                  "evidence_id": "evidence_7be24d6aec494e87853df9edea5ab2fe",
+                  "version": 1
+                }
+              ]
+            }
+          },
+          {
+            "alternative_id": "alt_apple_iphone16pro",
+            "value": {
+              "kind": "number",
+              "value": 6.3,
+              "unit": "inch"
+            },
+            "value_type": "manufacturer_spec",
+            "basis": {
+              "kind": "evidence",
+              "refs": [
+                {
+                  "evidence_id": "evidence_f3fc0d949d62475bb029e0fa254422d9",
+                  "version": 1
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "block_id": "issues",
+        "type": "evidence_issues",
+        "title": "缺失与限制",
+        "issues": [
+          {
+            "code": "price_missing",
+            "message": "尚未接入实时成交价、优惠及SKU接口，预算不能判断是否超支。",
+            "source_id": null,
+            "evidence_refs": [],
+            "retryable": false
+          },
+          {
+            "code": "reviews_missing",
+            "message": "本次仅含厂商规格，不含媒体实测、长期体验或因果结论。",
+            "source_id": null,
+            "evidence_refs": [],
+            "retryable": false
+          },
+          {
+            "code": "share_scope",
+            "message": "分享入口仅利用共享标题、文字及已登记官方链接识别型号；尚未从购物页面自动解析售价或配置。",
+            "source_id": null,
+            "evidence_refs": [],
+            "retryable": false
+          }
+        ]
+      }
+    ],
+    "evidence_refs": [
+      {
+        "evidence_id": "evidence_6a2429cad91f46e7b4d32c2496839a4d",
+        "version": 1
+      },
+      {
+        "evidence_id": "evidence_1185e43a85594c6b8f6d350c91f175c2",
+        "version": 1
+      },
+      {
+        "evidence_id": "evidence_7be24d6aec494e87853df9edea5ab2fe",
+        "version": 1
+      },
+      {
+        "evidence_id": "evidence_1747e20d42ba43f6b6f91f8a7ad942eb",
+        "version": 1
+      },
+      {
+        "evidence_id": "evidence_b06c1fdc12ff476abc33d26eaa5469f4",
+        "version": 1
+      },
+      {
+        "evidence_id": "evidence_f3fc0d949d62475bb029e0fa254422d9",
+        "version": 1
+      }
+    ],
+    "model_version": "none-deterministic-extraction",
+    "rules_version": "real-specs-0.2.0",
+    "created_at": "2026-11-11T11:57:45.413976Z"
+  },
+  "meta": {
+    "data_mode": "live",
+    "request_id": "request_e2fab73370c84e7896857d5d94aec4ab"
+  }
+}

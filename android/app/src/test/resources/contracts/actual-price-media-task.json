@@ -1,0 +1,226 @@
+{
+  "data": {
+    "task_id": "task_b96da5bd4a524b4ea69a0eb6a610c08d",
+    "revision": 1,
+    "inputs": [
+      {
+        "kind": "link",
+        "entry": "share",
+        "payload": {
+          "url": "https://electronics.sony.com/audio/headphones/headband/p/wh1000xm5-b",
+          "shared_title": null
+        }
+      },
+      {
+        "kind": "link",
+        "entry": "share",
+        "payload": {
+          "url": "https://electronics.sony.com/audio/headphones/headband/p/wh1000xm4-b",
+          "shared_title": null
+        }
+      }
+    ],
+    "alternatives": [],
+    "constraints": {
+      "budget": null,
+      "use_cases": [],
+      "priorities": [],
+      "owned_items": []
+    },
+    "active_run": {
+      "run_id": "run_52d197bfe36d498fb7081039931d0452",
+      "task_id": "task_b96da5bd4a524b4ea69a0eb6a610c08d",
+      "task_revision": 1,
+      "state": "succeeded",
+      "stage": "complete",
+      "reason": "initial",
+      "result_id": "result_a0909564a0b0434c9209f210a5549275",
+      "issues": [
+        {
+          "code": "source_metadata_only",
+          "message": "仅取得页面商品/内容元数据，没有生成测评指标。",
+          "source_id": null,
+          "evidence_refs": [],
+          "retryable": false
+        },
+        {
+          "code": "source_metadata_only",
+          "message": "仅取得页面商品/内容元数据，没有生成测评指标。",
+          "source_id": null,
+          "evidence_refs": [],
+          "retryable": false
+        }
+      ],
+      "confirmations": [],
+      "created_at": "2026-11-18T10:07:38.226796Z",
+      "updated_at": "2026-11-18T10:07:42.004607Z",
+      "poll_after_ms": 0
+    },
+    "latest_result_id": "result_a0909564a0b0434c9209f210a5549275",
+    "result_is_current": true,
+    "created_at": "2026-11-18T10:07:38.224800Z",
+    "updated_at": "2026-11-18T10:07:42.004607Z",
+    "source_documents": [
+      {
+        "document_id": "document_0c2048f4412440d1b4a8c15dc973a15a",
+        "run_id": "run_52d197bfe36d498fb7081039931d0452",
+        "source_kind": "retailer",
+        "source_url": "https://electronics.sony.com/audio/headphones/headband/p/wh1000xm5-b",
+        "platform_key": "sony_store",
+        "fetch_status": "parsed",
+        "message": "已提取公开来源字段；配置与测试口径仍需核查。",
+        "collected_at": "2026-11-18T10:07:39.962673+00:00",
+        "snapshot_sha256": "8a0b7f96b5a6ee712655be7809db24bface52527fa569be500fe4030abc34c97",
+        "parser_version": "dynamic-web-1.2.0",
+        "external_id": null,
+        "title": "WH1000XM5/B",
+        "origin": "user_input",
+        "normalized_identity": {
+          "brand": "Sony",
+          "model_key": "sony:wh1000xm5",
+          "model": "WH-1000XM5",
+          "category": "headphones",
+          "attributes": {},
+          "status": "identified",
+          "reasons": [],
+          "scope": "listing",
+          "version": "identity-rules-1.0.0"
+        }
+      },
+      {
+        "document_id": "document_6e2a743628bd4253b1f7b5049cb34777",
+        "run_id": "run_52d197bfe36d498fb7081039931d0452",
+        "source_kind": "manufacturer",
+        "source_url": "https://www.sony.com/electronics/support/wireless-headphones-bluetooth-headphones/wh-1000xm4/specifications",
+        "platform_key": "sony",
+        "fetch_status": "metadata_only",
+        "message": "仅取得页面商品/内容元数据，没有生成测评指标。",
+        "collected_at": "2026-11-18T10:01:40.470987+00:00",
+        "snapshot_sha256": "a66ce2c8d683c1f391068fd42fb68782bb0735c20909b28fca8588cf220148d1",
+        "parser_version": "dynamic-web-1.2.0",
+        "external_id": null,
+        "title": "WH-1000XM4",
+        "origin": "official_discovery",
+        "normalized_identity": {
+          "brand": "Sony",
+          "model_key": "sony:wh1000xm4",
+          "model": "WH-1000XM4",
+          "category": "headphones",
+          "attributes": {},
+          "status": "identified",
+          "reasons": [],
+          "scope": "model",
+          "version": "identity-rules-1.0.0"
+        }
+      },
+      {
+        "document_id": "document_a142b82f6ecf47b9a49aaf405d7c39cb",
+        "run_id": "run_52d197bfe36d498fb7081039931d0452",
+        "source_kind": "media",
+        "source_url": "https://www.soundguys.com/sony-wh-1000xm5-review-71783/",
+        "platform_key": "soundguys",
+        "fetch_status": "parsed",
+        "message": "已提取公开来源字段；配置与测试口径仍需核查。",
+        "collected_at": "2026-11-18T10:01:55.172982+00:00",
+        "snapshot_sha256": "bbe3d918cb8fb9f310037e196f6ab2bf1a58a4ef7c769b49e332c68ce50f07fb",
+        "parser_version": "dynamic-web-1.2.0",
+        "external_id": null,
+        "title": "Sony WH-1000XM5 review",
+        "origin": "media_discovery",
+        "normalized_identity": {
+          "brand": "Sony",
+          "model_key": "sony:wh1000xm5",
+          "model": "WH-1000XM5",
+          "category": "headphones",
+          "attributes": {},
+          "status": "identified",
+          "reasons": [],
+          "scope": "listing",
+          "version": "identity-rules-1.0.0"
+        }
+      },
+      {
+        "document_id": "document_bad8df7cb158455696c673e52b779104",
+        "run_id": "run_52d197bfe36d498fb7081039931d0452",
+        "source_kind": "media",
+        "source_url": "https://www.soundguys.com/sony-wh-1000xm4-review-38011/",
+        "platform_key": "soundguys",
+        "fetch_status": "parsed",
+        "message": "已提取公开来源字段；配置与测试口径仍需核查。",
+        "collected_at": "2026-11-18T10:02:06.467250+00:00",
+        "snapshot_sha256": "293fbd462ba6046964b0cc37bc4515fc8d8b0c3d05d6686488281622908464ae",
+        "parser_version": "dynamic-web-1.2.0",
+        "external_id": null,
+        "title": "Sony WH-1000XM4 review",
+        "origin": "media_discovery",
+        "normalized_identity": {
+          "brand": "Sony",
+          "model_key": "sony:wh1000xm4",
+          "model": "WH-1000XM4",
+          "category": "headphones",
+          "attributes": {},
+          "status": "identified",
+          "reasons": [],
+          "scope": "listing",
+          "version": "identity-rules-1.0.0"
+        }
+      },
+      {
+        "document_id": "document_bf88225cf8414edba33e813c32f3491c",
+        "run_id": "run_52d197bfe36d498fb7081039931d0452",
+        "source_kind": "manufacturer",
+        "source_url": "https://www.sony.com/electronics/support/wireless-headphones-bluetooth-headphones/wh-1000xm5/specifications",
+        "platform_key": "sony",
+        "fetch_status": "metadata_only",
+        "message": "仅取得页面商品/内容元数据，没有生成测评指标。",
+        "collected_at": "2026-11-18T10:01:36.336671+00:00",
+        "snapshot_sha256": "5ee6397cbd4315f202925fadbbd87f94672c69b764713060176a18aa09823dbf",
+        "parser_version": "dynamic-web-1.2.0",
+        "external_id": null,
+        "title": "WH-1000XM5",
+        "origin": "official_discovery",
+        "normalized_identity": {
+          "brand": "Sony",
+          "model_key": "sony:wh1000xm5",
+          "model": "WH-1000XM5",
+          "category": "headphones",
+          "attributes": {},
+          "status": "identified",
+          "reasons": [],
+          "scope": "model",
+          "version": "identity-rules-1.0.0"
+        }
+      },
+      {
+        "document_id": "document_d0e6d39554b04706ac3a3fe2cd37845b",
+        "run_id": "run_52d197bfe36d498fb7081039931d0452",
+        "source_kind": "retailer",
+        "source_url": "https://electronics.sony.com/audio/headphones/headband/p/wh1000xm4-b",
+        "platform_key": "sony_store",
+        "fetch_status": "parsed",
+        "message": "已提取公开来源字段；配置与测试口径仍需核查。",
+        "collected_at": "2026-11-18T10:07:41.368911+00:00",
+        "snapshot_sha256": "f6a9232087a791b5ac86c3a41aa7ef3057b9b6fb23ec1248b0632443b06d9eb0",
+        "parser_version": "dynamic-web-1.2.0",
+        "external_id": null,
+        "title": "WH1000XM4/B",
+        "origin": "user_input",
+        "normalized_identity": {
+          "brand": "Sony",
+          "model_key": "sony:wh1000xm4",
+          "model": "WH-1000XM4",
+          "category": "headphones",
+          "attributes": {},
+          "status": "identified",
+          "reasons": [],
+          "scope": "listing",
+          "version": "identity-rules-1.0.0"
+        }
+      }
+    ]
+  },
+  "meta": {
+    "data_mode": "live",
+    "request_id": "request_9601b9b46d744d1082caa574abaae9bc"
+  }
+}

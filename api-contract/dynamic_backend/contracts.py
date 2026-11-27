@@ -1,0 +1,414 @@
+from typing import Annotated, Literal
+from pydantic import Field,model_validator
+import models as m
+
+SourceState = Literal['parsed','metadata_only','missing_data','requires_authorization','requires_verification','unavailable','unsupported_source','awaiting_extraction','invalid_url']
+
+
+class NormalizedIdentity(m.Model):
+    brand: str | None
+    model_key: str | None
+    model: str | None
+    category: str | None
+    attributes: dict[str,str]
+    status: Literal['identified','unresolved','ambiguous']
+    reasons: list[str]
+    scope: Literal['listing','model']
+    version: str
+
+
+class SourceDocument(m.Model):
+    document_id: m.Id
+    run_id: m.Id
+    source_kind: str
+    source_url: str | None
+    platform_key: str | None
+    fetch_status: SourceState
+    message: str
+    collected_at: str | None
+    snapshot_sha256: str | None
+    parser_version: str | None
+    external_id: str | None = None
+    title: str | None = None
+    origin: str = 'user_input'
+    normalized_identity: NormalizedIdentity | None = None
+    asset_id: m.Id | None = None
+    ocr_revision: int | None = None
+
+
+class DynamicTask(m.Task):
+    source_documents: list[SourceDocument] = Field(default_factory=list)
+
+
+class DynamicInputMutation(m.Model):
+    added_input_indexes: list[int]
+    task: DynamicTask
+
+
+class ProductIdentity(m.Model):
+    platform_key: str
+    external_id: str
+    identity_kind: str
+    verification_status: str
+
+
+class DynamicProduct(m.Product):
+    identity_status: str
+    identities: list[ProductIdentity]
+    normalized_identity: NormalizedIdentity | None = None
+
+
+class SourceAssociation(m.Model):
+    association_id: str
+    target_product_id: str
+    source_product_id: str | None
+    document_id: str
+    decision: str
+    details: dict
+
+
+class DiscoveryAttempt(m.Model):
+    attempt_id: str
+    target_product_id: str | None
+    details: dict
+
+
+class ProductSearch(m.Model):
+    items: list[DynamicProduct]
+    next_cursor: str | None = None
+    coverage: Literal['indexed_sources'] = 'indexed_sources'
+
+
+class TaskPage(m.Model):
+    items: list[DynamicTask]
+    next_cursor: str | None = None
+
+
+class DynamicCapabilities(m.Model):
+    data_mode: Literal['live'] = 'live'
+    catalogue: Literal['dynamic_inputs'] = 'dynamic_inputs'
+    supported_platforms: list[str]
+    official_discovery_families: list[str] = Field(default_factory=list)
+    input_kinds: list[str]
+    features: dict[str, bool]
+    limits: dict[str, int]
+    price_sources: list[str] = Field(default_factory=list)
+    media_sources: list[str] = Field(default_factory=list)
+    media_discovery_categories: list[str] = Field(default_factory=list)
+
+
+class PriceObservation(m.Model):
+    quote_key: str
+    amount: m.Amount
+    currency: m.Currency
+    listing_sku: str | None
+    offer_sku: str | None
+    seller: str | None
+    availability: str | None
+    valid_until: str | None
+    market: str | None
+    quote_kind: Literal['public_listing','screenshot_claim']
+    selection: Literal['single_offer','ambiguous_offer','sku_mismatch','invalid_validity','expired','screenshot_confirmed','not_total_price','unknown_terms']
+    checkout_verified: Literal[False]
+    document_id: m.Id
+    product_id: m.Id | None
+    source_url: str | None
+    collected_at: m.AwareDatetime
+    snapshot_sha256: str | None
+    freshness: Literal['fresh_snapshot','stale_snapshot','image_capture_time_unknown']
+    evidence_refs: list[m.EvidenceRef]
+    asset_id: m.Id | None = None
+    ocr_revision: int | None = None
+
+
+OcrPriceKind = Literal['listed','coupon','member','installment','deposit','unknown']
+
+
+class OcrLine(m.Model):
+    line_id: m.Id
+    text: Annotated[str,Field(min_length=1,max_length=1000)]
+    confidence: Annotated[float,Field(ge=0,le=1)]
+    bbox: Annotated[list[Annotated[float,Field(ge=0,le=1)]],Field(min_length=4,max_length=4)]
+    @model_validator(mode='after')
+    def check_box(self):
+        m.ImageLocator(kind='image',bbox=self.bbox)
+        return self
+
+
+class OcrCandidate(m.Model):
+    candidate_id: m.Id
+    line_id: m.Id
+    amount: m.Amount
+    currency: m.Currency | None
+    price_kind: OcrPriceKind
+    context: str
+    confidence: float
+
+
+class OcrReview(m.Model):
+    expected_ocr_revision: m.PositiveInt
+    model_text: Annotated[str,Field(min_length=2,max_length=300)]
+    price_line_id: m.Id | None = None
+    amount: m.Amount | None = None
+    currency: m.Currency = 'CNY'
+    price_kind: OcrPriceKind = 'unknown'
+    conditions_text: Annotated[str,Field(max_length=2000)] = ''
+    target_product_id: m.Id | None = None
+
+
+class OcrTarget(m.Model):
+    product_id: m.Id
+    label: str
+    match: str
+    reasons: list[str]
+
+
+class OcrReport(m.Model):
+    asset_id: m.Id
+    revision: m.PositiveInt
+    state: Literal['pending_review','reviewed']
+    image_width: Annotated[int,Field(ge=16,le=2400)]
+    image_height: Annotated[int,Field(ge=16,le=2400)]
+    lines: list[OcrLine]
+    candidates: list[OcrCandidate]
+    suggested_model_text: str
+    model_line_id: str | None
+    model_version: str
+    inference_location: Literal['local_backend_cpu']
+    inference_offline: Literal[True]
+    original_sha256: str
+    preview_sha256: str
+    created_at: m.AwareDatetime
+    review: OcrReview | None = None
+    notices: list[str]
+    matching_products: list[OcrTarget] = Field(default_factory=list)
+
+
+class PriceReport(m.Model):
+    task_id: m.Id
+    run_id: m.Id
+    task_revision: int
+    quotes: list[PriceObservation]
+    notices: list[str]
+
+
+class ReviewMeasurement(m.Model):
+    target_product_ids: list[m.Id]
+    evidence: m.Evidence
+
+
+class ReviewReport(m.Model):
+    task_id: m.Id
+    run_id: m.Id
+    task_revision: int
+    measurements: list[ReviewMeasurement]
+    notices: list[str]
+
+
+class VideoPart(m.Model):
+    cid: str
+    page: Annotated[int,Field(ge=1)]
+    title: str
+    duration_seconds: Annotated[int,Field(ge=0)]
+
+
+class PublicSubtitleTrack(m.Model):
+    language: str
+
+
+class VideoMetadata(m.Model):
+    bvid: Annotated[str,Field(pattern=r'^BV[A-Za-z0-9]{10}$')]
+    title: str
+    uploader_id: str
+    uploader_name: str
+    publisher: str | None
+    publisher_identity_basis: Literal['matched_account_id','unverified_account']
+    published_at: m.AwareDatetime | None
+    duration_seconds: Annotated[int,Field(ge=0)]
+    parts: list[VideoPart]
+    subtitle_status: Literal['public_track_listed','not_exposed_in_public_metadata']
+    subtitle_tracks: list[PublicSubtitleTrack]
+    analysis_status: Literal['metadata_only']
+    measurement_extracted: Literal[False]
+    discovered_from: str | None = None
+    cover_url: str | None = None
+
+
+class VideoRecord(m.Model):
+    document_id: m.Id
+    target_product_ids: list[m.Id]
+    source_url: str
+    collected_at: m.AwareDatetime
+    snapshot_sha256: str | None
+    video: VideoMetadata
+
+
+class VideoReport(m.Model):
+    task_id: m.Id
+    run_id: m.Id
+    task_revision: int
+    videos: list[VideoRecord]
+    notices: list[str]
+
+
+class CatalogProduct(m.Model):
+    sku: str
+    title: str
+    url: str
+    image_url: str | None = None
+    brand: str | None = None
+
+
+class CatalogCategory(m.Model):
+    id: str
+    label: str
+    source_url: str
+    collected_at: m.AwareDatetime | None
+    products: list[CatalogProduct]
+
+
+class StorefrontCatalog(m.Model):
+    categories: list[CatalogCategory]
+    next_page: int | None = None
+
+
+class PublicVideoFeed(m.Model):
+    keyword: str
+    source_url: str
+    videos: list[VideoMetadata]
+    rank_mode: Literal["source", "llm"]
+    status: Literal["ready", "unavailable", "ranking_unavailable"]
+    collected_at: m.AwareDatetime | None = None
+
+
+class PurchaseReason(m.Model):
+    id: str
+    alternative_id: m.Id
+    title: str
+    metric: str
+    detail: str
+    caveat: str
+    evidence_refs: list[m.EvidenceRef]
+    kind: Literal["recommend", "conditional"]
+
+
+class PurchaseAdvice(m.Model):
+    result_id: m.Id
+    priority: Literal["battery", "carry", "charging"]
+    status: Literal["generated", "insufficient", "model_unavailable"]
+    reason: PurchaseReason | None
+    model: str | None
+    message: str
+
+
+class JdAuthorizationStart(m.Model):
+    attempt: str
+    authorize_url: str
+
+
+class JdAuthorizationStatus(m.Model):
+    status: Literal["pending", "authorized", "cancelled", "failed"]
+
+
+class Health(m.Model):
+    ready: bool
+    mysql: bool
+    redis: bool
+    schema_ready: bool
+
+
+class AuditRecord(m.Model):
+    alternative_id: m.Id
+    evidence_ref: m.EvidenceRef
+    source_kind: str
+    value: m.EvidenceValue
+    unit_converted: bool
+
+
+class AuditGroup(m.Model):
+    group_id: m.Id
+    metric_id: m.Key
+    title: str
+    unit: str
+    status: Literal['comparable','reference_only','conflict','missing']
+    reasons: list[str]
+    conditions: dict[str,str]
+    missing_conditions: list[str]
+    missing_alternative_ids: list[m.Id]
+    conflicting_alternative_ids: list[m.Id]
+    records: list[AuditRecord]
+
+
+class AuditAction(m.Model):
+    action_id: m.Id
+    kind: Literal['add_screenshot','provide_review_link','refresh_sources']
+    group_id: str | None
+    alternative_ids: list[m.Id]
+    message: str
+    automatic: Literal[False]
+
+
+class EvidenceAudit(m.Model):
+    task_id: m.Id
+    run_id: m.Id
+    task_revision: int
+    result_id: m.Id
+    rules_version: str
+    groups: list[AuditGroup]
+    counts: dict[str,int]
+    actions: list[AuditAction]
+    automatic_agent: Literal[False]
+    notices: list[str]
+
+
+class AgentLimits(m.Model):
+    model_calls: Annotated[int,Field(ge=1,le=8)] = 5
+    tool_calls: Annotated[int,Field(ge=1,le=10)] = 6
+    seconds: Annotated[int,Field(ge=15,le=300)] = 180
+    source_reads: Annotated[int,Field(ge=0,le=8)] = 4
+
+
+class AgentStart(m.Model):
+    result_id: m.Id
+    goal: Annotated[str,Field(min_length=1,max_length=300)] = '核对当前证据，优先补查官方规格与媒体实测；无法确认时说明缺口。'
+    limits: AgentLimits = Field(default_factory=AgentLimits)
+
+
+class AgentModelStatus(m.Model):
+    ready: bool
+    provider: str
+    model: str
+    inference_location: Literal['local_pc','configured_service']
+
+
+class AgentEvent(m.Model):
+    sequence: int
+    at: m.AwareDatetime
+    tool: str
+    status: Literal['completed','failed','stopped']
+    message: str
+    arguments: dict[str,str]
+
+
+class AgentReport(m.Model):
+    job_id: m.Id
+    task_id: m.Id
+    state: Literal['queued','running','completed','needs_input','cancelled','superseded','budget_exhausted','failed']
+    goal: str
+    model: AgentModelStatus
+    base_result_id: m.Id
+    current_result_id: m.Id
+    expected_revision: int
+    expected_run_id: m.Id
+    limits: AgentLimits
+    usage: dict[str,int]
+    events: list[AgentEvent]
+    requests: list[str]
+    stop_reason: str | None
+    created_at: m.AwareDatetime
+    updated_at: m.AwareDatetime
+    started_at: m.AwareDatetime | None
+
+
+def agent_public(report):
+    return {key:report[key] for key in AgentReport.model_fields}

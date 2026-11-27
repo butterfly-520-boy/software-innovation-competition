@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">数码选购</string>
+    <string name="jd_product_reader_label">数码选购 · 京东识别</string>
+    <string name="jd_product_reader_description">仅在开启京东识别后读取京东商品详情。候选画面保存在本次会话内；选择商品时才提交分析。</string>
+</resources>

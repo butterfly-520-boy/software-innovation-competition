@@ -1,0 +1,450 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$ref": "#/$defs/TaskCreate",
+  "$defs": {
+    "TaskCreate": {
+      "properties": {
+        "inputs": {
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/QueryInput"
+              },
+              {
+                "$ref": "#/$defs/ProductInput"
+              },
+              {
+                "$ref": "#/$defs/LinkInput"
+              },
+              {
+                "$ref": "#/$defs/AssetInput"
+              },
+              {
+                "$ref": "#/$defs/TextInput"
+              }
+            ],
+            "discriminator": {
+              "propertyName": "kind",
+              "mapping": {
+                "asset_ref": "#/$defs/AssetInput",
+                "link": "#/$defs/LinkInput",
+                "product_ref": "#/$defs/ProductInput",
+                "query": "#/$defs/QueryInput",
+                "text": "#/$defs/TextInput"
+              }
+            }
+          },
+          "type": "array",
+          "maxItems": 20,
+          "minItems": 1,
+          "title": "Inputs"
+        },
+        "alternatives": {
+          "items": {
+            "$ref": "#/$defs/Alternative"
+          },
+          "type": "array",
+          "maxItems": 6,
+          "title": "Alternatives"
+        },
+        "constraints": {
+          "$ref": "#/$defs/Constraints"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "inputs"
+      ],
+      "title": "TaskCreate"
+    },
+    "QueryInput": {
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "query",
+          "title": "Kind"
+        },
+        "entry": {
+          "type": "string",
+          "const": "search",
+          "title": "Entry"
+        },
+        "payload": {
+          "$ref": "#/$defs/QueryPayload"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "kind",
+        "entry",
+        "payload"
+      ],
+      "title": "QueryInput"
+    },
+    "QueryPayload": {
+      "properties": {
+        "text": {
+          "type": "string",
+          "maxLength": 20000,
+          "minLength": 1,
+          "title": "Text"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "text"
+      ],
+      "title": "QueryPayload"
+    },
+    "ProductInput": {
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "product_ref",
+          "title": "Kind"
+        },
+        "entry": {
+          "type": "string",
+          "enum": [
+            "search",
+            "share"
+          ],
+          "title": "Entry"
+        },
+        "payload": {
+          "$ref": "#/$defs/ProductPayload"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "kind",
+        "entry",
+        "payload"
+      ],
+      "title": "ProductInput"
+    },
+    "ProductPayload": {
+      "properties": {
+        "product_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,95}$",
+          "title": "Product Id"
+        },
+        "variant_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,95}$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Variant Id"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "product_id"
+      ],
+      "title": "ProductPayload"
+    },
+    "LinkInput": {
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "link",
+          "title": "Kind"
+        },
+        "entry": {
+          "type": "string",
+          "enum": [
+            "share",
+            "upload"
+          ],
+          "title": "Entry"
+        },
+        "payload": {
+          "$ref": "#/$defs/LinkPayload"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "kind",
+        "entry",
+        "payload"
+      ],
+      "title": "LinkInput"
+    },
+    "LinkPayload": {
+      "properties": {
+        "url": {
+          "type": "string",
+          "maxLength": 2083,
+          "minLength": 1,
+          "format": "uri",
+          "title": "Url"
+        },
+        "shared_title": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 300,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Shared Title"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "url"
+      ],
+      "title": "LinkPayload"
+    },
+    "AssetInput": {
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "asset_ref",
+          "title": "Kind"
+        },
+        "entry": {
+          "type": "string",
+          "enum": [
+            "share",
+            "upload",
+            "screen"
+          ],
+          "title": "Entry"
+        },
+        "payload": {
+          "$ref": "#/$defs/AssetPayload"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "kind",
+        "entry",
+        "payload"
+      ],
+      "title": "AssetInput"
+    },
+    "AssetPayload": {
+      "properties": {
+        "asset_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,95}$",
+          "title": "Asset Id"
+        },
+        "ocr_revision": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1.0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Ocr Revision"
+        },
+        "target_product_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,95}$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Target Product Id"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "asset_id"
+      ],
+      "title": "AssetPayload"
+    },
+    "TextInput": {
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "text",
+          "title": "Kind"
+        },
+        "entry": {
+          "type": "string",
+          "const": "upload",
+          "title": "Entry"
+        },
+        "payload": {
+          "$ref": "#/$defs/QueryPayload"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "kind",
+        "entry",
+        "payload"
+      ],
+      "title": "TextInput"
+    },
+    "Alternative": {
+      "properties": {
+        "alternative_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,95}$",
+          "title": "Alternative Id"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Label"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/ProductItem"
+          },
+          "type": "array",
+          "maxItems": 20,
+          "minItems": 1,
+          "title": "Items"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "alternative_id",
+        "label",
+        "items"
+      ],
+      "title": "Alternative"
+    },
+    "ProductItem": {
+      "properties": {
+        "product_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,95}$",
+          "title": "Product Id"
+        },
+        "variant_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,95}$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Variant Id"
+        },
+        "quantity": {
+          "type": "integer",
+          "maximum": 100.0,
+          "minimum": 1.0,
+          "title": "Quantity",
+          "default": 1
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "product_id"
+      ],
+      "title": "ProductItem"
+    },
+    "Constraints": {
+      "properties": {
+        "budget": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Budget"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "use_cases": {
+          "items": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1
+          },
+          "type": "array",
+          "maxItems": 10,
+          "title": "Use Cases"
+        },
+        "priorities": {
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_.]{0,95}$"
+          },
+          "type": "array",
+          "maxItems": 20,
+          "title": "Priorities"
+        },
+        "owned_items": {
+          "items": {
+            "$ref": "#/$defs/ProductItem"
+          },
+          "type": "array",
+          "maxItems": 20,
+          "title": "Owned Items"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "title": "Constraints"
+    },
+    "Budget": {
+      "properties": {
+        "amount": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,11})(\\.[0-9]{1,2})?$",
+          "title": "Amount"
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$",
+          "title": "Currency"
+        },
+        "basis": {
+          "type": "string",
+          "enum": [
+            "total_purchase",
+            "incremental_spend",
+            "unspecified"
+          ],
+          "title": "Basis",
+          "default": "unspecified"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "amount",
+        "currency"
+      ],
+      "title": "Budget"
+    }
+  }
+}

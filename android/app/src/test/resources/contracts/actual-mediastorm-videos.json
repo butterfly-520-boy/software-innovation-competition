@@ -1,0 +1,81 @@
+{
+  "data": {
+    "task_id": "task_a09dbb60ef16459e8a6e60f2f8b3a910",
+    "run_id": "run_a7ae367d52b7445aa7ec89055ecc4ede",
+    "task_revision": 1,
+    "videos": [
+      {
+        "document_id": "document_a5cd1eccb5af4c53925327fdc011aa59",
+        "target_product_ids": [
+          "product_805f55cf5c5b4883ab5b6100265e9223"
+        ],
+        "source_url": "https://www.bilibili.com/video/BV1yXtjeSEDZ/",
+        "collected_at": "2026-11-18T11:03:53.102089Z",
+        "snapshot_sha256": "8ce6084c0124defba93855fee2032f16a10f967a22c19687ed2c021d54a35b2b",
+        "video": {
+          "bvid": "BV1yXtjeSEDZ",
+          "title": "没有AI，它有什么？iPhone 16 Pro国行评测！",
+          "uploader_id": "946974",
+          "uploader_name": "影视飓风",
+          "publisher": "影视飓风",
+          "publisher_identity_basis": "matched_account_id",
+          "published_at": "2024-09-18T16:01:00Z",
+          "duration_seconds": 1472,
+          "parts": [
+            {
+              "cid": "25911951406",
+              "page": 1,
+              "title": "没有AI，它有什么？iPhone 16 Pro国行评测！",
+              "duration_seconds": 1472
+            }
+          ],
+          "subtitle_status": "not_exposed_in_public_metadata",
+          "subtitle_tracks": [],
+          "analysis_status": "metadata_only",
+          "measurement_extracted": false,
+          "discovered_from": null
+        }
+      },
+      {
+        "document_id": "document_b3e59a02f22f4b968f20db2f051f6846",
+        "target_product_ids": [
+          "product_805f55cf5c5b4883ab5b6100265e9223"
+        ],
+        "source_url": "https://www.bilibili.com/video/BV1U3gb69EZY/",
+        "collected_at": "2026-11-18T11:03:53.781893Z",
+        "snapshot_sha256": "82419c5fff4961370bcb8ba5bf61636518f32400af748506728fbe6e0d0cb7e1",
+        "video": {
+          "bvid": "BV1U3gb69EZY",
+          "title": "极客湾手机续航测试5.0全程录像 iPhone 16 Pro 5小时33分钟 2026.6.23",
+          "uploader_id": "3546579269060966",
+          "uploader_name": "极客湾测试录像",
+          "publisher": "极客湾测试录像",
+          "publisher_identity_basis": "matched_account_id",
+          "published_at": "2026-07-23T17:09:18Z",
+          "duration_seconds": 20013,
+          "parts": [
+            {
+              "cid": "40208108896",
+              "page": 1,
+              "title": "极客湾手机续航测试5.0全程录像 iPhone 16 Pro 5小时33分钟 2026.6.23",
+              "duration_seconds": 20013
+            }
+          ],
+          "subtitle_status": "not_exposed_in_public_metadata",
+          "subtitle_tracks": [],
+          "analysis_status": "metadata_only",
+          "measurement_extracted": false,
+          "discovered_from": "https://socpk.com/chart/battery-life-5-0"
+        }
+      }
+    ],
+    "notices": [
+      "账号ID匹配不等于平台认证；作者身份与视频型号分别核对。",
+      "目前只读取公开视频元数据；公开视频不保证匿名接口提供字幕，未将片长或分辨率作为商品测评。"
+    ]
+  },
+  "meta": {
+    "data_mode": "live",
+    "request_id": "actual_source_verification"
+  }
+}

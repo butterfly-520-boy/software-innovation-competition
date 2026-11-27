@@ -1,0 +1,68 @@
+"""Durable bounded agent jobs. A restarted in-flight decision fails closed."""
+from datetime import timedelta
+from sqlalchemy import select,insert,update
+from . import schema as s
+from .repository import BackendError,uid,utcnow,stamp
+
+TERMINAL={'completed','needs_input','cancelled','superseded','budget_exhausted','failed'}
+
+
+class AgentStore:
+    def __init__(self,repo):self.repo=repo
+    def create(self,owner,taskid,key,body,model):
+        with self.repo.engine.begin() as c:
+            sk,kk,replay=self.repo._replay(c,owner+'|agent '+taskid,key,body)
+            if replay:return replay
+            task=self.repo._task(c,owner,taskid,lock=True)
+            if task['state']!='succeeded' or not task['latest_result_id']:raise BackendError(409,'AGENT_NEEDS_RESULT','请先完成一次商品分析，再开始Agent补查。')
+            if body['result_id']!=task['latest_result_id']:raise BackendError(412,'AGENT_STALE_RESULT','当前分析版本已变化，请先刷新页面。')
+            active=c.execute(select(s.agent_job.c.job_id).where(s.agent_job.c.task_id==taskid,s.agent_job.c.state.not_in(list(TERMINAL)))).first()
+            if active:raise BackendError(409,'AGENT_ALREADY_RUNNING','该分析已有Agent任务，请先查看或停止它。')
+            result=c.execute(select(s.result.c.result_json).where(s.result.c.result_id==task['latest_result_id'])).scalar()
+            if result['run_id']!=task['active_run_id']:raise BackendError(409,'AGENT_NEEDS_RESULT','当前分析版本尚未完成。')
+            audit=c.execute(select(s.audit.c.report_json).where(s.audit.c.result_id==result['result_id'])).scalar()
+            if not audit:raise BackendError(409,'AGENT_NEEDS_AUDIT','请刷新分析，先生成当前版本的证据核对记录。')
+            jobid=uid('agent');now=utcnow()
+            report=dict(job_id=jobid,task_id=taskid,state='queued',goal=body['goal'],model=model,base_result_id=result['result_id'],current_result_id=result['result_id'],expected_revision=task['revision'],expected_run_id=task['active_run_id'],
+                limits=body['limits'],usage=dict(model_calls=0,tool_calls=0,analysis_updates=0,source_reads=0,input_tokens=0,output_tokens=0),events=[],requests=[],candidates={},executed=[],stop_reason=None,created_at=stamp(now),updated_at=stamp(now),started_at=None)
+            c.execute(insert(s.agent_job).values(job_id=jobid,task_id=taskid,state='queued',report_json=report,lease_until=None,created_at=now,updated_at=now))
+            self.repo._save_replay(c,sk,kk,report);return report
+    def get(self,owner,taskid,jobid=None):
+        with self.repo.engine.connect() as c:
+            self.repo._task(c,owner,taskid)
+            q=select(s.agent_job.c.report_json).where(s.agent_job.c.task_id==taskid)
+            if jobid:q=q.where(s.agent_job.c.job_id==jobid)
+            report=c.execute(q.order_by(s.agent_job.c.created_at.desc()).limit(1)).scalar()
+            if report is None:raise BackendError(404,'AGENT_NOT_FOUND','没有这条Agent任务。')
+            return report
+    def cancel(self,owner,taskid,jobid):
+        with self.repo.engine.begin() as c:
+            self.repo._task(c,owner,taskid,lock=True)
+            row=c.execute(select(s.agent_job).where(s.agent_job.c.job_id==jobid,s.agent_job.c.task_id==taskid).with_for_update()).mappings().first()
+            if not row:raise BackendError(404,'AGENT_NOT_FOUND','没有这条Agent任务。')
+            report=dict(row['report_json'])
+            if row['state'] not in TERMINAL:
+                report.update(state='cancelled',stop_reason='用户停止；已经提交的资料分析可能继续完成。',updated_at=stamp(utcnow()))
+                c.execute(update(s.agent_job).where(s.agent_job.c.job_id==jobid).values(state='cancelled',report_json=report,lease_until=None,updated_at=utcnow()))
+            return report
+    def claim(self):
+        with self.repo.engine.begin() as c:
+            expired=c.execute(select(s.agent_job).where(s.agent_job.c.state=='running',s.agent_job.c.lease_until<utcnow()).with_for_update(skip_locked=True)).mappings().all()
+            for row in expired:
+                report=dict(row['report_json']);report.update(state='failed',stop_reason='执行器中断；记录已保留，请手动重新开始，未自动重复模型请求。',updated_at=stamp(utcnow()))
+                c.execute(update(s.agent_job).where(s.agent_job.c.job_id==row['job_id']).values(state='failed',report_json=report,lease_until=None,updated_at=utcnow()))
+            row=c.execute(select(s.agent_job).where(s.agent_job.c.state=='queued').order_by(s.agent_job.c.created_at).limit(1).with_for_update(skip_locked=True)).mappings().first()
+            if not row:return None
+            report=dict(row['report_json']);report.update(state='running',started_at=stamp(utcnow()),updated_at=stamp(utcnow()))
+            c.execute(update(s.agent_job).where(s.agent_job.c.job_id==row['job_id']).values(state='running',report_json=report,lease_until=utcnow()+timedelta(seconds=45),updated_at=utcnow()))
+            return report
+    def save(self,report):
+        with self.repo.engine.begin() as c:
+            row=c.execute(select(s.agent_job.c.state).where(s.agent_job.c.job_id==report['job_id']).with_for_update()).scalar()
+            if row!='running':return False
+            report['updated_at']=stamp(utcnow())
+            c.execute(update(s.agent_job).where(s.agent_job.c.job_id==report['job_id']).values(state=report['state'],report_json=report,lease_until=utcnow()+timedelta(seconds=45) if report['state']=='running' else None,updated_at=utcnow()))
+            return True
+    def heartbeat(self,jobid):
+        with self.repo.engine.begin() as c:
+            return c.execute(update(s.agent_job).where(s.agent_job.c.job_id==jobid,s.agent_job.c.state=='running').values(lease_until=utcnow()+timedelta(seconds=45))).rowcount==1

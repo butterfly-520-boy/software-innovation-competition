@@ -1,0 +1,8 @@
+{
+  "expected_revision": 0,
+  "label": "insufficient",
+  "status": "draft",
+  "origin": "model_assisted",
+  "reason_code": "missing_conditions",
+  "note": "这是格式示例，不是该样本的审核结论；请根据两条原始证据核查后替换。"
+}

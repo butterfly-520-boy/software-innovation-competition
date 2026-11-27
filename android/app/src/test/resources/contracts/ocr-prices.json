@@ -1,0 +1,45 @@
+{
+  "data": {
+    "task_id": "task_3e2da793042d4a5ab32282487ecbbec0",
+    "run_id": "run_f6962508ee074b0e9b53b656ca61fbdf",
+    "task_revision": 2,
+    "quotes": [
+      {
+        "quote_key": "asset_6e87679f5a0a4da19d7362f838573eaf_2",
+        "amount": "6999.00",
+        "currency": "CNY",
+        "listing_sku": null,
+        "offer_sku": null,
+        "seller": null,
+        "availability": null,
+        "valid_until": null,
+        "market": null,
+        "quote_kind": "screenshot_claim",
+        "selection": "screenshot_confirmed",
+        "checkout_verified": false,
+        "document_id": "document_2c769aaf42984b88842e3a041e4433a7",
+        "product_id": "product_b5561bb5ee6e47979c5313555b9ebf75",
+        "source_url": null,
+        "collected_at": "2026-11-18T12:14:31.184091Z",
+        "snapshot_sha256": "8fb479453ae03d0762c788c08207c287cba69482baa367c6fa7900ad03effac0",
+        "freshness": "image_capture_time_unknown",
+        "evidence_refs": [
+          {
+            "evidence_id": "evidence_839c57eaea2d4ad8a77e22ab170496d9",
+            "version": 1
+          }
+        ],
+        "asset_id": "asset_6e87679f5a0a4da19d7362f838573eaf",
+        "ocr_revision": 2
+      }
+    ],
+    "notices": [
+      "公开网页标价并非个性化到手价；不自动换汇、计算补贴或推断最低价。",
+      "超过5分钟的报价快照标为陈旧，可刷新任务；刷新失败不会拿历史报价冒充新报价。"
+    ]
+  },
+  "meta": {
+    "data_mode": "live",
+    "request_id": "request_6f20091234414976b91e2e43e53e1e35"
+  }
+}

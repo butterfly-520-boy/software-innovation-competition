@@ -1,0 +1,179 @@
+{
+  "data": {
+    "task_id": "task_a33155c9ed0e4bddabfce86ec2fdd196",
+    "revision": 1,
+    "inputs": [
+      {
+        "kind": "link",
+        "entry": "share",
+        "payload": {
+          "url": "https://item.jd.com/product/zo3Ro1X_2wT_2Y_TrnyQSg.html",
+          "shared_title": null
+        }
+      },
+      {
+        "kind": "link",
+        "entry": "share",
+        "payload": {
+          "url": "https://item.jd.com/product/N0TWqE7LFW_fgbKf_Wy3dA.html",
+          "shared_title": null
+        }
+      }
+    ],
+    "alternatives": [],
+    "constraints": {
+      "budget": null,
+      "use_cases": [],
+      "priorities": [],
+      "owned_items": []
+    },
+    "active_run": {
+      "run_id": "run_5e83ee3d6e7149aaa39a66e588ce8966",
+      "task_id": "task_a33155c9ed0e4bddabfce86ec2fdd196",
+      "task_revision": 1,
+      "state": "succeeded",
+      "stage": "complete",
+      "reason": "initial",
+      "result_id": "result_1d1dc8a2bdff49a6aed74497853294ff",
+      "issues": [
+        {
+          "code": "source_metadata_only",
+          "message": "仅取得页面商品/内容元数据，没有生成测评指标。",
+          "source_id": null,
+          "evidence_refs": [],
+          "retryable": false
+        },
+        {
+          "code": "source_metadata_only",
+          "message": "仅取得页面商品/内容元数据，没有生成测评指标。",
+          "source_id": null,
+          "evidence_refs": [],
+          "retryable": false
+        }
+      ],
+      "confirmations": [],
+      "created_at": "2026-11-18T03:59:47.843189Z",
+      "updated_at": "2026-11-18T03:59:49.184820Z",
+      "poll_after_ms": 0
+    },
+    "latest_result_id": "result_1d1dc8a2bdff49a6aed74497853294ff",
+    "result_is_current": true,
+    "created_at": "2026-11-18T03:59:47.841603Z",
+    "updated_at": "2026-11-18T03:59:49.184820Z",
+    "source_documents": [
+      {
+        "document_id": "document_78d440c3d2814d088a607e682f57842f",
+        "run_id": "run_5e83ee3d6e7149aaa39a66e588ce8966",
+        "source_kind": "manufacturer",
+        "source_url": "https://support.apple.com/zh-cn/125090",
+        "platform_key": "apple",
+        "fetch_status": "parsed",
+        "message": "已提取公开来源字段；配置与测试口径仍需核查。",
+        "collected_at": "2026-11-18T03:40:54.524935+00:00",
+        "snapshot_sha256": "349a83af70cdecdcfc5695930a4bc6ca71c58832d112bf234802f354ef4fa2b9",
+        "parser_version": "dynamic-web-1.1.0",
+        "external_id": null,
+        "title": "iPhone 17 Pro",
+        "origin": "official_discovery",
+        "normalized_identity": {
+          "brand": "Apple",
+          "model_key": "apple:iphone17pro",
+          "model": "iPhone 17 Pro",
+          "category": "phone",
+          "attributes": {},
+          "status": "identified",
+          "reasons": [],
+          "scope": "model",
+          "version": "identity-rules-1.0.0"
+        }
+      },
+      {
+        "document_id": "document_ba64f83d32b64c2ab54a4ec22d7405ec",
+        "run_id": "run_5e83ee3d6e7149aaa39a66e588ce8966",
+        "source_kind": "manufacturer",
+        "source_url": "https://support.apple.com/zh-cn/125091",
+        "platform_key": "apple",
+        "fetch_status": "parsed",
+        "message": "已提取公开来源字段；配置与测试口径仍需核查。",
+        "collected_at": "2026-11-18T03:40:54.802898+00:00",
+        "snapshot_sha256": "6f582bfbc0af75fbf2a3c538e7edb4f1e44e3a21bfa074ffd09abc204e27f5ce",
+        "parser_version": "dynamic-web-1.1.0",
+        "external_id": null,
+        "title": "iPhone 17 Pro Max",
+        "origin": "official_discovery",
+        "normalized_identity": {
+          "brand": "Apple",
+          "model_key": "apple:iphone17promax",
+          "model": "iPhone 17 Pro Max",
+          "category": "phone",
+          "attributes": {},
+          "status": "identified",
+          "reasons": [],
+          "scope": "model",
+          "version": "identity-rules-1.0.0"
+        }
+      },
+      {
+        "document_id": "document_e5600226e6ee4070ad095b71889824eb",
+        "run_id": "run_5e83ee3d6e7149aaa39a66e588ce8966",
+        "source_kind": "retailer",
+        "source_url": "https://item.jd.com/product/N0TWqE7LFW_fgbKf_Wy3dA.html",
+        "platform_key": "jd",
+        "fetch_status": "metadata_only",
+        "message": "仅取得页面商品/内容元数据，没有生成测评指标。",
+        "collected_at": "2026-11-18T03:59:48.981348+00:00",
+        "snapshot_sha256": "48ce6f978295bbea73315331b229553727d75aa9d879a5f3d802fd2bf058cc56",
+        "parser_version": "dynamic-web-1.1.0",
+        "external_id": "10180112707440",
+        "title": "Apple/ 苹果 iPhone 17 Pro Max（A3527）支持移动联通电信5G 双卡双待手机 星宇橙色 256GB 官方标配【需现场签收激活】【图片 价格 品牌 报价】-京东",
+        "origin": "user_input",
+        "normalized_identity": {
+          "brand": "Apple",
+          "model_key": "apple:iphone17promax",
+          "model": "iPhone 17 Pro Max",
+          "category": "phone",
+          "attributes": {
+            "storage_gb": "256",
+            "model_number": "A3527"
+          },
+          "status": "identified",
+          "reasons": [],
+          "scope": "listing",
+          "version": "identity-rules-1.0.0"
+        }
+      },
+      {
+        "document_id": "document_f9c5a0c7f5d04f56a05b40d169041cb5",
+        "run_id": "run_5e83ee3d6e7149aaa39a66e588ce8966",
+        "source_kind": "retailer",
+        "source_url": "https://item.jd.com/product/zo3Ro1X_2wT_2Y_TrnyQSg.html",
+        "platform_key": "jd",
+        "fetch_status": "metadata_only",
+        "message": "仅取得页面商品/内容元数据，没有生成测评指标。",
+        "collected_at": "2026-11-18T03:59:48.440523+00:00",
+        "snapshot_sha256": "8e8574612776c69f79d23079cf5c0367bb4d5826568119e7e2306342ab2a4b31",
+        "parser_version": "dynamic-web-1.1.0",
+        "external_id": "10181313182309",
+        "title": "Apple/苹果 iPhone 17 Pro 支持移动联通电信5G全网通 双卡双待手机 iPhone 17 Pro 深蓝色 256GB【需现场签收激活】 官方标配【图片 价格 品牌 报价】-京东",
+        "origin": "user_input",
+        "normalized_identity": {
+          "brand": "Apple",
+          "model_key": "apple:iphone17pro",
+          "model": "iPhone 17 Pro",
+          "category": "phone",
+          "attributes": {
+            "storage_gb": "256"
+          },
+          "status": "identified",
+          "reasons": [],
+          "scope": "listing",
+          "version": "identity-rules-1.0.0"
+        }
+      }
+    ]
+  },
+  "meta": {
+    "data_mode": "live",
+    "request_id": "request_ccbe2946dd4b48e6bb3949bb4233f52d"
+  }
+}
