@@ -1,18 +1,19 @@
 package com.example.digitalselection.ui
 
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.snapshots.SnapshotStateMap
 import kotlinx.coroutines.CancellationException
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.digitalselection.model.*
@@ -68,76 +69,173 @@ internal fun buyingFinding(result: AnalysisResult, audit: EvidenceAuditReport?, 
         values.flatMap { it.first.basis.refs }.distinct())
 }
 
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun BuyingAdvice(
-    result: AnalysisResult, state: AnalysisState, controller: AnalysisCoordinator, showEvidence: (List<EvidenceRef>) -> Unit,
-    onAssistant: () -> Unit
+    result: AnalysisResult, state: AnalysisState, controller: AnalysisCoordinator,
+    summaries: SnapshotStateMap<BuyingPriority, AgentPurchaseAdvice>,
+    showEvidence: (List<EvidenceRef>) -> Unit, onAssistant: () -> Unit,
 ) {
     var priority by rememberSaveable(result.taskId) { mutableStateOf(BuyingPriority.Battery.name) }
     val selected = BuyingPriority.valueOf(priority)
+    val live = state.dataMode == "live"
+    val advice = summaries[selected]
     val finding = remember(result, state.audit, selected) { buyingFinding(result, state.audit, selected) }
-    var advice by remember(result.id, selected) { mutableStateOf<AgentPurchaseAdvice?>(null) }
     var attempt by remember(result.id, selected) { mutableIntStateOf(0) }
-    var loadingReason by remember(result.id, selected) { mutableStateOf(false) }
-    var reasonError by remember(result.id, selected) { mutableStateOf(false) }
-    LaunchedEffect(result.id, selected, attempt, state.resultIsCurrent) {
-        if (attempt == 0 || !state.resultIsCurrent) return@LaunchedEffect
-        loadingReason = true
-        reasonError = false
-        advice = null
-        try { advice = controller.loadPurchaseAdvice(result, selected.name.lowercase()) }
-        catch (cancelled: CancellationException) { throw cancelled }
-        catch (_: Exception) { reasonError = true }
-        finally { loadingReason = false }
+    var loading by remember(result.id, selected) { mutableStateOf(false) }
+    var retry by remember(result.id, selected) { mutableStateOf(false) }
+    LaunchedEffect(result.id, selected, attempt, live, state.resultIsCurrent) {
+        if (!live || !state.resultIsCurrent || selected in summaries) return@LaunchedEffect
+        loading = true
+        retry = false
+        try {
+            summaries[selected] = controller.loadPurchaseAdvice(result, selected.name.lowercase())
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            retry = true
+        } finally {
+            loading = false
+        }
     }
+
     val agent by controller.agent.state.collectAsState()
     val job = agent.job?.takeIf { it.taskId == result.taskId && result.id in setOf(it.baseResultId, it.resultId) }
-    Surface(modifier = Modifier.fillMaxWidth().testTag("buying_advice"), shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer) {
-        Column(Modifier.background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.primaryContainer,
-            MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.secondaryContainer))).padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Agent 购买建议", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                BuyingPriority.entries.forEach {
-                    FilterChip(selected = selected == it, onClick = { priority = it.name }, label = { Text(it.label) })
+    val theme = MaterialTheme.colorScheme
+    val reason = advice?.reason
+
+    val dimensions = advice?.dimensions.orEmpty()
+    Column(Modifier.fillMaxWidth().testTag("buying_advice"), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text("按你的优先项选", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Text(result.alternatives.joinToString("  /  ") { it.label },
+                style = MaterialTheme.typography.bodySmall, color = theme.onSurfaceVariant,
+                maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            BuyingPriority.entries.forEach { choice ->
+                val checked = selected == choice
+                Surface(
+                    onClick = { priority = choice.name },
+                    modifier = Modifier.weight(1f).semantics { this.selected = checked },
+                    color = if (checked) theme.primary else theme.surface,
+                    contentColor = if (checked) theme.onPrimary else theme.onSurfaceVariant,
+                    shape = RoundedCornerShape(10.dp),
+                    border = if (checked) null else BorderStroke(1.dp, theme.outlineVariant),
+                ) {
+                    Box(Modifier.heightIn(min = 46.dp).padding(horizontal = 6.dp, vertical = 9.dp),
+                        contentAlignment = Alignment.Center) {
+                        Text(choice.label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                    }
                 }
             }
-            Button(onClick = { attempt++ }, enabled = !loadingReason && state.resultIsCurrent,
-                modifier = Modifier.testTag("generate_purchase_reason")) {
-                Text(if (loadingReason) "Agent 正在选择证据…" else "生成推荐理由")
+        }
+
+        if (loading) {
+            LinearProgressIndicator(Modifier.fillMaxWidth())
+            Text("正在核对${selected.label}证据", style = MaterialTheme.typography.bodyMedium)
+        } else {
+            val ranked = reason?.kind == "recommend"
+            val generated = !reason?.narrative.isNullOrBlank()
+            val title = when {
+                reason != null -> reason.title
+                !live -> finding.headline
+                advice?.status == "model_unavailable" || retry -> "本次建议未生成"
+                dimensions.isNotEmpty() -> "${selected.label}各项需要权衡"
+                else -> "${selected.label}暂缺可比证据"
             }
-            if (loadingReason) LinearProgressIndicator(Modifier.fillMaxWidth())
-            val reason = advice?.reason
-            if (reason != null) {
-                Text(reason.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Text(reason.detail, style = MaterialTheme.typography.bodyMedium)
-                Text(reason.caveat, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                TextButton(onClick = { showEvidence(reason.refs) }, modifier = Modifier.testTag("agent_reason_evidence")) { Text("查看 Agent 引用的证据") }
-            } else {
-                advice?.message?.takeIf(String::isNotBlank)?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-                if (reasonError) Text("本轮未能取得推荐理由，可以重试。", style = MaterialTheme.typography.bodySmall)
-                Text("现有证据摘要", style = MaterialTheme.typography.labelMedium)
-                Text(finding.headline, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Text(finding.detail, style = MaterialTheme.typography.bodyMedium)
-                if (finding.refs.isNotEmpty()) TextButton(onClick = { showEvidence(finding.refs) }) { Text("查看依据") }
+            val description = when {
+                generated -> reason!!.narrative.orEmpty()
+                reason != null -> if (advice?.nextCheck == null) "${reason.detail} ${reason.caveat}" else reason.detail
+                !live -> finding.detail
+                retry -> "连接资料服务后再试。"
+                else -> advice?.message.orEmpty()
             }
-            HorizontalDivider(color = MaterialTheme.colorScheme.primary.copy(alpha = .2f))
-            if (job?.active == true) {
-                LinearProgressIndicator(Modifier.fillMaxWidth())
-                Text("Agent 正在补查资料")
-                TextButton(onClick = onAssistant) { Text("查看进度") }
-            } else {
-                Button(onClick = {
-                    controller.agent.start(result, "为当前商品补查${selected.label}与报价，只采用有来源且条件可比的记录，再更新购买建议。", true)
-                }, enabled = agent.model?.ready == true && !agent.loading && state.resultIsCurrent,
-                    modifier = Modifier.testTag("agent_buying_check")) { Text("Agent 补查资料") }
-                if (agent.model?.ready != true) Text("本地模型服务暂未就绪，当前建议来自已有证据。", style = MaterialTheme.typography.bodySmall)
-                if (job != null) TextButton(onClick = onAssistant) { Text("查看核查记录") }
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                color = if (ranked) theme.primaryContainer else theme.surface,
+                contentColor = if (ranked) theme.onPrimaryContainer else theme.onSurface,
+                border = if (ranked) null else BorderStroke(1.dp, theme.outlineVariant),
+            ) {
+                Row(Modifier.height(IntrinsicSize.Min)) {
+                    Box(Modifier.width(4.dp).fillMaxHeight().background(if (ranked) theme.primary else theme.tertiary))
+                    Column(Modifier.weight(1f).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            when {
+                                !live -> "${selected.label}选购预览"
+                                generated -> "AI 购买理由 · ${selected.label}"
+                                reason != null -> "证据结论 · ${selected.label}"
+                                else -> "${selected.label}判断"
+                            }, style = MaterialTheme.typography.labelMedium,
+                            color = if (ranked) theme.primary else theme.onSurfaceVariant, fontWeight = FontWeight.Bold,
+                        )
+                        Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                        if (description.isNotBlank()) Text(description, style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier.testTag("purchase_rationale"))
+                        if (reason != null) {
+                            TextButton(onClick = { showEvidence(reason.refs) }, contentPadding = PaddingValues(0.dp),
+                                modifier = Modifier.testTag("agent_reason_evidence")) {
+                                Text(if (ranked) "核对推荐依据 · ${reason.refs.size} 条"
+                                    else "查看${selected.label}记录 · ${reason.refs.size} 条")
+                            }
+                        }
+                    }
+                }
             }
-            state.triage?.takeIf { it.resultId == result.id && it.items.isNotEmpty() }?.let { report ->
-                Text("模型标记 ${report.items.count { it.priority != "routine" }} 对优先核查记录",
-                    style = MaterialTheme.typography.labelMedium)
+        }
+
+        if (dimensions.isNotEmpty()) {
+            PurchaseComparison(dimensions, reason?.dimensionId, result.alternatives, showEvidence, selected.label)
+        } else if (!loading && live && advice?.status != "model_unavailable" && !retry) {
+            Text("${selected.label}暂无同口径的对照图", style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.testTag("purchase_focus_empty"), color = theme.onSurfaceVariant)
+        }
+
+        advice?.nextCheck?.let { check ->
+            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                HorizontalDivider(color = theme.outlineVariant)
+                Text(if (check.source == "classifier") "模型建议优先核查" else "下单前先核对",
+                    style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text(check.message, style = MaterialTheme.typography.bodyMedium, color = theme.onSurfaceVariant)
+                if (check.refs.isNotEmpty()) TextButton(onClick = { showEvidence(check.refs) }) {
+                    Text("查看待核查记录")
+                }
+            }
+        }
+        advice?.tradeoff?.let { axis ->
+            val winner = axis.points.firstOrNull { it.alternativeId == axis.winnerId }
+            if (winner != null) {
+                var expanded by remember(axis.id, selected) { mutableStateOf(false) }
+                TextButton(onClick = { expanded = !expanded }) {
+                    Text(if (expanded) "收起其他指标" else "另看其他指标的取舍")
+                }
+                if (expanded) {
+                    Text("如果你更在意${axis.metric.substringAfterLast(" · ")}，${winner.label} 在这一项更合适。",
+                        style = MaterialTheme.typography.bodyMedium)
+                    TextButton(onClick = { showEvidence(axis.points.map { it.ref }) }) { Text("查看这一项的证据") }
+                }
+            }
+        }
+        if (job?.active == true) {
+            LinearProgressIndicator(Modifier.fillMaxWidth())
+            TextButton(onClick = onAssistant) { Text("查看补查进度") }
+        } else if (live && !loading) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                if (reason?.kind != "recommend" || advice?.nextCheck != null || job != null) {
+                    OutlinedButton(onClick = {
+                        controller.agent.start(result,
+                            "为当前商品补查${selected.label}的同口径证据；优先核对影响购买判断的测试条件。", true)
+                    }, enabled = agent.model?.ready == true && !agent.loading && state.resultIsCurrent,
+                        modifier = Modifier.testTag("agent_buying_check")) { Text("让 Agent 补查${selected.label}") }
+                }
+                if (retry || advice?.status == "model_unavailable" ||
+                    (reason?.kind == "recommend" && reason.narrative == null)) {
+                    TextButton(onClick = { summaries.remove(selected); attempt++ },
+                        modifier = Modifier.testTag("generate_purchase_reason")) { Text("重新生成购买理由") }
+                }
+                if (job != null) TextButton(onClick = onAssistant) { Text("核查记录") }
             }
         }
     }
@@ -152,7 +250,8 @@ internal fun EvidenceFingerprint(result: AnalysisResult, audit: EvidenceAuditRep
     Card(Modifier.fillMaxWidth().testTag("evidence_fingerprint")) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Text("证据地图", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Text("实心点可比，空心点待核，无点缺少记录", style = MaterialTheme.typography.bodySmall)
+            Text("● 可比   ◐ 仅参考   ! 有冲突   — 无数据",
+                style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
             Row {
                 Spacer(Modifier.width(112.dp))
                 result.alternatives.forEachIndexed { index, alternative ->
@@ -166,8 +265,13 @@ internal fun EvidenceFingerprint(result: AnalysisResult, audit: EvidenceAuditRep
                         val records = group.records.filter { it.alternativeId == alternative.id }.map { it.ref }
                         TextButton(onClick = { onOpen(records) }, enabled = records.isNotEmpty(), modifier = Modifier.weight(1f),
                             contentPadding = PaddingValues(0.dp)) {
-                            val mark = if (records.isEmpty()) "—" else if (group.status == "comparable") "●" else "○"
-                            Text(mark, color = if (records.isEmpty()) scheme.outline else scheme.primary)
+                            val (mark, color) = when {
+                                records.isEmpty() -> "—" to scheme.outline
+                                group.status == "comparable" -> "●" to scheme.secondary
+                                group.status == "conflict" -> "!" to scheme.error
+                                else -> "◐" to scheme.tertiary
+                            }
+                            Text(mark, color = color, fontWeight = FontWeight.Bold)
                         }
                     }
                 }

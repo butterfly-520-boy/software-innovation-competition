@@ -55,6 +55,7 @@ POLICIES = {
     'jd.com': ('jd','retailer'), '3.cn': ('jd','retailer'), 'tmall.com': ('tmall','retailer'), 'taobao.com': ('taobao','retailer'),
     'tb.cn': ('taobao','retailer'), 'mi.com': ('xiaomi','manufacturer'),
     'support.apple.com': ('apple','manufacturer'), 'apple.com': ('apple','manufacturer'),
+    'www.apple.com.cn': ('apple','manufacturer'),
     'sony.com': ('sony','manufacturer'), 'sony.co.in': ('sony','manufacturer'),
     'helpguide.sony.net': ('sony','manufacturer'), 'bilibili.com': ('bilibili','media'),
     'b23.tv': ('bilibili','media'), 'socpk.com': ('socpk','media'), 'gsmarena.com': ('gsmarena','media'),
@@ -264,6 +265,10 @@ def parse_html(url,raw,shared_title=None):
         for prop in props[:50] if isinstance(props,list) else []:
             if not isinstance(prop,dict) or not prop.get('name') or 'value' not in prop: continue
             name=clean(prop['name']); n=number(prop['value']); unit=clean(prop.get('unitText') or prop.get('unitCode') or '')
+            if kind == 'manufacturer' and name.lower() in ('chipset', 'processor', 'soc', '芯片', '处理器'):
+                chip = prop['value']
+                if isinstance(chip, str) and 2 <= len(clean(chip)) <= 65:
+                    parsed.facts.append(Fact('chipset_name','搭载芯片',dict(kind='text',value=clean(chip)),name+' '+clean(chip)))
             if n is not None and unit:
                 parsed.facts.append(Fact(metric_key(name),name,dict(kind='number',value=float(n),unit=unit),clean(json.dumps(prop,ensure_ascii=False))))
         # A media site's catalogue offers are not a merchant's confirmed quote.
@@ -281,6 +286,11 @@ def parse_html(url,raw,shared_title=None):
         if platform=='apple' and ('技术规格' in title or 'Technical Specifications' in title):
             parsed.title=re.split(r'\s*[-–|]\s*(?:技术规格|Technical Specifications)',title,maxsplit=1)[0]
             parsed.brand='Apple'; parsed.identity_status='source_extracted'
+            if (urlsplit(url).hostname or '') == 'support.apple.com':
+                chips = set(re.findall(r'^\s*(A[0-9]{1,2}(?:\s+Pro)?)\s*(?:芯片|chip)\s*$', text, re.M))
+                if len(chips) == 1:
+                    chip, = chips
+                    parsed.facts.append(Fact('chipset_name','搭载芯片',dict(kind='text',value=chip),chip+' 芯片'))
             patterns=[('carry_weight','设备重量',r'重量[：:]\s*([\d.]+)\s*(千克|克)\b'),
                       ('thickness','设备厚度',r'厚度[：:]\s*([\d.]+)\s*(毫米|厘米)'),
                       ('screen_size','屏幕标称对角线',r'([\d.]+)\s*英寸\s*\(对角线\)')]

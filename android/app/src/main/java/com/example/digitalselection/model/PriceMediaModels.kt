@@ -11,12 +11,15 @@ data class PriceQuote(
     val key: String, val amount: BigDecimal, val currency: String, val productId: String?,
     val documentId: String, val sku: String?, val seller: String?, val market: String?,
     val availability: String?, val validUntil: String?, val selection: String,
-    val collectedAt: String, val freshness: String, val sourceUrl: String?, val refs: List<EvidenceRef>, val assetId: String? = null, val ocrRevision: Int? = null, val quoteKind: String = "public_listing"
+    val collectedAt: String, val freshness: String, val sourceUrl: String?, val refs: List<EvidenceRef>, val assetId: String? = null, val ocrRevision: Int? = null, val quoteKind: String = "public_listing",
+    val configuration: String? = null,
 ) {
     fun isStale(now: Instant = Instant.now()): Boolean = freshness == "stale_snapshot" || runCatching {
         Duration.between(OffsetDateTime.parse(collectedAt).toInstant(), now).seconds.let { it < 0 || it > 300 }
     }.getOrDefault(true)
 }
+
+data class JdObservedPrice(val amount: BigDecimal, val title: String, val observedAt: String)
 
 data class PriceReport(val taskId: String, val runId: String, val revision: Int, val quotes: List<PriceQuote>, val notices: List<String>)
 data class ReviewMeasurement(val targets: List<String>, val evidence: Evidence)

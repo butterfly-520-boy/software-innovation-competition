@@ -68,7 +68,7 @@ def build_audit(task,result,evidence,bindings):
             state='reference_only';reasons.append('存在不同报价，但时间、销售方或优惠资格未完整核实；并列保留，不认定为同一成交条件下的矛盾。');conflicts=[]
         elif conflicts:state='conflict';reasons.append('同一商品、同一口径存在不同数值，未平均或挑选。')
         elif missing:state='missing';reasons.append('部分商品缺少这一口径的证据。')
-        elif g['series']:state='reference_only';reasons.append('曲线按单条原始记录展示，尚未建立跨商品统一测试条件。')
+        elif g['series']:state='reference_only';reasons.append('能效图按来源的测试子项与数据版本分组，不用于推断整机实际表现。' if metric.startswith('soc_efficiency_') else '曲线按单条原始记录展示，尚未建立跨商品统一测试条件。')
         elif metric in PHYSICAL and g['block_comparable'] and len(present)>1 and all(by_id[r['evidence_ref']['evidence_id']]['evidence_type']=='manufacturer_spec' for r in records):
             state='comparable';reasons.append('同品类官网物理参考字段、单位及来源范围通过现有规则校验。')
         else:
@@ -79,7 +79,7 @@ def build_audit(task,result,evidence,bindings):
         if len(targets)==1 and not conflicts:state='reference_only';reasons.append('当前只有一个购买对象，不产生跨商品优劣结论。')
         gid='audit_'+hashlib.sha256(json.dumps(key,ensure_ascii=False).encode()).hexdigest()[:18]
         if missing_conditions:reasons.append('仍待核实：'+'、'.join(missing_conditions)+'。')
-        groups.append(dict(group_id=gid,metric_id=metric,title='充电输入能量曲线（独立记录）' if g['series'] else g['title'],unit=g['unit'],status=state,reasons=reasons,conditions=c,missing_conditions=missing_conditions,missing_alternative_ids=missing,conflicting_alternative_ids=sorted(conflicts),records=records))
+        groups.append(dict(group_id=gid,metric_id=metric,title='充电输入能量曲线（独立记录）' if metric=='charging_input_energy' else g['title'],unit=g['unit'],status=state,reasons=reasons,conditions=c,missing_conditions=missing_conditions,missing_alternative_ids=missing,conflicting_alternative_ids=sorted(conflicts),records=records))
         if state in ('missing','conflict') or missing_conditions:
             action='provide_review_link' if metric!='purchase_cost' else 'add_screenshot'
             actions.append(dict(action_id=gid+'_supplement',kind=action,group_id=gid,alternative_ids=sorted(set(missing)|set(conflicts)) or sorted(present),message='补充相同型号、同一测试口径的资料。' if action=='provide_review_link' else '补充报价截图并核对容量、价格类型和优惠条件。',automatic=False))

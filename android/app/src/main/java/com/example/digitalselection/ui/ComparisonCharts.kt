@@ -168,12 +168,16 @@ internal fun MeasurementCurve(
     block: ResultBlock.Curve, result: AnalysisResult, onEvidence: (List<EvidenceRef>) -> Unit
 ) {
     val shared = block.comparable == "comparable"
+    val chip = block.metricId.startsWith("soc_efficiency_")
     var enabled by remember(block.id, result.id) {
         mutableStateOf((if (shared) block.series else block.series.take(1)).map { it.alternativeId }.toSet())
     }
     var selected by remember(block.id, result.id, enabled) { mutableStateOf<Double?>(null) }
     var conditions by remember(block.id, result.id) { mutableStateOf(false) }
     val shown = block.series.filter { it.alternativeId in enabled }
+    val powerPresets = if (chip && shown.size > 1 && shown.all { it.points.size >= 4 }) {
+        listOf(2.0, 5.0, 8.0).filter { at -> shown.all { at in it.points.first().x..it.points.last().x } }
+    } else emptyList()
     val rawPoints = shown.flatMap { it.points }
     val usable = rawPoints.filter { it.x.isFinite() && it.y?.isFinite() == true }
     val xs = plotScale(rawPoints.minOfOrNull { it.x } ?: 0.0, rawPoints.maxOfOrNull { it.x } ?: 1.0)
@@ -186,6 +190,8 @@ internal fun MeasurementCurve(
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(block.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             if (!shared) Text("独立坐标 · 切换商品查看", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary)
+            if (chip) Text("来源样机主板功耗 · 分数限于同一测试子项",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 block.series.forEachIndexed { index, line ->
                     FilterChip(selected = line.alternativeId in enabled, onClick = {
@@ -200,6 +206,12 @@ internal fun MeasurementCurve(
                 }
             }
             if (usable.isNotEmpty()) {
+                if (powerPresets.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    powerPresets.forEach { power ->
+                        FilterChip(selected = selected == power, onClick = { selected = power },
+                            label = { Text("${axisText(power)} W") })
+                    }
+                }
                 Text("${block.yLabel} · ${block.yUnit}", style = MaterialTheme.typography.labelSmall)
                 Row(Modifier.fillMaxWidth().height(170.dp)) {
                     YAxis(ys, Modifier.width(45.dp).fillMaxHeight())
@@ -207,7 +219,8 @@ internal fun MeasurementCurve(
                         .pointerInput(shown) {
                             detectTapGestures { point ->
                                 val target = xs.start + (xs.end - xs.start) * (point.x / size.width).coerceIn(0f,1f)
-                                selected = rawPoints.minByOrNull { abs(it.x - target) }?.x
+                                selected = if (chip && shown.any { it.points.size >= 4 }) target
+                                    else rawPoints.minByOrNull { abs(it.x - target) }?.x
                             }
                         }.semantics { contentDescription = "${block.title}，${block.xUnit} 与 ${block.yUnit}，点击查看原始采样" }) {
                         fun x(v: Double) = size.width * xs.proportion(v)
@@ -216,6 +229,10 @@ internal fun MeasurementCurve(
                         xs.ticks.forEach { drawLine(grid,Offset(x(it),0f),Offset(x(it),size.height),1.dp.toPx()) }
                         shown.forEach { line ->
                             val color = palette[block.series.indexOf(line) % palette.size]
+                            if (chip && line.points.size < 4) {
+                                line.points.forEach { point -> point.y?.let { drawCircle(color, 3.6.dp.toPx(), Offset(x(point.x), y(it))) } }
+                                return@forEach
+                            }
                             segmentPoints(line.points).forEach { segment ->
                                 val path = Path().apply {
                                     segment.forEachIndexed { i, point ->
@@ -230,7 +247,7 @@ internal fun MeasurementCurve(
                             drawLine(crosshair,Offset(x(v),0f),Offset(x(v),size.height),1.dp.toPx(),
                                 pathEffect=PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(),4.dp.toPx())))
                             shown.forEach { line ->
-                                line.points.firstOrNull { it.x == v }?.y?.let { value ->
+                                readingAt(line, v, chip).first?.let { value ->
                                     drawCircle(palette[block.series.indexOf(line) % palette.size],4.dp.toPx(),Offset(x(v),y(value)))
                                 }
                             }
@@ -251,12 +268,14 @@ internal fun MeasurementCurve(
                     Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.secondaryContainer,RoundedCornerShape(12.dp)).padding(10.dp)) {
                         Text("${axisText(at)} ${block.xUnit}", fontWeight = FontWeight.SemiBold)
                         shown.forEach { line ->
-                            val v = line.points.firstOrNull { it.x == at }?.y
-                            Text("${result.label(line.alternativeId)} · ${v?.let { axisText(it) + " " + block.yUnit } ?: "此时点无采样"}",
+                            val (v, estimate) = readingAt(line, at, chip)
+                            val item = v?.let { axisText(it) + " " + block.yUnit + if (estimate) " · 曲线估读" else "" } ?: "此功耗无采样"
+                            Text("${result.label(line.alternativeId)} · $item",
                                 style = MaterialTheme.typography.bodySmall)
                         }
                     }
-                } ?: Text("点击曲线查看采样值", style = MaterialTheme.typography.labelSmall)
+                } ?: Text(if (chip) "点图查看原始数据，稀疏采样只画点。" else "点击曲线查看采样值",
+                    style = MaterialTheme.typography.labelSmall)
             } else Text(if (shown.isEmpty()) "选择商品查看曲线" else "没有可绘制的采样")
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 TextButton(onClick = { onEvidence(shown.flatMap { it.basis.refs }.distinct()) },
@@ -266,4 +285,13 @@ internal fun MeasurementCurve(
             if (conditions) Text(block.conditions, style = MaterialTheme.typography.bodySmall)
         }
     }
+}
+
+private fun readingAt(series: Series, at: Double, chip: Boolean): Pair<Double?, Boolean> {
+    val exact = series.points.firstOrNull { it.x == at }?.y
+    if (exact != null || !chip || series.points.size < 4) return exact to false
+    val (left, right) = series.points.zipWithNext().firstOrNull { (a, b) -> at > a.x && at < b.x } ?: return null to false
+    val bottom = left.y ?: return null to false
+    val top = right.y ?: return null to false
+    return (bottom + (top - bottom) * (at - left.x) / (right.x - left.x)) to true
 }

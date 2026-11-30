@@ -79,10 +79,11 @@ internal fun extractJdFields(texts: List<JdText>, knownDetail: Boolean = false):
             val id = it.resourceId.lowercase()
             (if (id.contains("title") || id.contains("name")) 500 else 0) + it.text.length.coerceAtMost(100)
         }?.text
-    val price = texts.asSequence()
-        .filterNot { Regex("每期|分期|定金|每月|月供").containsMatchIn(it.text) }
+    val candidates = texts.filterNot { Regex("每期|分期|定金|每月|月供|立减|已省|省下|优惠券").containsMatchIn(it.text) }
+    val labelled = candidates.filter { Regex("京东价|到手价|券后价|售价").containsMatchIn(it.text) }
+    val price = (labelled.ifEmpty { candidates })
         .mapNotNull { pricePattern.find(it.text)?.groupValues?.get(1) }
-        .firstOrNull()
+        .distinct().singleOrNull()
     return JdFields(title, price)
 }
 

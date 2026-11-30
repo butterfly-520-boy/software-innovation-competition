@@ -145,9 +145,10 @@ class ReviewPlaybackActivity : ComponentActivity() {
         }
         val header = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(12), dp(4), dp(16), dp(6))
+            setPadding(dp(14), dp(7), dp(16), dp(8))
+            setBackgroundColor(palette.accentPanel)
             addView(action("‹", "native_close_player", "返回") { finish() }, LinearLayout.LayoutParams(dp(48), dp(48)))
-            val title = label("测评视频", 20f, titleColor).apply {
+            val title = label("测评播放", 20f, titleColor).apply {
                 setTypeface(typeface, Typeface.BOLD)
                 setPadding(dp(8), 0, 0, 0)
             }
@@ -157,7 +158,7 @@ class ReviewPlaybackActivity : ComponentActivity() {
 
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), 0, dp(16), dp(16))
+            setPadding(0, 0, 0, dp(16))
         }
         val scroll = ScrollView(this).apply {
             isFillViewport = true
@@ -165,12 +166,12 @@ class ReviewPlaybackActivity : ComponentActivity() {
         }
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         frame = FrameLayout(this).apply {
-            background = rounded(Color.BLACK, 16)
+            background = rounded(Color.BLACK, 10)
             clipToOutline = true
         }
-        content.addView(frame, LinearLayout.LayoutParams(-1, dp(210)))
+        content.addView(frame, LinearLayout.LayoutParams(-1, dp(210)).apply { topMargin = dp(10); leftMargin = dp(16); rightMargin = dp(16) })
         root.addOnLayoutChangeListener { _, left, top, right, bottom, _, _, _, _ ->
-            val width = right - left - root.paddingLeft - root.paddingRight - dp(32)
+            val width = right - left - root.paddingLeft - root.paddingRight
             val height = bottom - top - root.paddingTop - root.paddingBottom
             if (width > 0 && height > 0) resizePlayer(width, height)
         }
@@ -201,10 +202,10 @@ class ReviewPlaybackActivity : ComponentActivity() {
         lifecycleScope.launch {
             clip.cover?.let { loadCover(it) }?.let(cover::setImageBitmap)
         }
-        content.addView(createDetails(), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
+        content.addView(createDetails(), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10); leftMargin = dp(16); rightMargin = dp(16) })
         val recommendations = relatedClips.filter { it.bvid != clip.bvid }
         if (recommendations.isNotEmpty()) {
-            content.addView(relatedVideos(recommendations), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(15) })
+            content.addView(relatedVideos(recommendations), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(17); leftMargin = dp(16); rightMargin = dp(16) })
         }
         playbackWindow = FrameLayout(this).apply {
             setBackgroundColor(Color.BLACK)
@@ -218,7 +219,7 @@ class ReviewPlaybackActivity : ComponentActivity() {
     private fun relatedVideos(items: List<ReviewClip>) = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         tag = "native_related_videos"
-        addView(label("相关测评", 19f, titleColor).apply {
+        addView(label("继续观看", 19f, titleColor).apply {
             setTypeface(typeface, Typeface.BOLD)
             setPadding(dp(3), 0, 0, dp(8))
         })

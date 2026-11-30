@@ -52,15 +52,41 @@ internal object StorefrontJson {
         val value = envelope(raw)
         require(value.string("result_id") == expectedResult && value.string("priority") == expectedPriority)
         val reason = value.get("reason")?.takeUnless { it.isJsonNull }?.asJsonObject?.let { item ->
-            val refs = item.getAsJsonArray("evidence_refs").map { row ->
-                val ref = row.asJsonObject
-                EvidenceRef(ref.string("evidence_id"), ref.get("version").asInt)
-            }
-            require(refs.isNotEmpty() && refs.all { it.id.isNotBlank() && it.version >= 1 })
-            AgentPurchaseReason(item.string("title"), item.string("detail"), item.string("caveat"), refs, item.string("kind"))
+            val refs = item.purchaseRefs()
+            require(refs.isNotEmpty())
+            AgentPurchaseReason(item.string("title"), item.string("detail"), item.string("caveat"),
+                refs, item.string("kind"), item.string("metric"), item.optional("dimension_id"), item.optional("narrative"))
+        }
+        val dimensions = value.getAsJsonArray("dimensions")?.map { it.asJsonObject.dimension() }.orEmpty()
+            .filter { it.priority == expectedPriority }
+        val check = value.get("next_check")?.takeUnless { it.isJsonNull }?.asJsonObject?.let {
+            PurchaseCheck(it.string("source"), it.string("message"), it.purchaseRefs())
         }
         return AgentPurchaseAdvice(expectedResult, expectedPriority, value.string("status"),
-            value.optional("model"), value.string("message"), reason)
+            value.optional("model"), value.string("message"), reason, dimensions, check,
+            value.get("tradeoff")?.takeUnless { it.isJsonNull }?.asJsonObject?.let {
+                requested -> requested.dimension().takeIf { it.priority != expectedPriority }
+            }, value.optional("inspected_dimension_id"))
+    }
+
+    private fun JsonObject.purchaseRef() = EvidenceRef(string("evidence_id"), get("version").asInt).also {
+        require(it.id.isNotBlank() && it.version >= 1)
+    }
+
+    private fun JsonObject.purchaseRefs() = getAsJsonArray("evidence_refs").map { it.asJsonObject.purchaseRef() }
+
+    private fun JsonObject.dimension(): PurchaseDimension {
+        val points = getAsJsonArray("points").map { entry ->
+            val p = entry.asJsonObject
+            val amount = p.get("value").asDouble
+            require(amount.isFinite())
+            PurchasePoint(p.string("alternative_id"), p.string("label"), amount, p.string("display"),
+                p.getAsJsonObject("evidence_ref").purchaseRef(), p.optional("context"))
+        }
+        require(points.size >= 2 && points.map { it.alternativeId }.distinct().size == points.size)
+        return PurchaseDimension(string("id"), string("metric"), optional("winner_id"), string("gap"),
+            string("unit"), points, get("larger_is_better").asBoolean, string("priority"),
+            optional("display_mode") ?: "verified", optional("note"))
     }
 
     fun videoShelf(raw: String): PublicVideoShelf {

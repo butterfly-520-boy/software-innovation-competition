@@ -96,7 +96,8 @@ object ContractJson {
                         if (aid !in allowed || !declared.containsAll(basis.refs)) throw ContractException("曲线证据引用不一致")
                         Series(aid, points, basis)
                     }
-                    ResultBlock.Curve(id, title, b.obj("x_axis").s("label"), b.obj("x_axis").s("unit"), b.obj("y_axis").s("label"), b.obj("y_axis").s("unit"), b.s("comparability"), b.s("conditions_note"), series)
+                    ResultBlock.Curve(id, title, b.obj("x_axis").s("label"), b.obj("x_axis").s("unit"), b.obj("y_axis").s("label"), b.obj("y_axis").s("unit"), b.s("comparability"), b.s("conditions_note"), series,
+                        b.strOrNull("metric_id").orEmpty())
                 }
                 "capability_matrix" -> ResultBlock.Matrix(id, title, b.arr("rows").map { it.asJsonObject.let { row -> MatrixRow(row.s("label"), row.arr("cells").map { c -> checked(datum(c.asJsonObject)) }) } })
                 "evidence_issues" -> ResultBlock.Issues(id, title, b.arr("issues").map { it.asJsonObject.s("message") })
@@ -180,7 +181,7 @@ object ContractJson {
         val o = body(raw)
         return PriceReport(o.s("task_id"), o.s("run_id"), o.n("task_revision"), o.arr("quotes").map { item ->
             val q = item.asJsonObject
-            if (q.s("quote_kind") !in listOf("public_listing", "screenshot_claim") || q.get("checkout_verified")?.asBoolean != false) throw ContractException("无法识别报价性质")
+            if (q.s("quote_kind") !in listOf("public_listing", "screenshot_claim", "official_store") || q.get("checkout_verified")?.asBoolean != false) throw ContractException("无法识别报价性质")
             val money = value(JsonObject().apply { addProperty("kind", "money"); add("amount", q.get("amount")); add("currency", q.get("currency")) }) as Value.Money
             if (!Regex("[A-Z]{3}").matches(money.currency)) throw ContractException("报价币种无效")
             val selection = q.s("selection")
@@ -189,7 +190,7 @@ object ContractJson {
             if (freshness !in listOf("fresh_snapshot", "stale_snapshot", "image_capture_time_unknown")) throw ContractException("报价时效状态无法识别")
             PriceQuote(q.s("quote_key"), money.amount, money.currency, q.strOrNull("product_id"), q.s("document_id"), q.strOrNull("listing_sku"),
                 q.strOrNull("seller"), q.strOrNull("market"), q.strOrNull("availability"), q.strOrNull("valid_until"), selection,
-                q.s("collected_at"), freshness, q.strOrNull("source_url"), refs(q.arr("evidence_refs")), q.strOrNull("asset_id"), q.get("ocr_revision")?.takeUnless { it.isJsonNull }?.asInt, q.s("quote_kind"))
+                q.s("collected_at"), freshness, q.strOrNull("source_url"), refs(q.arr("evidence_refs")), q.strOrNull("asset_id"), q.get("ocr_revision")?.takeUnless { it.isJsonNull }?.asInt, q.s("quote_kind"), q.strOrNull("configuration"))
         }, o.arr("notices").map(JsonElement::getAsString))
     }
 

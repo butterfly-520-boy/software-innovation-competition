@@ -5,64 +5,111 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.digitalselection.model.localTimestamp
 import com.example.digitalselection.ui.theme.WorkspaceBackdrop
 import com.example.digitalselection.ui.theme.WorkspaceLead
 
 @Composable
-fun OfflineScreen(controller:OfflineController,onBack:()->Unit) {
-    val state by controller.state.collectAsState();var goal by remember{mutableStateOf("核对已有证据，告诉我还缺少哪些资料，并列出补查计划。")}
-    val picker=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri->if(uri!=null)controller.import(uri)}
-    LaunchedEffect(controller){controller.reload()}
+fun OfflineScreen(controller: OfflineController, onBack: () -> Unit) {
+    val state by controller.state.collectAsState()
+    var goal by remember { mutableStateOf("核对已有证据，列出还需要补查的资料。") }
+    val choose = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { if (it != null) controller.import(it) }
+    val colors = MaterialTheme.colorScheme
+    LaunchedEffect(controller) { controller.reload() }
     WorkspaceBackdrop {
-    LazyColumn(Modifier.fillMaxSize().safeDrawingPadding().testTag("offline_screen"),contentPadding=PaddingValues(20.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
-        item {
-            TextButton(onClick=onBack){Text("返回工作台")}
-            WorkspaceLead("手机离线证据", "${state.snapshots.size} 份本机档案")
-        }
-        
-        item {OutlinedCard(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
-            Text("本机模型",style=MaterialTheme.typography.titleMedium)
-            Text(if(state.model.present) "${state.model.name} · ${state.model.bytes/1048576}MB · ${if(state.model.verified) "文件已校验" else "文件不完整"}" else "尚未导入模型")
-            Text("支持清单：Qwen3 1.7B / 4B Q4_K_M。将准备好的GGUF复制到手机后导入。首次会复制到App私有空间并校验完整性。",style=MaterialTheme.typography.bodySmall)
-            Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){
-                OutlinedButton(onClick={picker.launch(arrayOf("*/*"))},enabled=!state.busy,modifier=Modifier.testTag("import_phone_model")){Text("导入模型")}
-                TextButton(onClick=controller::unload,enabled=!state.busy){Text("释放内存")}
-                TextButton(onClick=controller::deleteModel,enabled=!state.busy && state.model.present){Text("移除")}
-            }
-        }}}
-        item {Text("手机已保存的分析（最多10份）",style=MaterialTheme.typography.titleMedium)}
-        if(state.snapshots.isEmpty())item{Text("暂无离线资料。联网完成商品分析与证据核对后，会自动保存到这部手机。")}
-        items(state.snapshots,key={it.resultId}){snapshot->
-            OutlinedCard(onClick={controller.select(snapshot)},enabled=!state.busy,modifier=Modifier.fillMaxWidth().testTag("offline_snapshot_${snapshot.resultId}")){
-                Column(Modifier.padding(12.dp)){Text(snapshot.products.joinToString(" / "));Text("保存于 ${snapshot.savedAt} · ${snapshot.groups.size}组证据${if(state.selected?.resultId==snapshot.resultId) " · 已选中" else ""}",style=MaterialTheme.typography.labelSmall)}
-            }
-        }
-        state.selected?.let{snapshot->
-            item {Text("已保存的证据口径",style=MaterialTheme.typography.titleMedium);Text("可比较 ${snapshot.counts["comparable"] ?: 0} · 仅参考 ${snapshot.counts["reference_only"] ?: 0} · 冲突 ${snapshot.counts["conflict"] ?: 0} · 缺失 ${snapshot.counts["missing"] ?: 0}")}
+        LazyColumn(Modifier.fillMaxSize().safeDrawingPadding().testTag("offline_screen"),
+            contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
             item {
-                OutlinedTextField(value=goal,onValueChange={if(it.length<=300)goal=it},label={Text("本轮关注什么")},modifier=Modifier.fillMaxWidth().testTag("offline_goal"),maxLines=3)
-                Button(onClick={controller.run(goal)},enabled=!state.busy && state.model.verified && goal.isNotBlank(),modifier=Modifier.testTag("run_phone_model")){Text("使用手机模型核查")}
-                if(state.busy){LinearProgressIndicator(Modifier.fillMaxWidth());OutlinedButton(onClick=controller::cancel,modifier=Modifier.testTag("stop_phone_model")){Text("停止本机处理")}}
-                Text(state.phase,modifier=Modifier.testTag("offline_phase"));state.error?.let{Text(it,color=MaterialTheme.colorScheme.error,modifier=Modifier.testTag("offline_error"))}
+                TextButton(onClick = onBack, contentPadding = PaddingValues(0.dp)) { Text("‹  返回工作台") }
+                WorkspaceLead("离线档案", "${state.snapshots.size} 份手机本地记录")
             }
-            state.plan?.takeIf{it.resultId==snapshot.resultId}?.let{plan->
-                item {Text("离线核查与待补资料",style=MaterialTheme.typography.titleMedium);Text("${plan.steps.size}步 · ${plan.elapsedMs/1000.0}秒 · ${plan.model} · ${plan.state}",modifier=Modifier.testTag("offline_plan_status"))}
-                items(plan.steps){step->Card(Modifier.fillMaxWidth()){Column(Modifier.padding(14.dp)){Text(step.message);step.action.group_id?.let{id->snapshot.groups.find{it.id==id}?.let{Text("对应：${it.title}",style=MaterialTheme.typography.labelMedium)}}}}}
+            if (state.snapshots.isEmpty()) item {
+                Text("联网完成一次分析和证据核对后，资料会保存到手机。", style = MaterialTheme.typography.bodyMedium)
             }
-            items(snapshot.groups,key={it.id}){group->OutlinedCard(Modifier.fillMaxWidth().testTag("offline_group_${group.id}")){Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
-                Text(group.title,style=MaterialTheme.typography.titleMedium)
-                Text(when(group.status){"comparable"->"可按标注口径比较";"conflict"->"存在冲突";"missing"->"资料不全";else->"仅作参考"})
-                group.reasons.forEach{Text(it,style=MaterialTheme.typography.bodySmall)}
-                group.records.forEach{Text("${it.label} · ${it.display}");Text("证据 ${it.evidenceId} · v${it.version}",style=MaterialTheme.typography.labelSmall)}
-            }}}
-            item {Text("以上为保存时的资料，不能当作实时价格；模型只能引用已有证据组，不能新增测量数值。",style=MaterialTheme.typography.bodySmall);TextButton(onClick={controller.delete(snapshot)},enabled=!state.busy){Text("删除这份离线资料")}}
+            items(state.snapshots, key = { it.resultId }) { item ->
+                val selected = state.selected?.resultId == item.resultId
+                Surface(onClick = { controller.select(item) }, enabled = !state.busy,
+                    modifier = Modifier.fillMaxWidth().testTag("offline_snapshot_${item.resultId}"),
+                    color = if (selected) colors.primaryContainer else colors.surface, shape = RoundedCornerShape(14.dp)) {
+                    Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(item.products.joinToString(" / "), fontWeight = FontWeight.Bold, maxLines = 2)
+                            Text("${localTimestamp(item.savedAt)} · ${item.groups.size} 组证据", style = MaterialTheme.typography.labelSmall)
+                        }
+                        Text(if (selected) "当前" else "›", color = colors.primary, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+            item {
+                Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(15.dp), color = colors.surfaceContainer) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("本机核查模型", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text(if (state.model.present) "${state.model.name} · ${state.model.bytes / 1048576} MB · ${if (state.model.verified) "已校验" else "文件不完整"}"
+                            else "导入清单内的 Qwen3 1.7B 或 4B Q4_K_M GGUF", style = MaterialTheme.typography.bodyMedium)
+                        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            FilledTonalButton(onClick = { choose.launch(arrayOf("*/*")) }, enabled = !state.busy,
+                                modifier = Modifier.testTag("import_phone_model")) { Text("导入模型") }
+                            TextButton(onClick = controller::unload, enabled = !state.busy) { Text("释放内存") }
+                            if (state.model.present) TextButton(onClick = controller::deleteModel, enabled = !state.busy) { Text("移除") }
+                        }
+                    }
+                }
+            }
+            state.selected?.let { archive ->
+                item {
+                    Text("核查这份档案", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text("可比较 ${archive.counts["comparable"] ?: 0} · 缺失 ${archive.counts["missing"] ?: 0}",
+                        style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    OutlinedTextField(value = goal, onValueChange = { if (it.length <= 300) goal = it },
+                        label = { Text("关注什么") }, modifier = Modifier.fillMaxWidth().testTag("offline_goal"), maxLines = 3)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Button(onClick = { controller.run(goal) }, enabled = !state.busy && state.model.verified && goal.isNotBlank(),
+                            modifier = Modifier.testTag("run_phone_model")) { Text("使用手机模型核查") }
+                        if (state.busy) TextButton(onClick = controller::cancel, modifier = Modifier.testTag("stop_phone_model")) { Text("停止处理") }
+                    }
+                }
+                val plan = state.plan?.takeIf { it.resultId == archive.resultId }
+                if (plan != null) {
+                    item {
+                        Text("补查计划", style = MaterialTheme.typography.titleLarge)
+                        Text("${plan.steps.size} 步 · ${plan.elapsedMs / 1000.0} 秒 · ${plan.state}", modifier = Modifier.testTag("offline_plan_status"))
+                    }
+                    items(plan.steps) { step ->
+                        Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp), color = colors.secondaryContainer) {
+                            Text(step.message, Modifier.padding(12.dp))
+                        }
+                    }
+                }
+                items(archive.groups, key = { it.id }) { group ->
+                    var open by remember { mutableStateOf(false) }
+                    Surface(onClick = { open = !open }, modifier = Modifier.fillMaxWidth().testTag("offline_group_${group.id}"),
+                        shape = RoundedCornerShape(13.dp), color = colors.surface) {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text(group.title, style = MaterialTheme.typography.titleSmall)
+                            Text(when (group.status) { "comparable" -> "可比"; "conflict" -> "存在冲突"; "missing" -> "资料不全"; else -> "仅作参考" }
+                                + if (open) " · 收起" else " · 查看原记录", color = colors.primary, style = MaterialTheme.typography.labelSmall)
+                            if (open) {
+                                group.reasons.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
+                                group.records.forEach { Text("${it.label} · ${it.display} · v${it.version}", style = MaterialTheme.typography.bodySmall) }
+                            }
+                        }
+                    }
+                }
+                item { TextButton(onClick = { controller.delete(archive) }, enabled = !state.busy) { Text("删除这份档案") } }
+            }
+            item {
+                if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+                Text(state.phase, modifier = Modifier.testTag("offline_phase"), style = MaterialTheme.typography.bodySmall)
+                state.error?.let { Text(it, color = colors.error, modifier = Modifier.testTag("offline_error")) }
+            }
         }
-        if(state.selected==null){item{if(state.busy)LinearProgressIndicator(Modifier.fillMaxWidth());Text(state.phase);state.error?.let{Text(it,color=MaterialTheme.colorScheme.error)}}}
-    }
     }
 }

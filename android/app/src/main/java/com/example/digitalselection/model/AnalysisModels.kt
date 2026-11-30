@@ -41,7 +41,7 @@ sealed interface ResultBlock {
                       val comparable: String, val conditions: String, val data: List<Datum>) : ResultBlock
     data class Curve(override val id: String, override val title: String, val xLabel: String, val xUnit: String,
                      val yLabel: String, val yUnit: String, val comparable: String, val conditions: String,
-                     val series: List<Series>) : ResultBlock
+                     val series: List<Series>, val metricId: String = "") : ResultBlock
     data class Matrix(override val id: String, override val title: String, val rows: List<MatrixRow>) : ResultBlock
     data class Issues(override val id: String, override val title: String, val messages: List<String>) : ResultBlock
     data class Unsupported(override val id: String, override val title: String) : ResultBlock

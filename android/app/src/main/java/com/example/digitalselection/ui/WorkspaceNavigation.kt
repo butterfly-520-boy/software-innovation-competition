@@ -1,10 +1,16 @@
 package com.example.digitalselection.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -55,23 +61,33 @@ internal fun WorkspaceAppBar(page: WorkspacePage, onSettings: () -> Unit) {
                 SettingsMark()
             }
         },
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
     )
 }
 
 @Composable
 internal fun WorkspaceNavBar(page: WorkspacePage, onChange: (WorkspacePage) -> Unit) {
-    NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
-        WorkspacePage.entries.forEach { destination ->
-            NavigationBarItem(
-                selected = page == destination,
-                onClick = { onChange(destination) },
-                modifier = Modifier.testTag("workspace_${destination.key}"),
-                icon = { WorkspaceIcon(destination) },
-                label = { Text(destination.label, maxLines = 1) },
-                colors = NavigationBarItemDefaults.colors(indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                    selectedIconColor = MaterialTheme.colorScheme.primary, selectedTextColor = MaterialTheme.colorScheme.primary)
-            )
+    val colors = MaterialTheme.colorScheme
+    Surface(color = colors.surface) {
+        Column(Modifier.navigationBarsPadding()) {
+            HorizontalDivider(color = colors.outlineVariant)
+            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                WorkspacePage.entries.forEach { target ->
+                    val selected = page == target
+                    Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
+                        .background(if (selected) colors.primaryContainer else colors.surface)
+                        .selectable(selected, role = Role.Tab) { onChange(target) }
+                        .padding(vertical = 8.dp).testTag("workspace_${target.key}"),
+                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        CompositionLocalProvider(LocalContentColor provides if (selected) colors.primary else colors.onSurfaceVariant) {
+                            WorkspaceIcon(target)
+                            Text(target.label, maxLines = 1, style = MaterialTheme.typography.labelMedium,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
+                        }
+                    }
+                }
+            }
         }
     }
 }

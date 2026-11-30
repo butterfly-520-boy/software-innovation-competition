@@ -19,6 +19,8 @@ from .identification import identify,match_identity,metric_applicable,display_la
 from .discovery import OfficialDiscovery,Discovery
 from .media_discovery import MediaDiscovery
 from .socpk_data import SOCPKProvider
+from .socpk_efficiency import OFFICIAL_CHIP_FIELD, SOCPKChipEfficiency
+from .apple_store_price import discover_store_price
 from .review_library import supplemental_reviews
 from .public_data import PublicArtifact
 from .ocr_engine import LocalOCR,canonical_image
@@ -36,6 +38,7 @@ class Backend:
         self.discovery=discovery or OfficialDiscovery(self.fetch_index)
         self.media_discovery=media_discovery or MediaDiscovery(self.fetch_index)
         self.socpk=socpk_provider or SOCPKProvider(self.fetch_public)
+        self.chip_efficiency=SOCPKChipEfficiency(self.fetch_public)
         self.ocr=LocalOCR()
 
     def close(self):
@@ -276,6 +279,43 @@ class Backend:
                 parsed.identity=identify(parsed.title,parsed.brand,parsed.category,parsed.model_hint,parsed.source_kind)
                 if parsed.video_metadata:parsed.video_metadata['discovered_from']=lab.url
                 records.append((0,parsed));recording_count+=1
+        efficiency_targets = {}
+        inspected_chip_models = set()
+        for ix, (_, target) in enumerate(records[:initial_count]):
+            identity = target.identity
+            if (identity.category != "phone" or identity.status != "identified"
+                or target.source_kind not in ("manufacturer", "retailer") or identity.model_key in inspected_chip_models):
+                continue
+            inspected_chip_models.add(identity.model_key)
+            sources = [parsed for _, parsed in records if parsed.source_kind == "manufacturer"
+                       and parsed.identity.model_key == identity.model_key and parsed.identity.status == "identified"
+                       and (parsed is target or "sales_region" not in identity.attributes)]
+            names = {fact.value["value"] for parsed in sources for fact in parsed.facts
+                     if fact.key == OFFICIAL_CHIP_FIELD and fact.value["kind"] == "text"}
+            if len(names) == 1:
+                chip, = names
+                efficiency_targets[ix] = (identity, chip)
+            if len(efficiency_targets) >= 2:
+                break
+        chip_records, chip_attempts = self.chip_efficiency.discover(efficiency_targets, force=task.get("reason") == "refresh")
+        attempts.extend(chip_attempts)
+        for ix, parsed in chip_records:
+            records.append((records[ix][0], parsed))
+        price_models = set()
+        for target_idx, (input_index, target) in enumerate(records[:initial_count]):
+            model = target.identity.model_key
+            if (not model or model in price_models or target.source_kind not in ("manufacturer", "retailer")
+                    or target.identity.brand != "Apple" or target.identity.category != "phone"
+                    or len(price_models) >= 2):
+                continue
+            price_models.add(model)
+            if any(p.identity.model_key == model and any(q["selection"] == "single_offer" and q["currency"] == "CNY"
+                   for q in p.price_quotes) for _, p in records):
+                continue
+            quote = discover_store_price(target.identity, self.fetch_public, force=task.get("reason") == "refresh")
+            if quote is not None:
+                quote.for_records = [target_idx]
+                records.append((input_index, quote))
         # Prepare files before transaction; DB snapshot links are published only with a fenced commit.
         for _,parsed in records:
             if parsed.raw is not None:

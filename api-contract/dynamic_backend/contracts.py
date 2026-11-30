@@ -107,7 +107,7 @@ class PriceObservation(m.Model):
     availability: str | None
     valid_until: str | None
     market: str | None
-    quote_kind: Literal['public_listing','screenshot_claim']
+    quote_kind: Literal['public_listing','screenshot_claim','official_store']
     selection: Literal['single_offer','ambiguous_offer','sku_mismatch','invalid_validity','expired','screenshot_confirmed','not_total_price','unknown_terms']
     checkout_verified: Literal[False]
     document_id: m.Id
@@ -119,6 +119,7 @@ class PriceObservation(m.Model):
     evidence_refs: list[m.EvidenceRef]
     asset_id: m.Id | None = None
     ocr_revision: int | None = None
+    configuration: str | None = None
 
 
 OcrPriceKind = Literal['listed','coupon','member','installment','deposit','unknown']
@@ -281,6 +282,36 @@ class PublicVideoFeed(m.Model):
     collected_at: m.AwareDatetime | None = None
 
 
+class PurchasePoint(m.Model):
+    alternative_id: m.Id
+    label: str
+    value: float
+    display: str
+    evidence_ref: m.EvidenceRef
+    context: str | None = None
+
+
+class PurchaseDimension(m.Model):
+    id: str
+    priority: Literal["battery", "carry", "charging"]
+    metric: str
+    metric_id: str | None = None
+    larger_is_better: bool
+    winner_id: m.Id | None
+    gap: str
+    unit: str
+    points: list[PurchasePoint]
+    display_mode: Literal["verified", "benchmark"] = "verified"
+    note: str | None = None
+
+
+class PurchaseCheck(m.Model):
+    source: Literal["classifier", "audit"]
+    message: str
+    evidence_refs: list[m.EvidenceRef]
+    model_id: str | None
+
+
 class PurchaseReason(m.Model):
     id: str
     alternative_id: m.Id
@@ -290,6 +321,8 @@ class PurchaseReason(m.Model):
     caveat: str
     evidence_refs: list[m.EvidenceRef]
     kind: Literal["recommend", "conditional"]
+    dimension_id: str | None = None
+    narrative: str | None = None
 
 
 class PurchaseAdvice(m.Model):
@@ -299,6 +332,10 @@ class PurchaseAdvice(m.Model):
     reason: PurchaseReason | None
     model: str | None
     message: str
+    dimensions: list[PurchaseDimension] = Field(default_factory=list)
+    next_check: PurchaseCheck | None = None
+    tradeoff: PurchaseDimension | None = None
+    inspected_dimension_id: str | None = None
 
 
 class JdAuthorizationStart(m.Model):

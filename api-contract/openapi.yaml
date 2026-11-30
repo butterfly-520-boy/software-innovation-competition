@@ -17876,6 +17876,7 @@ components:
           enum:
           - public_listing
           - screenshot_claim
+          - official_store
           title: Quote Kind
         selection:
           type: string
@@ -17940,6 +17941,11 @@ components:
           - type: integer
           - type: 'null'
           title: Ocr Revision
+        configuration:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Configuration
       additionalProperties: false
       type: object
       required:
@@ -18232,6 +18238,24 @@ components:
         message:
           type: string
           title: Message
+        dimensions:
+          items:
+            $ref: '#/components/schemas/PurchaseDimension'
+          type: array
+          title: Dimensions
+        next_check:
+          anyOf:
+          - $ref: '#/components/schemas/PurchaseCheck'
+          - type: 'null'
+        tradeoff:
+          anyOf:
+          - $ref: '#/components/schemas/PurchaseDimension'
+          - type: 'null'
+        inspected_dimension_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Inspected Dimension Id
       additionalProperties: false
       type: object
       required:
@@ -18274,6 +18298,16 @@ components:
           - recommend
           - conditional
           title: Kind
+        dimension_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Dimension Id
+        narrative:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Narrative
       additionalProperties: false
       type: object
       required:
@@ -19547,6 +19581,130 @@ components:
       - collected_at
       - locator
       title: WebSource
+    PurchaseDimension:
+      properties:
+        id:
+          type: string
+          title: Id
+        priority:
+          type: string
+          enum:
+          - battery
+          - carry
+          - charging
+          title: Priority
+        metric:
+          type: string
+          title: Metric
+        metric_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Metric Id
+        larger_is_better:
+          type: boolean
+          title: Larger Is Better
+        winner_id:
+          anyOf:
+          - type: string
+            pattern: ^[A-Za-z][A-Za-z0-9_-]{0,95}$
+          - type: 'null'
+          title: Winner Id
+        gap:
+          type: string
+          title: Gap
+        unit:
+          type: string
+          title: Unit
+        points:
+          items:
+            $ref: '#/components/schemas/PurchasePoint'
+          type: array
+          title: Points
+        display_mode:
+          type: string
+          enum:
+          - verified
+          - benchmark
+          title: Display Mode
+          default: verified
+        note:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Note
+      additionalProperties: false
+      type: object
+      required:
+      - id
+      - priority
+      - metric
+      - larger_is_better
+      - winner_id
+      - gap
+      - unit
+      - points
+      title: PurchaseDimension
+    PurchasePoint:
+      properties:
+        alternative_id:
+          type: string
+          pattern: ^[A-Za-z][A-Za-z0-9_-]{0,95}$
+          title: Alternative Id
+        label:
+          type: string
+          title: Label
+        value:
+          type: number
+          title: Value
+        display:
+          type: string
+          title: Display
+        evidence_ref:
+          $ref: '#/components/schemas/EvidenceRef'
+        context:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Context
+      additionalProperties: false
+      type: object
+      required:
+      - alternative_id
+      - label
+      - value
+      - display
+      - evidence_ref
+      title: PurchasePoint
+    PurchaseCheck:
+      properties:
+        source:
+          type: string
+          enum:
+          - classifier
+          - audit
+          title: Source
+        message:
+          type: string
+          title: Message
+        evidence_refs:
+          items:
+            $ref: '#/components/schemas/EvidenceRef'
+          type: array
+          title: Evidence Refs
+        model_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Model Id
+      additionalProperties: false
+      type: object
+      required:
+      - source
+      - message
+      - evidence_refs
+      - model_id
+      title: PurchaseCheck
 x-contract-source:
 - models.py
 - mock_api.py

@@ -351,13 +351,20 @@ class Repository(OcrRepository):
         with self.engine.connect() as c:
             task=self._task(c,owner,taskid);runid=task['active_run_id'];quotes=[]
             docs=c.execute(select(s.document).where(s.document.c.run_id==runid)).mappings().all()
+            linked=c.execute(select(s.association.c.document_id,s.association.c.target_product_id)
+                .where(s.association.c.run_id==runid,s.association.c.decision.in_(('model_reference','exact_variant')))).mappings().all()
             for doc in docs:
                 pid=c.execute(select(s.product_source.c.product_id).where(s.product_source.c.document_id==doc['document_id'])).scalar()
                 refs=c.execute(select(s.evidence.c.evidence_id,s.evidence.c.version).where(s.evidence.c.document_id==doc['document_id'],s.evidence.c.metric_key=='purchase_cost')).mappings().all()
                 for original in doc['metadata_json'].get('price_quotes',[]):
                     q=dict(original);q['selection']=validity(q,utcnow().replace(tzinfo=timezone.utc))
-                    quotes.append(dict(**q,document_id=doc['document_id'],product_id=pid,source_url=doc['source_url'],collected_at=stamp(doc['collected_at']),snapshot_sha256=doc['snapshot_sha256'],
-                        freshness='image_capture_time_unknown' if doc['source_kind']=='asset' else 'fresh_snapshot' if (utcnow()-doc['collected_at']).total_seconds()<=300 else 'stale_snapshot',evidence_refs=[dict(r) for r in refs] if q['selection'] in ('single_offer','screenshot_confirmed') else []))
+                    targets = ([row['target_product_id'] for row in linked if row['document_id']==doc['document_id']]
+                               if q['quote_kind']=='official_store' else []) or [pid]
+                    for target in dict.fromkeys(targets):
+                        quotes.append(dict(**q,document_id=doc['document_id'],product_id=target,source_url=doc['source_url'],collected_at=stamp(doc['collected_at']),snapshot_sha256=doc['snapshot_sha256'],
+                            freshness='image_capture_time_unknown' if doc['source_kind']=='asset' else 'fresh_snapshot' if (utcnow()-doc['collected_at']).total_seconds()<=300 else 'stale_snapshot',evidence_refs=[dict(r) for r in refs] if q['selection'] in ('single_offer','screenshot_confirmed') else []))
+            quotes.sort(key=lambda q: (q['selection'] not in ('single_offer','screenshot_confirmed'),
+                q['currency'] != 'CNY', q['quote_kind'] == 'official_store', q['freshness'] == 'stale_snapshot'))
             return dict(task_id=taskid,run_id=runid,task_revision=task['revision'],quotes=quotes,notices=['公开网页标价并非个性化到手价；不自动换汇、计算补贴或推断最低价。','超过5分钟的报价快照标为陈旧，可刷新任务；刷新失败不会拿历史报价冒充新报价。'])
 
     def review_report(self,owner,taskid):

@@ -89,3 +89,20 @@ def test_media_discovery_uses_live_catalogue_and_exact_whole_slug():
     assert [s['url'] for s in result.steps]==calls and all(s['snapshot_sha256']=='abc' for s in result.steps)
     assert len(calls)==3
     assert MediaDiscovery(fetch).discover(identify('iPhone 17 Pro')).status=='unsupported_family'
+def test_apple_store_chooses_full_price_for_exact_china_variant():
+    import gzip
+    import json
+    from dynamic_backend.apple_store_price import decode_price_page, full_prices
+    from dynamic_backend.identification import identify
+
+    payload = {"currency": "CNY", "area": "shop", "category": "iphone_17", "products": [
+        {"partNumber": "MG714CH/A", "name": "iPhone 17 256GB Sage",
+         "price": {"fullPrice": 6799, "monthlyPrice": 284}},
+        {"partNumber": "MG724CH/A", "name": "iPhone 17 512GB Black", "price": {"fullPrice": 8799}},
+        {"partNumber": "MG999CH/A", "name": "iPhone 17 Pro 256GB Black", "price": {"fullPrice": 8999}},
+    ]}
+    html = decode_price_page(gzip.compress(json.dumps(payload).encode()))
+    quotes = full_prices(html, identify("iPhone 17 256GB"), "https://www.apple.com.cn/shop/buy-iphone/iphone-17")
+    assert [q["amount"] for q in quotes] == ["6799"]
+    assert quotes[0]["quote_kind"] == "official_store"
+    assert quotes[0]["configuration"].startswith("256GB")

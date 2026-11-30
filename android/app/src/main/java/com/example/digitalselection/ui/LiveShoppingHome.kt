@@ -14,7 +14,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -41,12 +40,11 @@ internal fun LiveShoppingHome(
 
     Column(Modifier.testTag("shop_entry"), verticalArrangement = Arrangement.spacedBy(18.dp)) {
         val colors = MaterialTheme.colorScheme
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp))
-            .background(Brush.linearGradient(listOf(Color(0xFF101D47), Color(0xFF353E88), Color(0xFF794E91))))
-            .padding(20.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-            Text("京东选品", style = MaterialTheme.typography.headlineMedium, color = Color.White, fontWeight = FontWeight.ExtraBold)
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+            .background(colors.primaryContainer).padding(18.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            Text("从京东带入候选", style = MaterialTheme.typography.headlineSmall, color = colors.onPrimaryContainer, fontWeight = FontWeight.ExtraBold)
             Text(if (reader.monitoring) "正在识别京东商品页" else "浏览商品时自动识别，回来选择要比较的商品",
-                color = Color(0xFFE4E8FF), style = MaterialTheme.typography.bodyMedium)
+                color = colors.onPrimaryContainer, style = MaterialTheme.typography.bodyMedium)
             Button(onClick = {
                 openError = null
                 val action = if (!reader.connected) Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
@@ -61,12 +59,12 @@ internal fun LiveShoppingHome(
                     }
                 }
             }, modifier = Modifier.fillMaxWidth().testTag("open_live_jd"),
-                colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF212A56))) {
+                colors = ButtonDefaults.buttonColors(containerColor = colors.primary, contentColor = colors.onPrimary)) {
                 Text(if (!reader.connected) "设置京东识别权限" else if (reader.monitoring) "继续逛京东" else "打开京东并开始识别")
             }
             if (!reader.connected) Text("在系统设置中启用「数码选购 · 京东识别」。只在你开启识别后读取京东商品页；选中商品才会提交分析。",
-                color = Color(0xFFC8D3F2), style = MaterialTheme.typography.labelMedium)
-            openError?.let { Text(it, color = Color(0xFFFFD7C5), style = MaterialTheme.typography.bodySmall) }
+                color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+            openError?.let { Text(it, color = colors.error, style = MaterialTheme.typography.bodySmall) }
         }
 
         Row(verticalAlignment = Alignment.CenterVertically) {

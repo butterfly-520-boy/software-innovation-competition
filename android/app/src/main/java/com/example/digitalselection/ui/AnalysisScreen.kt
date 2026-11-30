@@ -67,6 +67,7 @@ fun AnalysisScreen(controller: AnalysisCoordinator, baseUrl: String, onAddress: 
     var showAgent by rememberSaveable { mutableStateOf(false) }
     var pendingRefs by remember { mutableStateOf<List<EvidenceRef>>(emptyList()) }
     val result = state.result
+    val purchaseAdviceCache = remember(controller, result?.id) { mutableStateMapOf<BuyingPriority, AgentPurchaseAdvice>() }
     val context = LocalContext.current
     var showStores by remember { mutableStateOf(false) }
     var showManualImports by rememberSaveable { mutableStateOf(false) }
@@ -182,7 +183,7 @@ fun AnalysisScreen(controller: AnalysisCoordinator, baseUrl: String, onAddress: 
         },
         bottomBar = { WorkspaceNavBar(page) { page = it } }
     ) { padding ->
-        WorkspaceBackdrop {
+        WorkspaceBackdrop(ambient = page != WorkspacePage.Compare) {
             routeState.SaveableStateProvider(listKey) {
                 if (page == WorkspacePage.Shop && live) {
                     DigitalStorefront(controller, shelf, state.busy || state.screenshotBusy,
@@ -206,7 +207,7 @@ fun AnalysisScreen(controller: AnalysisCoordinator, baseUrl: String, onAddress: 
                                 LiveShoppingHome(state.task != null, state.busy || state.screenshotBusy, onSelect = { product ->
                                     showNewResult = true
                                     val title = product.title
-                                    if (title != null) controller.selectJdProduct(title)
+                                    if (title != null) controller.selectJdProduct(title, product.displayedPrice, product.capturedAt)
                                     else product.frame?.let { controller.importScreenshot(it, "image/jpeg") }
                                 }, onFrameEvidence = { frame -> controller.importScreenshot(frame, "image/jpeg") },
                                     onOther = { showManualImports = !showManualImports })
@@ -318,7 +319,9 @@ fun AnalysisScreen(controller: AnalysisCoordinator, baseUrl: String, onAddress: 
                         }
                     }
                     if (page == WorkspacePage.Tools) {
-                        item(key = "tools_lead") { WorkspaceLead("工作台", "设置、离线档案与智能补查") }
+                        item(key = "tools_lead") {
+                            WorkspaceLead("资料与工具", if (state.connected) "资料服务已连接" else "资料服务待连接")
+                        }
                         item(key = "settings") {
                             WorkspaceSettings(darkTheme, state.connected, onThemeToggle,
                                 onConnection = { showConnection = true },
@@ -365,25 +368,26 @@ fun AnalysisScreen(controller: AnalysisCoordinator, baseUrl: String, onAddress: 
                             Text("正在更新 · 当前显示上一版", color = MaterialTheme.colorScheme.tertiary)
                         }
                         if (resultTab == 0) {
-                            item(key = "comparison_lead") {
-                                WorkspaceLead("本次对比", if (state.resultIsCurrent) "查看方案与证据" else "正在更新资料",
-                                    side = result.alternatives.size.toString())
+                            if (live && state.resultIsCurrent) item(key = "candidate_quote_strip") {
+                                Column {
+                                    CandidatePriceStrip(state) { resultTab = 3 }
+                                    TextButton(onClick = { metricView = 3; resultTab = 1 },
+                                        modifier = Modifier.testTag("open_chip_efficiency")) { Text("查看芯片能效 ›") }
+                                }
                             }
                             if (state.resultIsCurrent) item(key = "buying_recommendation") {
-                                BuyingAdvice(result, state, controller, chooseEvidence) { showAgent = true; page = WorkspacePage.Tools }
+                                BuyingAdvice(result, state, controller, purchaseAdviceCache, chooseEvidence) {
+                                    showAgent = true
+                                    page = WorkspacePage.Tools
+                                }
+                            } else item(key = "comparison_lead") {
+                                WorkspaceLead("本次对比", "正在更新资料", side = result.alternatives.size.toString())
                             }
                             item(key = "workspace_summary") {
                                 ResultOverview(state, live) { tab ->
                                     if (tab == 1) metricView = 2
                                     resultTab = tab
                                 }
-                            }
-                            if (state.resultIsCurrent && state.audit?.resultId == result.id) {
-                                state.audit?.let { audit -> item(key = "coverage_chart") {
-                                    EvidenceCoverage(audit) { metricView = 2; resultTab = 1 }
-                                    Spacer(Modifier.height(10.dp))
-                                    EvidenceFingerprint(result, audit, chooseEvidence)
-                                } }
                             }
                             val shopSources = state.task?.sources.orEmpty().filter { it.platform in setOf("jd", "tmall", "taobao") && it.url != null }
                                 .distinctBy { it.url }
@@ -426,7 +430,7 @@ fun AnalysisScreen(controller: AnalysisCoordinator, baseUrl: String, onAddress: 
                             }
                         }
                         if (live && resultTab == 3) item {
-                            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) { PricePanel(state, controller::reloadReports, chooseEvidence, controller::reviewScreenshot, darkTheme) }
+                            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) { PricePanel(state, controller::refresh, chooseEvidence, controller::reviewScreenshot, darkTheme) { page = WorkspacePage.Picks } }
                         }
                         if (live && resultTab == 4) item {
                             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) { ReviewPanel(state, controller::reloadReports, chooseEvidence) { clip, queue -> ReviewPlaybackActivity.launch(context, clip, darkTheme, queue) } }
@@ -448,14 +452,28 @@ fun AnalysisScreen(controller: AnalysisCoordinator, baseUrl: String, onAddress: 
                             items(state.task?.sources.orEmpty(), key = { "source_${it.id}" }) { source -> SourceCard(source, darkTheme, controller::reviewScreenshot) }
                         }
                         if (resultTab == 1) item {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 FilterChip(selected = metricView == 0, onClick = { metricView = 0 }, label = { Text("数值对比") }, modifier = Modifier.testTag("numeric_comparison_view"))
+                                if (live) FilterChip(selected = metricView == 3, onClick = { metricView = 3 },
+                                    label = { Text("芯片能效") }, modifier = Modifier.testTag("chip_efficiency_view"))
                                 FilterChip(selected = metricView == 2, onClick = { metricView = 2 }, label = { Text("核对与缺口") }, modifier = Modifier.testTag("evidence_audit_view"))
                                 FilterChip(selected = metricView == 1, onClick = { metricView = 1 }, label = { Text("配置差异") }, modifier = Modifier.testTag("identity_comparison_view"))
                             }
                             if (metricView == 0 && result.blocks.none { it is ResultBlock.Metric || it is ResultBlock.Curve }) Text("当前尚无可绘制的数值字段，请查看配置差异或来源说明。")
+                            if (metricView == 3 && result.blocks.none { it is ResultBlock.Curve && it.metricId.startsWith("soc_efficiency_") }) {
+                                Text("还没有可关联的芯片实测。可刷新资料以核对官网芯片与测试表。")
+                                TextButton(onClick = controller::refresh, enabled = !state.busy) { Text("刷新资料") }
+                            }
                         }
                         if(resultTab==1 && metricView==2) {
+                            if (state.resultIsCurrent && state.audit?.resultId == result.id) {
+                                state.audit?.let { audit -> item(key = "coverage_chart") {
+                                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        EvidenceCoverage(audit) { controller.loadAuditTriage() }
+                                        EvidenceFingerprint(result, audit, chooseEvidence)
+                                    }
+                                } }
+                            }
                             if (state.audit != null && state.resultIsCurrent) item(key = "triage_${result.id}") {
                                 ModelTriageCard(result, state, controller::loadAuditTriage, chooseEvidence)
                             }
@@ -465,7 +483,12 @@ fun AnalysisScreen(controller: AnalysisCoordinator, baseUrl: String, onAddress: 
                         }
                         items(result.blocks.filter { block -> when (resultTab) {
                             0 -> false
-                            1 -> if (metricView == 0) block is ResultBlock.Metric || block is ResultBlock.Curve else metricView == 1 && block is ResultBlock.Matrix
+                            1 -> when (metricView) {
+                                0 -> block is ResultBlock.Metric || (block is ResultBlock.Curve && !block.metricId.startsWith("soc_efficiency_"))
+                                1 -> block is ResultBlock.Matrix
+                                3 -> block is ResultBlock.Curve && block.metricId.startsWith("soc_efficiency_")
+                                else -> false
+                            }
                             2 -> block is ResultBlock.Issues || block is ResultBlock.Unsupported
                             else -> false
                         } }, key = { it.id }) { block ->

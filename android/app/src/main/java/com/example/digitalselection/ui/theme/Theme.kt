@@ -14,19 +14,19 @@ private fun edition(dark: Boolean): androidx.compose.material3.ColorScheme {
     val c = workspacePalette(dark)
     val base = if (dark) darkColorScheme() else lightColorScheme()
     return base.copy(
-        primary = Color(c.accent), onPrimary = if (dark) Color(0xff2d215e) else Color.White,
+        primary = Color(c.accent), onPrimary = if (dark) Color(0xff143f32) else Color.White,
         primaryContainer = Color(c.accentPanel), onPrimaryContainer = Color(c.title),
-        secondary = if (dark) Color(0xff9cd9cf) else Color(0xff256b5f),
+        secondary = if (dark) Color(0xffb3c9ee) else Color(0xff3b5387),
         secondaryContainer = Color(c.tealPanel), onSecondaryContainer = Color(c.title),
-        tertiary = if (dark) Color(0xffffb695) else Color(0xff9a4a2f),
+        tertiary = if (dark) Color(0xffffba7b) else Color(0xff8f4919),
         tertiaryContainer = Color(c.warmPanel), onTertiaryContainer = Color(c.title),
         background = Color(c.page), surface = Color(c.surface),
-        surfaceContainerLow = if (dark) Color(0xff1b2030) else Color(0xfffbf8f4),
-        surfaceContainer = if (dark) Color(0xff242b3d) else Color(0xfff1eeea),
-        surfaceContainerHigh = if (dark) Color(0xff30364d) else Color(0xffe9e5ee),
-        surfaceVariant = if (dark) Color(0xff34394e) else Color(0xffede8ee),
+        surfaceContainerLow = if (dark) Color(0xff192520) else Color(0xfff8f5ed),
+        surfaceContainer = if (dark) Color(0xff22322b) else Color(0xffefeade),
+        surfaceContainerHigh = if (dark) Color(0xff35453d) else Color(0xffe2e8dc),
+        surfaceVariant = if (dark) Color(0xff34483d) else Color(0xffe8ecdf),
         onBackground = Color(c.title), onSurface = Color(c.title), onSurfaceVariant = Color(c.muted),
-        outlineVariant = if (dark) Color(0xff414961) else Color(0xffe0d9df)
+        outlineVariant = if (dark) Color(0xff41574a) else Color(0xffd9dbcf)
     )
 }
 

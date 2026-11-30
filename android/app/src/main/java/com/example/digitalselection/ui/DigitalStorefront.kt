@@ -135,9 +135,15 @@ internal fun DigitalStorefront(
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
         val readAt = if (shown != null) shown.collectedAt else categories.mapNotNull { it.collectedAt }.minOrNull()
-        WorkspaceLead("京东数码货架",
-            readAt?.let { "公开榜单 · 采集 ${localTimestamp(it)}" } ?: "京东公开榜单",
-            side = all.size.takeIf { it > 0 }?.toString())
+        Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(21.dp),
+            color = MaterialTheme.colorScheme.primaryContainer) {
+            Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Text("京东公开榜单", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+                Text("挑选你的对比候选", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                Text(readAt?.let { "已加载 ${all.size} 件 · ${localTimestamp(it)}" } ?: "正在读取公开商品",
+                    style = MaterialTheme.typography.bodySmall)
+            }
+        }
         CatalogSearchField(query,
             onChange = { query = it.take(65); previewOpen = true },
             onSubmit = { previewOpen = false; focus.clearFocus() },
@@ -334,7 +340,9 @@ private fun CatalogTile(item: ShelfProduct, enabled: Boolean, modifier: Modifier
         Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             item.brand?.let { Text(it, color = MaterialTheme.colorScheme.secondary, style = MaterialTheme.typography.labelSmall) }
             Text(item.title, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelLarge)
-            Text("选入对比  ›", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Text("加入对比  +", Modifier.padding(top = 3.dp), color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -386,7 +394,21 @@ internal fun PublicReviewShelf(controller: AnalysisCoordinator, keywords: List<S
         if (data?.rankMode == "llm") Text("首条由本地模型从来源列表中推荐", style = MaterialTheme.typography.labelMedium)
         else if (!loading && rank && rows.size > 1) Text("当前沿用来源顺序", style = MaterialTheme.typography.labelMedium)
         if (!loading && (failed || rows.isEmpty())) Text("本次未读到可用的视频条目", style = MaterialTheme.typography.bodySmall)
-        if (rows.isNotEmpty()) ReviewGrid(rows) { start(it, rows) }
+        rows.firstOrNull()?.let { featured ->
+            val cover by produceState<Bitmap?>(null, featured.cover) { value = featured.cover?.let { catalogImage(it) } }
+            Card(onClick = { start(featured, rows) }, modifier = Modifier.fillMaxWidth().testTag("featured_review"),
+                shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                cover?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxWidth().aspectRatio(16f / 9f), contentScale = ContentScale.Crop) }
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text(featured.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 2)
+                    Text("播放测评 ›", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+                }
+            }
+            if (rows.size > 1) {
+                Text("更多测评", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                ReviewGrid(rows.drop(1)) { start(it, rows) }
+            }
+        }
         data?.origin?.takeIf { it.startsWith("https://search.bilibili.com/all?") }?.let { url ->
             TextButton(onClick = { link.openUri(url) }) { Text("查看 B 站搜索原页") }
         }

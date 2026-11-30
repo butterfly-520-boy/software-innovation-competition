@@ -1,9 +1,11 @@
 package com.example.digitalselection.ui
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -11,106 +13,84 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.example.digitalselection.data.ShelfCategory
 import com.example.digitalselection.model.localTimestamp
-import com.example.digitalselection.ui.theme.WorkspaceLead
+import kotlin.math.roundToInt
 
-private data class StoreCount(val label: String, val count: Int, val categoryId: String? = null)
+private data class ShelfSlice(val label: String, val count: Int, val category: String? = null)
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun StorefrontInsights(categories: List<ShelfCategory>, close: () -> Unit, showCategory: (String) -> Unit) {
-    val products = categories.flatMap { it.products }.distinctBy { it.sku }
-    val visited = HashSet<String>()
-    val grouped = categories.map { StoreCount(it.label, it.products.count { p -> visited.add(p.sku) }, it.id) }
-        .filter { it.count > 0 }
-    val recognized = products.filter { it.brand != null }
-    val knownBrands = recognized.groupingBy { it.brand.orEmpty() }.eachCount().entries
-        .sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
-    val brands = knownBrands.take(6).map { StoreCount(it.key, it.value) }.let { shown ->
-        val remaining = products.size - shown.sumOf { it.count }
-        if (remaining > 0) shown + StoreCount("其他／未识别", remaining) else shown
-    }
+    val all = categories.flatMap { it.products }.distinctBy { it.sku }
+    if (all.isEmpty()) return
+    val seen = HashSet<String>()
+    val categoryRows = categories.map {
+        ShelfSlice(it.label, it.products.count { p -> seen.add(p.sku) }, it.id)
+    }.filter { it.count > 0 }.sortedByDescending { it.count }
+    val recognized = all.mapNotNull { it.brand }.groupingBy { it }.eachCount()
+    val top = recognized.entries.sortedByDescending { it.value }.take(5).map { ShelfSlice(it.key, it.value) }
+    val rest = all.size - top.sumOf { it.count }
+    val brandRows = if (rest > 0) top + ShelfSlice("其他或未识别", rest) else top
+    val theme = MaterialTheme.colorScheme
+    val palette = if (theme.surface.luminance() > .45)
+        listOf(Color(0xff176956), Color(0xff96501f), Color(0xff4f608f), Color(0xffa64861), Color(0xff566519), Color(0xff74767d))
+    else listOf(Color(0xff6ed5af), Color(0xffffb879), Color(0xffacbfff), Color(0xfff1a5bc), Color(0xffc6d484), Color(0xffbec2ca))
     var byBrand by rememberSaveable { mutableStateOf(false) }
-    val rows = if (byBrand) brands else grouped
-    val max = rows.maxOfOrNull { it.count }?.coerceAtLeast(1) ?: 1
-    val scheme = MaterialTheme.colorScheme
-    ModalBottomSheet(onDismissRequest = close, containerColor = scheme.surface, modifier = Modifier.testTag("catalog_category_chart")) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 22.dp, end = 22.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(11.dp)) {
-            WorkspaceLead("货架概览", categories.mapNotNull { it.collectedAt }.minOrNull()
-                ?.let { "榜单采集  ${localTimestamp(it)}" }.orEmpty(), side = products.size.toString())
-            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                FilterChip(selected = !byBrand, onClick = { byBrand = false }, label = { Text("品类") })
-                FilterChip(selected = byBrand, onClick = { byBrand = true }, label = { Text("品牌") })
-            }
-            if (byBrand) Text("根据商品标题归类", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
-            StoreTreemap(rows, showCategory)
-            rows.forEach { row ->
-                val body: @Composable () -> Unit = {
-                    Column(Modifier.padding(horizontal = 12.dp, vertical = 9.dp).semantics {
-                        contentDescription = "${row.label}，${row.count} 件"
-                    }, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(row.label, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
-                            Text("${row.count} 件", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+    val rows = if (byBrand) brandRows else categoryRows
+    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(Modifier.fillMaxSize().testTag("catalog_category_chart"), color = theme.background) {
+            Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(22.dp),
+                verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("货架概览", Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                    TextButton(onClick = close) { Text("返回货架") }
+                }
+                Text(categories.mapNotNull { it.collectedAt }.minOrNull()?.let { "京东公开榜单 · ${localTimestamp(it)}" }
+                    ?: "京东公开榜单 · 当前已加载商品", style = MaterialTheme.typography.bodySmall, color = theme.onSurfaceVariant)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = !byBrand, onClick = { byBrand = false }, label = { Text("品类") })
+                    FilterChip(selected = byBrand, onClick = { byBrand = true }, label = { Text("品牌") })
+                }
+                Box(Modifier.fillMaxWidth().height(191.dp).testTag("catalog_treemap"), contentAlignment = Alignment.Center) {
+                    Canvas(Modifier.size(172.dp)) {
+                        var start = -90f
+                        val style = Stroke(width = 17.dp.toPx())
+                        rows.forEachIndexed { index, slice ->
+                            val sweep = slice.count * 360f / all.size
+                            val gap = if (rows.size > 1) minOf(4f, sweep * .25f) else 0f
+                            drawArc(palette[index % palette.size], start + gap / 2, sweep - gap, false, style = style)
+                            start += sweep
                         }
-                        Box(Modifier.fillMaxWidth().height(7.dp).clip(RoundedCornerShape(50))
-                            .background(scheme.surfaceContainerHigh)) {
-                            Box(Modifier.fillMaxWidth(row.count.toFloat() / max).fillMaxHeight().clip(RoundedCornerShape(50))
-                                .background(Brush.horizontalGradient(listOf(scheme.primary, scheme.secondary))))
-                        }
+                    }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(all.size.toString(), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
+                        Text("已加载商品", style = MaterialTheme.typography.labelMedium, color = theme.onSurfaceVariant)
                     }
                 }
-                if (row.categoryId != null) Surface(onClick = { showCategory(row.categoryId) }, shape = RoundedCornerShape(12.dp),
-                    color = scheme.surface, border = BorderStroke(1.dp, scheme.outlineVariant), content = body)
-                else Surface(shape = RoundedCornerShape(12.dp), color = scheme.surfaceContainerLow, content = body)
-            }
-            if (!byBrand) Text("点击品类筛选商品 · 数量仅统计当前京东榜单", style = MaterialTheme.typography.labelSmall)
-        }
-    }
-}
-
-@Composable
-private fun StoreTreemap(rows: List<StoreCount>, showCategory: (String) -> Unit) {
-    if (rows.isEmpty()) return
-    val scheme = MaterialTheme.colorScheme
-    val colors = listOf(scheme.primaryContainer, scheme.secondaryContainer, scheme.tertiaryContainer, scheme.surfaceContainerHigh)
-    val sorted = rows.sortedByDescending { it.count }
-    val total = sorted.sumOf { it.count }
-    val middle = sorted.indices.toList().dropLast(1).minByOrNull { index ->
-        kotlin.math.abs(total / 2f - sorted.take(index + 1).sumOf { it.count })
-    }?.plus(1) ?: sorted.size
-    val strips = listOf(sorted.take(middle), sorted.drop(middle)).filter { it.isNotEmpty() }
-    Column(Modifier.fillMaxWidth().height(188.dp).testTag("catalog_treemap"),
-        verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        var track = 0
-        strips.forEach { strip ->
-            Row(Modifier.fillMaxWidth().weight(strip.sumOf { it.count }.toFloat()),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                strip.forEach { entry ->
-                    val tint = colors[track++ % colors.size]
-                    val tile = Modifier.weight(entry.count.toFloat()).fillMaxHeight().semantics {
-                        contentDescription = "${entry.label}，${entry.count} 件"
-                    }
-                    val body: @Composable () -> Unit = {
-                        Column(Modifier.padding(7.dp), verticalArrangement = Arrangement.Center) {
-                            Text(entry.label, color = scheme.onSurface, style = MaterialTheme.typography.labelSmall,
-                                maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                            Text(entry.count.toString(), color = scheme.onSurface, style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold)
+                Surface(shape = RoundedCornerShape(17.dp), color = theme.surface) {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 15.dp)) {
+                        rows.forEachIndexed { index, row ->
+                            if (index > 0) HorizontalDivider(color = theme.outlineVariant)
+                            val tap = row.category?.let { category -> Modifier.clickable(onClickLabel = "查看${row.label}商品") { showCategory(category) } } ?: Modifier
+                            Row(Modifier.fillMaxWidth().then(tap).heightIn(min = 51.dp), verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+                                Box(Modifier.size(10.dp).background(palette[index % palette.size], CircleShape))
+                                Text(row.label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                                Text("${row.count} 件", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
+                                Text("${(row.count * 100f / all.size).roundToInt()}%", color = theme.onSurfaceVariant,
+                                    style = MaterialTheme.typography.labelMedium)
+                                if (row.category != null) Text("›", color = theme.primary)
+                            }
                         }
                     }
-                    if (entry.categoryId != null) Surface(onClick = { showCategory(entry.categoryId) }, modifier = tile,
-                        color = tint, shape = RoundedCornerShape(11.dp), content = body)
-                    else Surface(modifier = tile, color = tint, shape = RoundedCornerShape(11.dp), content = body)
                 }
             }
         }

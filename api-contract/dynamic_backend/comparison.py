@@ -6,9 +6,49 @@ from .repository import uid,digest,issue,utcnow,stamp
 from .identification import metric_applicable,VERSION
 from .media_data import MEDIA_FIELDS
 from .evidence_audit import measurement_context,normalized,build_audit
+from .socpk_efficiency import METRIC_PREFIX, OFFICIAL_CHIP_FIELD
 
 MODEL_FIELDS={'carry_weight','width','height','depth','thickness','screen_size'}
 RULES_VERSION='aligned-evidence-1.0.0'
+
+
+def chipset_curves(curves, alternatives, labels):
+    candidates = {}
+    for (pid, metric, _), rec in curves.items():
+        if not metric.startswith(METRIC_PREFIX):
+            continue
+        context = {row["key"]: row["value"]["value"] for row in rec["conditions"]}
+        if context.get("publisher") != "极客湾 SOCPK" or not context.get("dataset_version") or not context.get("test_protocol"):
+            continue
+        value = rec["value"]
+        key = (metric, context["test_protocol"], context["dataset_version"], value["x_unit"], value["y_unit"])
+        candidates.setdefault(key, {}).setdefault(pid, []).append((rec, context))
+    blocks = []
+    for key, machines in candidates.items():
+        metric, protocol, version, x_unit, y_unit = key
+        series, details = [], []
+        for alt in alternatives:
+            if len(alt["items"]) != 1 or alt["items"][0]["quantity"] != 1:
+                continue
+            samples = machines.get(alt["items"][0]["product_id"], [])
+            # Conflicting published series for one chip/test stay out of the shared axes.
+            if len(samples) != 1:
+                continue
+            rec, context = samples[0]
+            series.append(dict(alternative_id=alt["alternative_id"], points=rec["value"]["points"],
+                value_type="media_report", basis=dict(kind="evidence", refs=[
+                    dict(evidence_id=rec["evidence_id"], version=rec["version"])])))
+            details.append(f'{alt["label"]}：{context.get("chipset", "已核对芯片")}，{context.get("sample_format", "见原页")}')
+        if series:
+            note = ("。".join(details)[:160] + "。同一发布者、同一测试子项及同一数据版本。"
+                "横轴为测试样机主板功耗，纵轴为该项目得分。"
+                "芯片样机结果不能代替选中手机的温度、续航或游戏帧率。")
+            blocks.append(dict(block_id="chip_curve_"+digest("|".join(key))[:16],
+                type="series_chart", metric_id=metric, title=labels.get(metric, protocol),
+                x_axis=dict(label="主板功耗", unit=x_unit), y_axis=dict(label="测试得分", unit=y_unit),
+                comparability="comparable" if len(series)>1 else "unknown", conditions_note=note,
+                series=series))
+    return blocks
 
 
 def build_comparison(task,alternatives,evidence,problems,profiles,associations,facts,audit_sink=None):
@@ -46,7 +86,8 @@ def build_comparison(task,alternatives,evidence,problems,profiles,associations,f
             if e['product_id']!=source or e['source'].get('source_id')!=a['document_id']:continue
             if e['metric_id']=='listing_title':accepted.add(e['evidence_id']);continue
             fact=facts.get(e['evidence_id'])
-            if e['metric_id'] not in MODEL_FIELDS|MEDIA_FIELDS or not fact or not profile:continue
+            if (e['metric_id'] not in MODEL_FIELDS|MEDIA_FIELDS|{OFFICIAL_CHIP_FIELD}
+                and not e['metric_id'].startswith(METRIC_PREFIX)) or not fact or not profile:continue
             usable,reason=metric_applicable(profile,fact)
             if not usable:
                 issues.append(issue('scope_mismatch',reason));continue
@@ -58,10 +99,25 @@ def build_comparison(task,alternatives,evidence,problems,profiles,associations,f
     if any(p and p.status=='identified' for pid,p in profiles.items() if pid in target_ids):
         rows=[]
         fields=[('brand','品牌'),('model','规范型号'),('model_number','机型编号'),('storage_gb','存储容量/GB'),('ram_gb','运行内存/GB'),('sales_region','销售版本'),('bundle','购买范围'),('reference_status','参考资料关联')]
+        chip_by_product={}
+        for pid,eid in set(bindings):
+            row=by_id[eid]
+            if row["metric_id"]==OFFICIAL_CHIP_FIELD and row["evidence_type"]=="manufacturer_spec" and row["value"]["kind"]=="text":
+                chip_by_product.setdefault(pid, []).append(row)
+        if chip_by_product:
+            fields.insert(2,(OFFICIAL_CHIP_FIELD,"搭载芯片"))
         for field,label in fields:
             cells=[]
             for alt in alternatives:
                 pid=alt['items'][0]['product_id'];profile=profiles.get(pid);basis_refs=title_refs.get(pid,[])
+                if field==OFFICIAL_CHIP_FIELD:
+                    chips=chip_by_product.get(pid,[])
+                    values={record["value"]["value"] for record in chips}
+                    if len(values)==1:
+                        cells.append(dict(alternative_id=alt["alternative_id"], value=dict(kind="text",value=next(iter(values))),
+                            value_type="manufacturer_spec", basis=dict(kind="evidence",refs=[
+                                dict(evidence_id=row["evidence_id"],version=row["version"]) for row in chips])))
+                        continue
                 value=getattr(profile,field,None) if profile and field in ('brand','model') else profile.attributes.get(field) if profile else None
                 if field=='reference_status' and basis_refs:
                     value=f'{len(links.get(pid,[]))}条机型参考' if links.get(pid) else '未关联，保留现有来源'
@@ -107,6 +163,8 @@ def build_comparison(task,alternatives,evidence,problems,profiles,associations,f
             delta=abs(Decimal(str(data[0]['value']['value']))-Decimal(str(data[1]['value']['value'])))
             claims.append(dict(text=labels.get(metric,metric)+'的官网参考值相差'+format(delta.normalize(),'f')+' '+unit+'；差值不代表体验优劣。',evidence_refs=[r for d in data for r in d['basis'].get('refs',d['basis'].get('input_refs',[]))],scope='程序计算两个机型标称物理值的绝对差'))
     for (pid,metric,eid),e in curves.items():
+        if metric.startswith(METRIC_PREFIX):
+            continue
         alt=next((a for a in alternatives if len(a['items'])==1 and a['items'][0]['product_id']==pid),None)
         if alt is None:continue
         v=e['value'];ref=dict(evidence_id=eid,version=e['version'])
@@ -114,6 +172,7 @@ def build_comparison(task,alternatives,evidence,problems,profiles,associations,f
             x_axis=dict(label='充电时间',unit=v['x_unit']),y_axis=dict(label='电源端输入能量',unit=v['y_unit']),comparability='comparable',
             conditions_note='单条来源记录独立展示；输入能量含电路损耗，不是电池可用容量、瞬时功率或跨机型排名。测试版本与充电器条件见证据。',
             series=[dict(alternative_id=alt['alternative_id'],points=v['points'],value_type='media_report',basis=dict(kind='evidence',refs=[ref]))]))
+    blocks.extend(chipset_curves(curves, alternatives, labels))
     issues.append(issue('coverage_partial','覆盖已实际取得的官网、公开标价、SoundGuys耳机与SOCPK整机资料。B站当前仅公开元数据和录像链接，尚未自动解析完整视频；京东到手价、视频OCR和领域模型未启用。'))
     if not any(k[1]=='purchase_cost' for k in bound):issues.append(issue('price_missing','没有取得适用报价，价格保持缺失。'))
     # Deduplicate repeated scope warnings without discarding conflicting evidence refs.

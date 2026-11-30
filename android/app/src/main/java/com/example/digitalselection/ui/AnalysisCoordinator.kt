@@ -6,6 +6,7 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import java.io.IOException
 import java.util.UUID
+import java.time.Instant
 
 data class AnalysisState(
     val connected: Boolean = false, val checking: Boolean = false, val dataMode: String? = null,
@@ -16,6 +17,7 @@ data class AnalysisState(
     val audit: EvidenceAuditReport? = null, val auditLoading:Boolean = false, val auditError:String? = null,
     val triage: AuditTriageReport? = null, val triageLoading: Boolean = false, val triageError: String? = null,
     val prices: PriceReport? = null, val reviews: ReviewReport? = null,
+    val observedJdPrices: Map<String, JdObservedPrice> = emptyMap(),
     val pricesLoading: Boolean = false, val reviewsLoading: Boolean = false,
     val pricesError: String? = null, val reviewsError: String? = null,
     val choices: List<Product> = emptyList(), val error: String? = null, val restored: Boolean = false,
@@ -76,13 +78,15 @@ class AnalysisCoordinator(private val api: ShoppingApi, private val scope: Corou
         start(reset = false) { api.updateBudget(task, query, amount, key) }
     }
 
-    fun selectJdProduct(name: String) {
+    fun selectJdProduct(name: String, displayedPrice: String? = null, capturedAt: Long = 0L) {
         val snapshot = state.value
         if (snapshot.busy || snapshot.screenshotBusy || name.isBlank()) return
         val task = snapshot.task
         val key = UUID.randomUUID().toString()
-        if (task == null) start(reset = true) { api.create(name, null, DemoScenario.SAME.wire, key) }
-        else start(reset = false) { api.appendProduct(task, name, key) }
+        val observed = displayedPrice?.toBigDecimalOrNull()?.takeIf { it.signum() > 0 && capturedAt > 0 }
+            ?.let { JdObservedPrice(it, name, Instant.ofEpochMilli(capturedAt).toString()) }
+        if (task == null) start(reset = true, observedPrice = observed) { api.create(name, null, DemoScenario.SAME.wire, key) }
+        else start(reset = false, observedPrice = observed) { api.appendProduct(task, name, key) }
     }
 
     fun importShared(share: IncomingShare, append: Boolean) {
@@ -146,14 +150,16 @@ class AnalysisCoordinator(private val api: ShoppingApi, private val scope: Corou
         mutable.update { it.copy(busy = false, error = "已停止等待。服务端任务可能继续，可点“继续查看”。") }
     }
 
-    private fun start(reset: Boolean, preferredTab: Int = 0, create: suspend () -> Task) {
+    private fun start(reset: Boolean, preferredTab: Int = 0, observedPrice: JdObservedPrice? = null, create: suspend () -> Task) {
+        val previous = if (reset) emptySet() else state.value.result?.alternatives.orEmpty().map { it.id }.toSet()
         active?.cancel(); val expected = ++epoch
         evidenceJob?.cancel(); reportJob?.cancel()
         triageJob?.cancel()
         mutable.update { it.copy(triage=null,triageLoading=false,triageError=null,audit=null,auditLoading=false,auditError=null,prices = null, reviews = null, videos = null, videosLoading = false, videosError = null, pricesLoading = false, reviewsLoading = false, pricesError = null, reviewsError = null) }
         mutable.update { it.copy(busy = true, preferredResultTab = preferredTab, error = null, choices = emptyList(), evidenceDialog = false,
             task = if (reset) null else it.task, run = if (reset) null else it.run,
-            result = if (reset) null else it.result, resultIsCurrent = false, restored = if (reset) false else it.restored) }
+            result = if (reset) null else it.result, resultIsCurrent = false, restored = if (reset) false else it.restored,
+            observedJdPrices = if (reset) emptyMap() else it.observedJdPrices) }
         active = scope.launch {
             try {
                 withTimeout(90_000) {
@@ -172,8 +178,15 @@ class AnalysisCoordinator(private val api: ShoppingApi, private val scope: Corou
                                 val result = api.result(task.id, resultId)
                                 if (result.taskId != task.id || result.revision != task.revision || result.runId != run.id)
                                     throw ContractException("返回结果不属于当前任务版本，已停止展示")
-                                if (expected == epoch) mutable.update { it.copy(result = result, resultIsCurrent = true,
-                                    task = latest.copy(latestResultId = result.id, resultIsCurrent = true), resultBudget = task.budget, dataMode = result.mode, busy = false) }
+                                if (expected == epoch) mutable.update {
+                                    val currentIds = result.alternatives.map { alternative -> alternative.id }.toSet()
+                                    val added = (currentIds - previous).singleOrNull()
+                                    val prices = it.observedJdPrices.filterKeys { id -> id in currentIds }
+                                    it.copy(result = result, resultIsCurrent = true,
+                                        task = latest.copy(latestResultId = result.id, resultIsCurrent = true),
+                                        resultBudget = task.budget, dataMode = result.mode, busy = false,
+                                        observedJdPrices = if (added != null && observedPrice != null) prices + (added to observedPrice) else prices)
+                                }
                                 if (expected == epoch && result.mode == "live") reloadReports()
                                 return@withTimeout
                             }
