@@ -19,6 +19,8 @@ class ApiException(val status: Int, val code: String, message: String) : IOExcep
 interface ShoppingApi {
     suspend fun agentModel():AgentModelInfo = throw UnsupportedOperationException("模型服务尚未启用")
     suspend fun startAgent(taskId:String,resultId:String,goal:String,quick:Boolean,key:String):AgentJob = throw UnsupportedOperationException("Agent尚未启用")
+    suspend fun startPurchaseAgent(taskId:String,resultId:String,goal:String,key:String):AgentJob =
+        throw UnsupportedOperationException("选购助手暂未启用")
     suspend fun agent(taskId:String,jobId:String?):AgentJob = throw UnsupportedOperationException("Agent尚未启用")
     suspend fun cancelAgent(taskId:String,jobId:String):AgentJob = throw UnsupportedOperationException("Agent尚未启用")
     suspend fun auditTriage(taskId: String, resultId: String): AuditTriageReport =
@@ -40,6 +42,8 @@ interface ShoppingApi {
     suspend fun checkConnection(): String
     suspend fun latestTask(): Task? = null
     suspend fun refresh(task: Task, key: String): Task = throw UnsupportedOperationException("Refresh not supported")
+    suspend fun removeComparison(task: Task, alternativeId: String?, inputIndex: Int?, key: String): Task =
+        throw UnsupportedOperationException("当前接口不支持移除对比内容。")
     suspend fun create(query: String, budget: String?, scenario: String, key: String): Task
     suspend fun appendProduct(task: Task, name: String, key: String): Task = append(task, name, key)
     suspend fun importShared(task: Task?, share: IncomingShare, key: String): Task =
@@ -149,6 +153,11 @@ class HttpShoppingApi(baseUrl: String, private val sessionId: String, private va
 
     override suspend fun agentModel()=AgentJson.model(request("GET","/v1/agent/model"))
     override suspend fun startAgent(taskId:String,resultId:String,goal:String,quick:Boolean,key:String)=AgentJson.job(request("POST","/v1/tasks/${safeId(taskId)}/agents",AgentJson.startBody(resultId,goal,quick),key))
+    override suspend fun startPurchaseAgent(taskId: String, resultId: String, goal: String, key: String): AgentJob {
+        require(live && goal.isNotBlank() && goal.length <= 300)
+        val body = AgentJson.startBody(resultId, goal, quick = false, purchase = true)
+        return AgentJson.job(request("POST", "/v1/tasks/${safeId(taskId)}/agents", body, key))
+    }
     override suspend fun agent(taskId:String,jobId:String?)=AgentJson.job(request("GET","/v1/tasks/${safeId(taskId)}/agents/${jobId?.let(::safeId) ?: "latest"}"))
     override suspend fun cancelAgent(taskId:String,jobId:String)=AgentJson.job(request("POST","/v1/tasks/${safeId(taskId)}/agents/${safeId(jobId)}/cancel","{}"))
     override suspend fun auditTriage(taskId: String, resultId: String) = ContractJson.auditTriage(
@@ -196,6 +205,10 @@ class HttpShoppingApi(baseUrl: String, private val sessionId: String, private va
     }
     override suspend fun appendProduct(task: Task, name: String, key: String): Task =
         appendInputs(task, ContractJson.appendBody(name, productQuery = true), key)
+
+    override suspend fun removeComparison(task: Task, alternativeId: String?, inputIndex: Int?, key: String): Task =
+        ContractJson.task(request("POST", "/v1/tasks/${safeId(task.id)}/comparison/remove",
+            ContractJson.comparisonRemoval(alternativeId, inputIndex), key, task.revision))
 
     override suspend fun importShared(task: Task?, share: IncomingShare, key: String): Task =
         if (task == null) ContractJson.task(request("POST", "/v1/tasks", ContractJson.createBody(share.query, null, share), key))

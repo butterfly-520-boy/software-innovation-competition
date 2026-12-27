@@ -18,7 +18,10 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.example.digitalselection.model.localTimestamp
+import com.example.digitalselection.R
+import com.example.digitalselection.ui.theme.WorkspaceAccent
 import com.example.digitalselection.ui.theme.WorkspaceLead
+import com.example.digitalselection.ui.theme.workspaceAccent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -38,6 +41,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -135,15 +139,6 @@ internal fun DigitalStorefront(
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
         val readAt = if (shown != null) shown.collectedAt else categories.mapNotNull { it.collectedAt }.minOrNull()
-        Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(21.dp),
-            color = MaterialTheme.colorScheme.primaryContainer) {
-            Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                Text("京东公开榜单", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
-                Text("挑选你的对比候选", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                Text(readAt?.let { "已加载 ${all.size} 件 · ${localTimestamp(it)}" } ?: "正在读取公开商品",
-                    style = MaterialTheme.typography.bodySmall)
-            }
-        }
         CatalogSearchField(query,
             onChange = { query = it.take(65); previewOpen = true },
             onSubmit = { previewOpen = false; focus.clearFocus() },
@@ -162,9 +157,16 @@ internal fun DigitalStorefront(
                 }
             }
         }
+        CatalogHeader(readAt, all.size)
+        val picks = workspaceAccent(WorkspaceAccent.Candidates)
+        val insights = workspaceAccent(WorkspaceAccent.Compare)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilledTonalButton(onClick = onJdCapture, modifier = Modifier.weight(1f)) { Text("浏览候选") }
-            OutlinedButton(onClick = { showInsights = true }, enabled = all.isNotEmpty(),
+            FilledTonalButton(onClick = onJdCapture, modifier = Modifier.weight(1f),
+                colors = ButtonDefaults.filledTonalButtonColors(containerColor = picks.panel, contentColor = picks.ink)) {
+                Text("浏览候选")
+            }
+            FilledTonalButton(onClick = { showInsights = true }, enabled = all.isNotEmpty(),
+                colors = ButtonDefaults.filledTonalButtonColors(containerColor = insights.panel, contentColor = insights.ink),
                 modifier = Modifier.weight(1f).testTag("open_catalog_insights")) {
                 CatalogChartIcon()
                 Spacer(Modifier.width(6.dp))
@@ -209,9 +211,41 @@ internal fun DigitalStorefront(
             }
         }
     }
-    if (showInsights) StorefrontInsights(categories, close = { showInsights = false }) { category ->
-        categoryId = category
-        showInsights = false
+    if (showInsights) StorefrontInsights(
+        categories, categoryId, busy,
+        close = { showInsights = false },
+        showCategory = { category ->
+            categoryId = category
+            query = ""
+            previewOpen = false
+            focus.clearFocus()
+            showInsights = false
+        },
+        openProduct = { item ->
+            showInsights = false
+            select(item)
+        },
+    )
+}
+
+@Composable
+private fun CatalogHeader(readAt: String?, count: Int) {
+    val theme = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge)
+            .background(Brush.horizontalGradient(listOf(theme.primaryContainer, theme.surface, theme.tertiaryContainer))),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f).padding(horizontal = 16.dp, vertical = 13.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text("京东公开榜单", color = theme.primary, style = MaterialTheme.typography.labelLarge)
+            Text("挑选对比商品", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Text(readAt?.let { "已加载 $count 件 · ${localTimestamp(it)}" } ?: "正在读取公开商品",
+                style = MaterialTheme.typography.labelSmall, color = theme.onSurfaceVariant)
+        }
+        Image(painterResource(R.drawable.workspace_editorial), contentDescription = null,
+            modifier = Modifier.widthIn(max = 111.dp).height(104.dp).padding(end = 7.dp)
+                .clip(MaterialTheme.shapes.large), contentScale = ContentScale.Crop)
     }
 }
 
@@ -263,7 +297,7 @@ private fun isSubsequence(query: String, token: String): Boolean {
 }
 
 @Composable
-private fun ShelfPreview(item: ShelfProduct, enabled: Boolean, onOpen: () -> Unit) {
+internal fun ShelfPreview(item: ShelfProduct, enabled: Boolean, onOpen: () -> Unit) {
     val image by produceState<Bitmap?>(null, item.image) { value = item.image?.let { catalogImage(it) } }
     Surface(onClick = onOpen, enabled = enabled, color = MaterialTheme.colorScheme.surfaceContainerLow,
         shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth().testTag("preview_${item.sku}")) {

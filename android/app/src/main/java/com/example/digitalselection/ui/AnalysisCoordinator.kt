@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.*
 import java.io.IOException
 import java.util.UUID
 import java.time.Instant
+import com.example.digitalselection.shopping.JdProduct
 
 data class AnalysisState(
     val connected: Boolean = false, val checking: Boolean = false, val dataMode: String? = null,
@@ -32,8 +33,16 @@ data class AnalysisState(
 class AnalysisCoordinator(private val api: ShoppingApi, private val scope: CoroutineScope) {
     private val mutable = MutableStateFlow(AnalysisState())
     val state = mutable.asStateFlow()
-    val agent = AgentCoordinator(api,scope) { taskId,resultId ->
-        if(state.value.task?.id==taskId && state.value.result?.id!=resultId && !state.value.busy) resume()
+    val agent = AgentCoordinator(api, scope, ::adoptAgentAnalysis)
+
+    private fun adoptAgentAnalysis(taskId: String, resultId: String) {
+        val snapshot = state.value
+        val job = agent.state.value.job ?: return
+        if (snapshot.task?.id != taskId || snapshot.busy || job.taskId != taskId) return
+        val visible = snapshot.result
+        if (visible != null && visible.id != job.baseResultId && visible.id != resultId) return
+        if (visible == null || visible.id != resultId || (job.expectedRunId != null && visible.runId != job.expectedRunId))
+            resume()
     }
     private var active: Job? = null
     private var evidenceJob: Job? = null
@@ -78,15 +87,30 @@ class AnalysisCoordinator(private val api: ShoppingApi, private val scope: Corou
         start(reset = false) { api.updateBudget(task, query, amount, key) }
     }
 
-    fun selectJdProduct(name: String, displayedPrice: String? = null, capturedAt: Long = 0L) {
+    fun selectJdProduct(name: String, displayedPrice: String? = null, capturedAt: Long = 0L, priceLabel: String? = null) {
         val snapshot = state.value
         if (snapshot.busy || snapshot.screenshotBusy || name.isBlank()) return
         val task = snapshot.task
         val key = UUID.randomUUID().toString()
         val observed = displayedPrice?.toBigDecimalOrNull()?.takeIf { it.signum() > 0 && capturedAt > 0 }
-            ?.let { JdObservedPrice(it, name, Instant.ofEpochMilli(capturedAt).toString()) }
+            ?.let { JdObservedPrice(it, name, Instant.ofEpochMilli(capturedAt).toString(), priceLabel ?: "页面显示价") }
         if (task == null) start(reset = true, observedPrice = observed) { api.create(name, null, DemoScenario.SAME.wire, key) }
         else start(reset = false, observedPrice = observed) { api.appendProduct(task, name, key) }
+    }
+
+    internal fun recordJdPrice(alternativeId: String, observation: JdProduct, resultId: String): Boolean {
+        val title = observation.title ?: return false
+        val amount = observation.displayedPrice?.toBigDecimalOrNull()?.takeIf { it.signum() > 0 } ?: return false
+        val snapshot = state.value
+        val result = snapshot.result?.takeIf { it.id == resultId && snapshot.resultIsCurrent } ?: return false
+        val option = result.alternatives.singleOrNull { it.id == alternativeId } ?: return false
+        if (!com.example.digitalselection.shopping.canCheckJdPhone(option.label) ||
+            com.example.digitalselection.shopping.memorySpec(title).storage == null ||
+            !result.acceptsObservation(option, title)) return false
+        val value = JdObservedPrice(amount, title, Instant.ofEpochMilli(observation.capturedAt).toString(),
+            observation.priceLabel ?: "页面显示价")
+        if (!value.recent(Instant.now())) return false
+        return mutable.compareAndSet(snapshot, snapshot.copy(observedJdPrices = snapshot.observedJdPrices + (alternativeId to value)))
     }
 
     fun importShared(share: IncomingShare, append: Boolean) {
@@ -129,6 +153,13 @@ class AnalysisCoordinator(private val api: ShoppingApi, private val scope: Corou
         start(reset = false) { api.refresh(task, key) }
     }
 
+    fun removeComparison(alternativeId: String? = null, inputIndex: Int? = null) {
+        val snapshot = state.value
+        val task = snapshot.task ?: return
+        if (snapshot.busy || snapshot.screenshotBusy) return
+        start(reset = false) { api.removeComparison(task, alternativeId, inputIndex, UUID.randomUUID().toString()) }
+    }
+
     fun restoreLatest() {
         val expected = epoch
         scope.launch {
@@ -151,7 +182,8 @@ class AnalysisCoordinator(private val api: ShoppingApi, private val scope: Corou
     }
 
     private fun start(reset: Boolean, preferredTab: Int = 0, observedPrice: JdObservedPrice? = null, create: suspend () -> Task) {
-        val previous = if (reset) emptySet() else state.value.result?.alternatives.orEmpty().map { it.id }.toSet()
+        val before = state.value
+        val previous = if (reset) emptyList() else state.value.result?.alternatives.orEmpty()
         active?.cancel(); val expected = ++epoch
         evidenceJob?.cancel(); reportJob?.cancel()
         triageJob?.cancel()
@@ -161,9 +193,11 @@ class AnalysisCoordinator(private val api: ShoppingApi, private val scope: Corou
             result = if (reset) null else it.result, resultIsCurrent = false, restored = if (reset) false else it.restored,
             observedJdPrices = if (reset) emptyMap() else it.observedJdPrices) }
         active = scope.launch {
+            var mutationAccepted = false
             try {
                 withTimeout(90_000) {
                     val task = create()
+                    mutationAccepted = true
                     if (expected != epoch) return@withTimeout
                     mutable.update { it.copy(task = task, run = task.run, connected = true) }
                     var run = task.run
@@ -176,16 +210,21 @@ class AnalysisCoordinator(private val api: ShoppingApi, private val scope: Corou
                                 val resultId = run.resultId ?: throw ContractException("任务完成但缺少结果编号")
                                 val latest = finalTask(task)
                                 val result = api.result(task.id, resultId)
-                                if (result.taskId != task.id || result.revision != task.revision || result.runId != run.id)
+                                if (result.id != resultId || result.taskId != task.id || result.revision != task.revision || result.runId != run.id)
                                     throw ContractException("返回结果不属于当前任务版本，已停止展示")
                                 if (expected == epoch) mutable.update {
-                                    val currentIds = result.alternatives.map { alternative -> alternative.id }.toSet()
-                                    val added = (currentIds - previous).singleOrNull()
-                                    val prices = it.observedJdPrices.filterKeys { id -> id in currentIds }
+                                    val matches = result.alternatives.associateWith { current -> previous.singleOrNull { current.sameListing(it) } }
+                                    val added = result.alternatives.singleOrNull { current -> previous.none { current.sameListing(it) } }
+                                    val prices = matches.mapNotNull { (current, old) ->
+                                        old?.let { option -> it.observedJdPrices[option.id] }
+                                            ?.takeIf { price -> result.acceptsObservation(current, price.title) }
+                                            ?.let { price -> current.id to price }
+                                    }.toMap()
                                     it.copy(result = result, resultIsCurrent = true,
                                         task = latest.copy(latestResultId = result.id, resultIsCurrent = true),
                                         resultBudget = task.budget, dataMode = result.mode, busy = false,
-                                        observedJdPrices = if (added != null && observedPrice != null) prices + (added to observedPrice) else prices)
+                                        observedJdPrices = if (added != null && observedPrice != null &&
+                                            result.acceptsObservation(added, observedPrice.title)) prices + (added.id to observedPrice) else prices)
                                 }
                                 if (expected == epoch && result.mode == "live") reloadReports()
                                 return@withTimeout
@@ -209,6 +248,11 @@ class AnalysisCoordinator(private val api: ShoppingApi, private val scope: Corou
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) {
                 if (expected == epoch) {
+                    if (!mutationAccepted) {
+                        mutable.update { before.copy(busy = false, error = friendly(e)) }
+                        if (before.resultIsCurrent && before.dataMode == "live") reloadReports()
+                        return@launch
+                    }
                     if (e is ApiException && e.status == 412) {
                         val current = state.value.task?.let { runCatching { api.task(it.id) }.getOrNull() }
                         mutable.update { it.copy(task = current ?: it.task) }
@@ -344,11 +388,15 @@ class AnalysisCoordinator(private val api: ShoppingApi, private val scope: Corou
         evidenceJob = scope.launch {
             try {
                 val evidence = api.evidence(task.id, ref)
+                ensureActive()
+                if (evidence.id != ref.id || evidence.version != ref.version)
+                    throw ContractException("原始记录与引用版本不一致，请刷新后重新核对。")
                 mutable.update { it.copy(evidence=evidence) }
                 val image=evidence.assetId?.let { runCatching { api.screenshotPreview(it) }.getOrElse { error -> if(error is CancellationException) throw error; null } }
+                ensureActive()
                 mutable.update { it.copy(evidence = evidence, evidenceImage=image, evidenceLoading = false) }
             } catch (e: CancellationException) { throw e }
-            catch (e: Exception) { mutable.update { it.copy(evidenceLoading = false, evidenceError = friendly(e)) } }
+            catch (e: Exception) { ensureActive(); mutable.update { it.copy(evidenceLoading = false, evidenceError = friendly(e)) } }
         }
     }
     fun closeEvidence() { evidenceJob?.cancel(); mutable.update { it.copy(evidenceDialog = false) } }

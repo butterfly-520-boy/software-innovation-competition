@@ -25,6 +25,7 @@ from .learning import LearningStore,LearningReview,LearningSample,LearningPage,L
 from .learning_model import SuggestionRequest,suggest
 from .learning_comparison import AuditTriage,ResearchComparison,audit_triage,compare as compare_learning_model
 from .contracts import StorefrontCatalog, PublicVideoFeed, PurchaseAdvice, JdAuthorizationStart, JdAuthorizationStatus
+from .contracts import ComparisonRemoval
 from .jd_authorization import JdAuthorization, return_page
 from .storefront import jd_catalog, video_discovery, recommend_video
 from .purchase_advice import purchase_advice
@@ -53,15 +54,13 @@ def create_router(backend=None):
             for url in urls:
                 try: normalize_url(url)
                 except ValueError as exc: raise BackendError(422,'INVALID_URL',str(exc))
-        if len([i for i in body.inputs if i.kind=='link'])>6:
-            raise BackendError(422,'SOURCE_LIMIT','单次最多6个商品或测评链接。')
 
     @router.get('/capabilities',response_model=m.Envelope[DynamicCapabilities],operation_id='liveCapabilities')
     def capabilities():
         return meta(dict(supported_platforms=sorted({p[0] for p in POLICIES.values()}),official_discovery_families=[b+':'+c for b,c in INDEXES],input_kinds=['query','link','text','asset_ref','product_ref'],
             features=dict(evidence_audit=True,evidence_gap_plan=True,unit_normalization=True,dynamic_inputs=True,indexed_search=True,real_source_fetch=True,source_status=True,snapshots=True,upload_storage=True,identity_normalization=True,official_discovery=True,variant_scope_checks=True,public_listing_prices=True,media_measurements=True,bounded_media_discovery=True,chinese_lab_discovery=True,bilibili_metadata=True,video_transcript=False,ocr=LocalOCR().available(),screenshot_review=True,global_review_discovery=False,trained_model=False,agent=True),
-            price_sources=['Product JSON-LD Offer on supported merchant/manufacturer pages','Sony US official store'],media_sources=['SoundGuys review article battery tests','Geekerwan SOCPK whole-device battery and charging data','Bilibili public video metadata (not full video analysis)'],media_discovery_categories=['headphones','phone'],
-            limits=dict(links_per_task=6,inputs_per_task=20,upload_bytes=10485760,source_bytes=3000000)))
+            price_sources=['Product JSON-LD Offer on supported merchant/manufacturer pages','Sony US official store','Apple China official store','DJI China official store'],media_sources=['SoundGuys review article battery tests','Geekerwan SOCPK whole-device battery and charging data','Bilibili public video metadata (not full video analysis)'],media_discovery_categories=['headphones','phone'],
+            limits=dict(inputs_per_task=20,upload_bytes=10485760,source_bytes=3000000)))
 
     @router.get('/health',response_model=m.Envelope[Health],operation_id='liveHealth',responses={503:{'model':m.Envelope[Health]}})
     def health(response:Response):
@@ -144,9 +143,23 @@ def create_router(backend=None):
     def append(task_id:m.Id,body:m.InputsAppend,session:Session,key:Key,response:Response,revision:Revision=None):
         # Reuse TaskCreate's field validation without changing the user's input semantics.
         validate(m.TaskCreate(inputs=body.inputs)); service=get()
-        task=service.repo.mutate(digest(session),key,task_id,revision,body.model_dump(mode='json'),'append')
+        payload=body.model_dump(mode='json',exclude={'add_to_comparison'})
+        if body.add_to_comparison:
+            payload['add_to_comparison']=True
+        task=service.repo.mutate(digest(session),key,task_id,revision,payload,'append')
         service.notify(); response.headers['Task-Revision']=str(task['revision'])
         return meta(dict(task=task,added_input_indexes=list(range(len(task['inputs'])-len(body.inputs),len(task['inputs'])))))
+
+    @router.post('/tasks/{task_id}/comparison/remove',response_model=m.Envelope[DynamicTask],operation_id='liveRemoveComparisonItem',
+                 responses={428:{'model':m.ErrorResponse}})
+    def remove_comparison(task_id:m.Id,body:ComparisonRemoval,session:Session,key:Key,response:Response,revision:Revision=None):
+        if revision is None:
+            raise BackendError(428,'REVISION_REQUIRED','请先读取当前任务版本。')
+        service=get()
+        task=service.repo.mutate(digest(session),key,task_id,revision,body.model_dump(exclude_none=True),'remove_comparison')
+        service.notify()
+        response.headers['Task-Revision']=str(task['revision'])
+        return meta(task)
 
     @router.post('/tasks/{task_id}/runs',response_model=m.Envelope[m.Run],status_code=201,operation_id='liveCreateRun')
     def refresh(task_id:m.Id,body:m.RunCreate,session:Session,key:Key,response:Response,revision:Revision=None):
@@ -239,8 +252,12 @@ def create_router(backend=None):
     @router.post('/tasks/{task_id}/agents',response_model=m.Envelope[AgentReport],status_code=201,operation_id='liveStartAgent')
     def agent_start(task_id:m.Id,body:AgentStart,session:Session,key:Key):
         model=AgentModel().status()
-        if not model['ready']:raise BackendError(503,'AGENT_MODEL_UNAVAILABLE','本地模型尚未就绪，请先启动模型服务并下载模型。')
-        report=AgentStore(get().repo).create(digest(session),task_id,key,body.model_dump(mode='json'),model)
+        if not model['ready'] and body.mode == 'audit':
+            raise BackendError(503,'AGENT_MODEL_UNAVAILABLE','本地模型尚未就绪，请先启动模型服务并下载模型。')
+        data=body.model_dump(mode='json')
+        if body.mode == 'audit':
+            data.pop('mode')  # preserve the fingerprint of existing audit idempotency keys
+        report=AgentStore(get().repo).create(digest(session),task_id,key,data,model)
         return meta(agent_public(report))
 
     @router.get('/tasks/{task_id}/agents/latest',response_model=m.Envelope[AgentReport],operation_id='liveLatestAgent')

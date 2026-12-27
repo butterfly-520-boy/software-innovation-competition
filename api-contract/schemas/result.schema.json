@@ -42,7 +42,6 @@
             "$ref": "#/$defs/Alternative"
           },
           "type": "array",
-          "minItems": 1,
           "title": "Alternatives"
         },
         "blocks": {

@@ -23,6 +23,9 @@ data class PhoneModelStatus(val present:Boolean,val name:String?,val bytes:Long,
 class PhoneModel(private val context:Context) {
     private val dir=File(context.filesDir,"phone-model").apply{mkdirs()}
     val modelFile get()=File(dir,"model.gguf")
+    internal fun readSuite(name: String): GapSuite =
+        context.assets.open(name).use { GapSuite.parse(name, it.readBytes()) }
+    internal val reportStore = GapReportStore(context.noBackupFilesDir)
     private val meta get()=File(dir,"model.json")
     private val gson=com.google.gson.Gson()
     private val stopped=AtomicBoolean(false)

@@ -19,7 +19,7 @@ data class PriceQuote(
     }.getOrDefault(true)
 }
 
-data class JdObservedPrice(val amount: BigDecimal, val title: String, val observedAt: String)
+data class JdObservedPrice(val amount: BigDecimal, val title: String, val observedAt: String, val label: String = "页面显示价")
 
 data class PriceReport(val taskId: String, val runId: String, val revision: Int, val quotes: List<PriceQuote>, val notices: List<String>)
 data class ReviewMeasurement(val targets: List<String>, val evidence: Evidence)

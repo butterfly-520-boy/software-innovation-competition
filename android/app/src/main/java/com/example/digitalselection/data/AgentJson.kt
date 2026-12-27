@@ -17,12 +17,25 @@ object AgentJson {
         if(state !in setOf("queued","running","completed","needs_input","cancelled","superseded","budget_exhausted","failed")) throw ContractException("Agent状态无效")
         val events=d.getAsJsonArray("events").map { e->e.asJsonObject.let { AgentEventView(it.get("sequence").asInt,it.get("tool").asString,it.get("status").asString,it.get("message").asString) } }
         if(events.map { it.sequence } != (1..events.size).toList()) throw ContractException("Agent记录顺序无效")
-        return AgentJob(d.get("job_id").asString,d.get("task_id").asString,state,d.get("base_result_id").asString,d.get("current_result_id").asString,
+        val mode = d.get("mode")?.asString ?: "audit"
+        if (mode !in setOf("audit", "purchase")) throw ContractException("未知 Agent 模式")
+        val resultId = d.get("current_result_id").asString
+        val revision = d.get("expected_revision")?.takeUnless { it.isJsonNull }?.asString?.toIntOrNull()
+        val runId = d.get("expected_run_id")?.takeUnless { it.isJsonNull }?.asString
+        if (mode == "purchase" && (revision == null || revision < 1 || runId.isNullOrBlank() || resultId.isBlank()))
+            throw ContractException("选购任务缺少当前版本")
+        val shopping = d.get("shopping")?.takeUnless { it.isJsonNull }?.let {
+            if (mode != "purchase") throw ContractException("当前任务不应包含选购建议")
+            parseShopping(it.asJsonObject, resultId)
+        }
+        return AgentJob(d.get("job_id").asString,d.get("task_id").asString,state,d.get("base_result_id").asString,resultId,
             d.get("goal").asString,info(d.getAsJsonObject("model")),counts(d.getAsJsonObject("usage")),counts(d.getAsJsonObject("limits")),
-            events,d.getAsJsonArray("requests").map { it.asString },d.get("stop_reason")?.takeUnless { it.isJsonNull }?.asString)
+            events,d.getAsJsonArray("requests").map { it.asString },d.get("stop_reason")?.takeUnless { it.isJsonNull }?.asString,
+            mode, revision, runId, shopping, d.get("updated_at")?.takeUnless { it.isJsonNull }?.asString)
     }
-    fun startBody(resultId:String,goal:String,quick:Boolean):String=JsonObject().apply {
+    fun startBody(resultId:String,goal:String,quick:Boolean,purchase:Boolean=false):String=JsonObject().apply {
         addProperty("result_id",resultId);addProperty("goal",goal)
+        if (purchase) addProperty("mode", "purchase")
         add("limits",JsonObject().apply { addProperty("model_calls",if(quick)3 else 5);addProperty("tool_calls",if(quick)4 else 6);addProperty("seconds",if(quick)90 else 180);addProperty("source_reads",if(quick)2 else 4) })
     }.toString()
 }

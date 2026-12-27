@@ -92,3 +92,40 @@ def test_failed_refresh_does_not_serve_old_prices_as_new_quotes(system):
     assert latest['active_run']['state']=='needs_confirmation'
     assert call(client,'GET',f'/tasks/{task["task_id"]}/prices').json()['data']['quotes']==[]
     assert call(client,'GET',f'/tasks/{task["task_id"]}/results/{result["result_id"]}').status_code==200
+
+
+def test_pinned_variant_must_belong_to_product_and_survive_a_new_listing_read(system):
+    client,b,_=system
+    storage = {'100001':256, '100002':512}
+    def transport(url):
+        sku=url.rsplit('/',1)[1].split('.')[0]
+        return listing({'price':'3599.99','priceCurrency':'CNY'}, name='小米 17',
+                       sku=sku,brand='小米',category='phone',
+                       additionalProperty=[{'name':'ROM','value':storage[sku],'unitText':'GB'},
+                                           {'name':'RAM','value':12,'unitText':'GB'}]),url
+    b.collector=SourceCollector(transport)
+    b.discovery=NoOfficial()
+    _,result=run(client,b,['https://item.jd.com/100001.html','https://item.jd.com/100002.html'])
+    a,b_item = [a['items'][0] for a in result['alternatives']]
+    assert a['variant_id'] and b_item['variant_id'] and a['variant_id']!=b_item['variant_id']
+    def create_with_variant(variant,key):
+        payload=dict(product_id=a['product_id'],variant_id=variant)
+        return call(client,'POST','/tasks',dict(inputs=[dict(kind='product_ref',entry='search',payload=payload)]),key)
+    rejected=create_with_variant(b_item['variant_id'],'wrong-variant')
+    assert rejected.status_code==422 and rejected.json()['error']['code']=='UNKNOWN_VARIANT'
+    accepted=create_with_variant(a['variant_id'],'right-variant')
+    assert accepted.status_code==201,accepted.text
+    task=finish(client,b,accepted.json()['data'])
+    path='/tasks/'+task['task_id']
+    quote,=call(client,'GET',path+'/prices').json()['data']['quotes']
+    assert quote['configuration']=='12GB+256GB · 公开标价' and quote['evidence_refs']
+    storage['100001']=512
+    changed=call(client,'POST',path+'/runs',dict(reason='refresh'),'different-capacity',task['revision'])
+    assert changed.status_code==201,changed.text
+    done=finish(client,b,task)
+    assert done['active_run']['state']=='succeeded'
+    assert any(i['code']=='variant_mismatch' for i in done['active_run']['issues'])
+    assert not call(client,'GET',path+'/prices').json()['data']['quotes']
+    final=call(client,'GET',path+'/results/'+done['latest_result_id']).json()['data']
+    assert not any(block.get('metric_id')=='purchase_cost' for block in final['blocks'])
+    assert call(client,'GET',path+'/results/'+task['latest_result_id']).status_code==200

@@ -1,10 +1,48 @@
 from types import SimpleNamespace
 from datetime import datetime, timedelta, timezone
 import hashlib
+import gzip
 import json
 
-from dynamic_backend.storefront import RankingCards, jd_catalog, video_discovery
+from dynamic_backend.storefront import RankingCards, jd_catalog, jd_ranked_identities, video_discovery
+from dynamic_backend.dji_store_price import discover_dji_store_price
+from dynamic_backend.identification import identify
 from dynamic_backend.service import Backend
+
+
+def test_rank_fallback_binds_titles_to_exact_sku_and_keeps_price_empty():
+    def fetch(url, **options):
+        html = """
+          <a href="https://item.jd.com/10000001.html" title="大疆 Osmo Pocket 4P 标准版本"></a>
+          <a href="https://item.jd.com/10000002.html" title="大疆 Osmo Pocket 4 标准版本"></a>
+        """
+        return SimpleNamespace(url=url, raw=html.encode(), collected_at="2026-11-30T09:00:00+00:00")
+
+    records = jd_ranked_identities(SimpleNamespace(fetch_public=fetch), {"10000001", "10000009"})
+    assert set(records) == {"10000001"}
+    record = records["10000001"]
+    assert record.url.startswith("https://www.jd.com/phb/")
+    assert record.title == "大疆 Osmo Pocket 4P 标准版本"
+    assert not record.price_quotes
+
+
+def test_dji_quote_matches_the_model_and_package():
+    def fetch_fixture(name):
+        def fetch(url, **options):
+            node = {"@type": "Product", "name": name, "brand": {"name": "DJI"},
+                    "offers": {"@type": "Offer", "price": "4099", "priceCurrency": "CNY"}}
+            html = '<script type="application/ld+json">' + json.dumps(node) + '</script>'
+            return SimpleNamespace(url=url, raw=gzip.compress(html.encode()), collected_at="2026-11-30T09:00:00+00:00")
+        return fetch
+
+    standard = identify("大疆 DJI Osmo Pocket 4P 标准版本")
+    wrong_model = fetch_fixture("Osmo Pocket 4 标准套装")
+    wrong_package = fetch_fixture("Osmo Pocket 4P 全能套装")
+    valid = fetch_fixture("Osmo Pocket 4P 标准套装")
+    assert discover_dji_store_price(standard, wrong_model) is None
+    assert discover_dji_store_price(standard, wrong_package) is None
+    quote = discover_dji_store_price(standard, valid).price_quotes[0]
+    assert (quote["amount"], quote["quote_kind"], quote["checkout_verified"]) == ("4099", "official_store", False)
 
 
 def test_ranking_joins_title_and_image_using_the_source_sku():

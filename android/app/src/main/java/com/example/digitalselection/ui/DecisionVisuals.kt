@@ -19,6 +19,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.digitalselection.model.*
+import com.example.digitalselection.shopping.canCheckJdPhone
+import com.example.digitalselection.shopping.memorySpec
 
 @Composable
 internal fun EvidenceCoverage(report: EvidenceAuditReport, onOpen: () -> Unit) {
@@ -57,6 +59,38 @@ internal fun EvidenceCoverage(report: EvidenceAuditReport, onOpen: () -> Unit) {
 }
 
 @Composable
+internal fun PhoneMemoryComparison(state: AnalysisState, onEvidence: (List<EvidenceRef>) -> Unit) {
+    val result = state.result ?: return
+    val capacities = result.blocks.filterIsInstance<ResultBlock.Matrix>().flatMap { it.rows }
+        .filter { it.capabilityId == "ram_gb" || it.capabilityId == "storage_gb" }.associateBy { it.capabilityId }
+    val configured = capacities.values.flatMap { it.cells }
+        .filter { it.value is Value.Number || it.value is Value.Text }.map { it.alternativeId }.toSet()
+    val products = result.alternatives.filter { it.id in configured || canCheckJdPhone(it.label) }
+    if (products.isEmpty()) return
+    val rows = listOf("ram_gb" to "运行内存", "storage_gb" to "机身存储").map { (field, label) ->
+        val cells = products.map { item ->
+            val existing = capacities[field]?.cells?.firstOrNull { it.alternativeId == item.id }
+            val reason = (existing?.value as? Value.Missing)?.reason.orEmpty()
+            val observed = if ((existing == null || existing.value is Value.Missing) &&
+                "冲突" !in reason && "不一致" !in reason) {
+                state.observedJdPrices[item.id]?.takeIf { result.acceptsObservation(item, it.title) }?.let {
+                    val spec = memorySpec(it.title)
+                    if (field == "storage_gb") spec.storage else spec.ram
+                }
+            } else null
+            if (observed != null) Datum(item.id, Value.Text("${storageLabel(observed, field == "storage_gb")} · 京东记录"), Basis(null, emptyList()))
+            else existing ?: Datum(item.id, Value.Missing("来源未披露"), Basis(null, emptyList()))
+        }
+        MatrixRow(label, cells, field)
+    }
+    ConfigurationGrid(ResultBlock.Matrix("phone_memory_comparison", "内存与存储", rows),
+        result.copy(alternatives = products), onEvidence)
+}
+
+private fun storageLabel(gb: Int, storage: Boolean): String =
+    if (storage && gb >= 1024 && gb % 1024 == 0) "${gb / 1024} TB" else "$gb GB"
+
+@Composable
 internal fun ConfigurationGrid(block: ResultBlock.Matrix, result: AnalysisResult, onEvidence: (List<EvidenceRef>) -> Unit) {
     val cellsWidth = 128.dp
     // Left-hand labels stay fixed while the user scrolls across product columns.
@@ -88,15 +122,19 @@ internal fun ConfigurationGrid(block: ResultBlock.Matrix, result: AnalysisResult
                                     else -> scheme.surface
                                 }
                                 Box(Modifier.width(cellsWidth)) {
-                                    GridCell(value?.display() ?: "暂无资料", color, 58,
-                                        detail = (value as? Value.Missing)?.reason, onOpen = if (refs.isEmpty()) null else {{ onEvidence(refs) }})
+                                    val capacity = if (row.capabilityId in setOf("ram_gb", "storage_gb"))
+                                        (value as? Value.Text)?.text?.toIntOrNull() else null
+                                    GridCell(capacity?.let { storageLabel(it, row.capabilityId == "storage_gb") } ?: value?.display() ?: "暂无资料", color, 58,
+                                        detail = if (datum?.basis?.method == "ifixit_model_ram") "iFixit 机型参考" else (value as? Value.Missing)?.reason,
+                                        onOpen = if (refs.isEmpty()) null else {{ onEvidence(refs) }})
                                 }
                             }
                         }
                     }
                 }
             }
-            Text("暖色标出不同配置。点有来源的单元格可核查原文。", style = MaterialTheme.typography.bodySmall,
+            Text(if (block.id == "phone_memory_comparison") "运行内存与机身存储是两项规格。点有来源的数字可核查。"
+                else "对比色标出不同配置。点有来源的单元格可核查原文。", style = MaterialTheme.typography.bodySmall,
                 color = scheme.onSurfaceVariant)
         }
     }
@@ -121,8 +159,8 @@ internal fun BudgetPositionChart(quotes: List<PriceQuote>, budget: String?, resu
                                  now: java.time.Instant, onEvidence: (List<EvidenceRef>) -> Unit) {
     val limit = budget?.toBigDecimalOrNull()?.takeIf { it.signum() > 0 } ?: return
     val rows = quotes.filter {
-        it.currency == "CNY" && it.quoteKind == "public_listing" && it.selection == "single_offer" &&
-            !it.isStale(now) && it.amount.signum() > 0
+        it.currency == "CNY" && it.quoteKind == "public_listing" && it.blockReason(now) == null &&
+            result.alternatives.any { option -> option.productId == it.productId && !it.conflictsWith(result, option) }
     }.take(6)
     if (rows.isEmpty()) return
     val scale = maxOf(limit, rows.maxOf { it.amount })

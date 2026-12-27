@@ -3,9 +3,13 @@ from collections import defaultdict
 from decimal import Decimal
 import hashlib,json
 
-VERSION='evidence-audit-1.0.0'
+VERSION='evidence-audit-1.1.0'
 PHYSICAL={'carry_weight','width','height','depth','thickness','screen_size'}
-UNKNOWN={'','unknown','未核实','未披露','来源未披露','article does not specify','not specified'}
+UNKNOWN={'','unknown','未核实','未披露','来源未披露','来源未提供','article does not specify','not specified','null','none','n/a'}
+
+MEDIA_CONTEXT = ('publisher','test_protocol','dataset_version','anc','system_version','sample_status',
+                 'sound_level','codec','energy_scope','measurement_scope','ambient_temperature',
+                 'screen_brightness','workload','charger_power_w','firmware_version','test_description')
 
 
 def conditions(e):return {c['key']:str(c['value'].get('value','')) for c in e['conditions']}
@@ -14,9 +18,11 @@ def conditions(e):return {c['key']:str(c['value'].get('value','')) for c in e['c
 def measurement_context(e):
     c=conditions(e);kind=e['evidence_type']
     if e['metric_id']=='purchase_cost':
-        keys=('quote_kind','price_kind','seller','market','checkout_conditions','purchase_conditions')
+        keys=('quote_kind','price_kind','seller','market','checkout_conditions','purchase_conditions',
+              'product_category','storage_gb','ram_gb','sales_region','package','bundle',
+              'availability','price_valid_until','capture_time')
     elif kind=='media_report':
-        keys=('publisher','test_protocol','dataset_version','anc','system_version','sample_status','sound_level','codec','energy_scope')
+        keys=MEDIA_CONTEXT
     else:keys=('configuration_scope',)
     return json.dumps([kind,[(k,c.get(k,'')) for k in keys]],ensure_ascii=False,separators=(',',':'))
 
@@ -30,26 +36,29 @@ def normalized(e):
     return out,converted
 
 
-def build_audit(task,result,evidence,bindings):
+def build_audit(task,result,evidence,bindings,context_blocks):
     by_id={e['evidence_id']:e for e in evidence};targets={a['alternative_id']:a for a in result['alternatives']}
-    grouped={};declared={r['evidence_id'] for r in result['evidence_refs']}
+    grouped={};declared={(r['evidence_id'], r['version']) for r in result['evidence_refs']}
+    charts = {entry['evidence_id']: block for block in result['blocks'] if block['type']=='series_chart'
+              for series in block['series'] for entry in series['basis'].get('refs', [])}
     # Bind through the published result, never through a rejected or foreign source.
     for pid,eid in sorted(set(bindings)):
-        e=by_id[eid]
-        if e['value']['kind'] not in ('number','money','series'):continue
+        e=by_id.get(eid)
+        if not e or (eid,e['version']) not in declared or e['value']['kind'] not in ('number','money','series'):
+            continue
+        value,converted=normalized(e)
+        unit=value.get('unit') or value.get('currency') or value.get('y_unit','')
+        key=(e['metric_id'],unit,measurement_context(e))
+        block=charts.get(eid) if value['kind']=='series' else context_blocks.get(key)
+        if block is None:continue
         for alt in targets.values():
-            if len(alt['items'])!=1 or alt['items'][0]['product_id']!=pid:continue
-            block=next((b for b in result['blocks'] if b.get('metric_id')==e['metric_id']),None)
-            if block is None:continue
-            datum={'alternative_id':alt['alternative_id']}
-            for ref in [dict(evidence_id=eid,version=e['version'])]:
-                if ref['evidence_id'] not in declared:continue
-                e=by_id.get(ref['evidence_id'])
-                if not e or e['metric_id']!=block['metric_id']:continue
-                value,converted=normalized(e);unit=value.get('unit') or value.get('currency') or value.get('y_unit','')
-                context=measurement_context(e);key=(block['metric_id'],unit,context)
-                group=grouped.setdefault(key,dict(metric_id=block['metric_id'],title=block['title'],unit=unit,context=conditions(e),records={},block_comparable=block['comparability']=='comparable',series=block['type']=='series_chart'))
-                group['records'][(datum['alternative_id'],e['evidence_id'])]=dict(alternative_id=datum['alternative_id'],evidence_ref=ref,source_kind=e['source']['kind'],value=value,unit_converted=converted)
+            if len(alt['items'])!=1 or alt['items'][0]['product_id']!=pid or alt['items'][0]['quantity']!=1:continue
+            aid=alt['alternative_id']
+            terms=conditions(e)
+            group=grouped.setdefault(key,dict(metric_id=block['metric_id'],title=block['title'],unit=unit,context=terms,records={},block_comparable=block['comparability']=='comparable',series=block['type']=='series_chart'))
+            # A shared row cannot inherit the first product's SKU or test video.
+            group['context']={k:v for k,v in group['context'].items() if terms.get(k)==v}
+            group['records'][(aid,eid)]=dict(alternative_id=aid,evidence_ref=dict(evidence_id=eid,version=e['version']),source_kind=e['source']['kind'],value=value,unit_converted=converted)
     groups=[];actions=[]
     for key,g in grouped.items():
         records=list(g.pop('records').values());present={r['alternative_id'] for r in records};missing=sorted(set(targets)-present)
@@ -59,15 +68,20 @@ def build_audit(task,result,evidence,bindings):
             if len(vals)>1:conflicts.append(aid)
         reasons=[];metric=g['metric_id'];c=g['context']
         required={}
-        if metric=='purchase_cost':required={'seller':'销售方','market':'销售市场','checkout_conditions':'税费、优惠和结算资格'}
+        if metric=='purchase_cost':
+            required={'seller':'销售方','market':'销售市场','checkout_conditions':'税费、优惠和结算资格'}
+            if c.get('product_category') in ('phone','tablet','laptop','computer'):
+                required.update(storage_gb='机身存储',ram_gb='运行内存',sales_region='销售版本')
         elif metric=='battery_runtime_socpk_5':required={'system_version':'测试系统版本','ambient_temperature':'环境温度','screen_brightness':'屏幕亮度','workload':'具体测试负载'}
         elif metric.startswith('battery_runtime_anc_'):required={'sound_level':'播放音量','codec':'蓝牙编码','firmware_version':'固件版本'}
         elif metric.startswith('charging_'):required={'charger_power_w':'充电器功率','system_version':'测试系统版本','ambient_temperature':'环境温度'}
-        missing_conditions=[label for k,label in required.items() if c.get(k,'').lower() in UNKNOWN or any(w in c.get(k,'').lower() for w in ('未核实','未披露','not specify','unspecified'))]
+        missing_conditions=[label for k,label in required.items() if c.get(k,'').strip().lower() in UNKNOWN or any(w in c.get(k,'').lower() for w in ('未核实','未披露','not specify','unspecified'))]
         if conflicts and metric=='purchase_cost':
             state='reference_only';reasons.append('存在不同报价，但时间、销售方或优惠资格未完整核实；并列保留，不认定为同一成交条件下的矛盾。');conflicts=[]
         elif conflicts:state='conflict';reasons.append('同一商品、同一口径存在不同数值，未平均或挑选。')
-        elif missing:state='missing';reasons.append('部分商品缺少这一口径的证据。')
+        elif missing:
+            state='missing'
+            reasons.append('其他商品缺少相同配置及条件的报价，不能将价差认定为优惠。' if metric=='purchase_cost' else '部分商品缺少这一口径的证据。')
         elif g['series']:state='reference_only';reasons.append('能效图按来源的测试子项与数据版本分组，不用于推断整机实际表现。' if metric.startswith('soc_efficiency_') else '曲线按单条原始记录展示，尚未建立跨商品统一测试条件。')
         elif metric in PHYSICAL and g['block_comparable'] and len(present)>1 and all(by_id[r['evidence_ref']['evidence_id']]['evidence_type']=='manufacturer_spec' for r in records):
             state='comparable';reasons.append('同品类官网物理参考字段、单位及来源范围通过现有规则校验。')

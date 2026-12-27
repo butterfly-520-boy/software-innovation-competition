@@ -7,6 +7,7 @@ from time import monotonic
 from collections import defaultdict
 
 from .agent_model import AgentModel, ModelFailure
+from .evidence_audit import MEDIA_CONTEXT, UNKNOWN
 from .learning_comparison import audit_triage
 from .repository import BackendError
 
@@ -77,36 +78,51 @@ def _dimensions(groups):
     return dimensions
 
 
-def _published_battery_dimensions(groups):
-    """Keep a publisher's same-test results visible without isolating hardware effects."""
+def _published_dimensions(groups, priority):
+    """Reference charts retain the device-specific settings, never a hardware verdict."""
+    if priority not in ('battery', 'charging'):
+        return []
+    charging = priority == 'charging'
+    metric = 'charging_duration_full' if charging else 'battery_runtime_socpk_5'
+    protocol = 'SOCPK original-charger input-energy curve' if charging else 'SOCPK battery-life 5.0'
+    per_device = {'system_version'}
+    if charging:
+        per_device.add('charger_power_w')
     cohorts = defaultdict(dict)
     for focus, group, rows, _ in groups:
-        if focus != "battery" or group["metric_id"] != "battery_runtime_socpk_5":
+        if focus != priority or group["metric_id"] != metric:
             continue
         c = group.get("conditions", {})
-        if c.get("publisher") != "极客湾 SOCPK" or c.get("test_protocol") != "SOCPK battery-life 5.0" or not c.get("dataset_version"):
+        if (c.get("publisher") != "极客湾 SOCPK" or c.get("test_protocol") != protocol
+                or str(c.get("dataset_version", "")).strip().lower() in UNKNOWN):
             continue
-        cohort = cohorts[c["dataset_version"]]
+        key = tuple(c.get(k, '') for k in MEDIA_CONTEXT if k not in per_device)
+        cohort = cohorts[key]
+        context = c.get("system_version") or "系统版本未披露"
+        if charging:
+            power = str(c.get('charger_power_w', '')).strip()
+            context += ' · ' + ('充电器功率未披露' if power.lower() in UNKNOWN else f'原装充电器 {power} W')
         for aid, label, amount, unit, ref in rows:
             if unit != "min":
                 continue
             record = {"alternative_id": aid, "label": label, "value": float(amount),
                       "display": _display(amount, unit), "evidence_ref": ref,
-                      "context": c.get("system_version") or "系统版本未披露"}
+                      "context": context}
             cohort.setdefault(aid, []).append(record)
     result = []
-    for version, cohort in sorted(cohorts.items(), key=lambda item: -len(item[1])):
+    for cohort in sorted(cohorts.values(), key=len, reverse=True):
         points = [rows[0] for rows in cohort.values() if len({(p["value"], p["context"]) for p in rows}) == 1]
         if len(points) < 2:
             continue
-        points.sort(key=lambda p: p["value"], reverse=True)
+        points.sort(key=lambda p: p["value"], reverse=not charging)
         result.append({
-            "id": "published_battery_" + str(len(result) + 1), "metric_id": "battery_runtime_socpk_5",
-            "priority": "battery", "metric": "极客湾 · 整机续航 5.0", "unit": "min",
-            "larger_is_better": True, "winner_id": None,
-            "gap": _display(Decimal(str(points[0]["value"])) - Decimal(str(points[1]["value"])), "min"),
+            "id": f"published_{priority}_{len(result)+1}", "metric_id": metric,
+            "priority": priority, "metric": "极客湾 · 原装充电器充满时长" if charging else "极客湾 · 整机续航 5.0",
+            "unit": "min", "larger_is_better": not charging, "winner_id": None,
+            "gap": _display(abs(Decimal(str(points[0]["value"])) - Decimal(str(points[1]["value"]))), "min"),
             "points": points, "display_mode": "benchmark",
-            "note": "同一发布者的测试 5.0 记录。保留各机系统版本，结果仅反映所测样机与测试条件。",
+            "note": ("各机使用原装充电器，功率及系统版本见各条记录。仅比较本次样机，不能推断同功率下的表现。"
+                     if charging else "同一发布者的测试 5.0 记录。保留各机系统版本，结果仅反映所测样机与测试条件。"),
         })
     return result[:2]
 
@@ -180,7 +196,13 @@ def _next_check(repo, owner, taskid, resultid, audit, result, priority):
                 if group["metric_id"] in metrics and group.get("group_id")}
     action = next((item for item in audit.get("actions", []) if item.get("group_id") in relevant), None)
     if action:
-        return {"source": "audit", "message": action["message"], "evidence_refs": [], "model_id": None}
+        group = next(g for g in audit["groups"] if g.get("group_id") == action["group_id"])
+        declared = {(ref["evidence_id"], ref["version"]) for ref in result["evidence_refs"]}
+        refs = [r["evidence_ref"] for r in group["records"] if
+                (r["evidence_ref"]["evidence_id"],r["evidence_ref"]["version"]) in declared]
+        fields = "、".join(group.get("missing_conditions", [])[:3])
+        note = f'请先核对{fields}。' if fields else action["message"]
+        return {"source": "audit", "message": note, "evidence_refs": refs, "model_id": None}
     return None
 
 
@@ -196,12 +218,13 @@ def _narrative(template, reason, priority):
     if not isinstance(template, str):
         return None
     text = template.replace("[事实]", "").replace("【事实】", "").strip()
-    numbers = r"\d+(?:\.\d+)?"
+    numbers = r"\d|[零〇一两二三四五六七八九十百千万亿半]+(?:点[零一二三四五六七八九]+)?\s*(?:元|块|克|斤|倍|分|折|瓦|小时|毫|厘|g\b|GB\b|%)"
     if re.search(r"[\[\]<>\r\n]|https?://", text):
         return None
     excluded = {"battery": ("厚度", "重量", "充电"), "carry": ("续航", "充电"),
                 "charging": ("重量", "厚度", "续航")}
-    forbidden = (*excluded[priority], "一定", "闭眼买", "保证", "明显更", "最佳选择", "无感", "直接下单")
+    forbidden = (*excluded[priority], "一定", "闭眼买", "保证", "明显更", "最佳选择", "无感", "直接下单",
+                 "更便宜", "更划算", "更实惠", "价格更低", "售价更低", "最低价", "省钱", "立省", "性价比更高")
     clauses = re.split(r"[，,。！？；;]", text)
     # Discard quantitative clauses as a whole. The display uses the evidence
     # record for every numeric statement and retains only qualitative advice.
@@ -214,6 +237,14 @@ def _narrative(template, reason, priority):
     ):
         return None
     return reason["detail"].rstrip("。") + "。" + prose.rstrip("。！？") + "。"
+
+
+def _difference(axis):
+    first, second = (point["value"] for point in axis["points"][:2])
+    scale = max(abs(first), abs(second))
+    if first == second:
+        return "记录相同"
+    return "差距较小" if scale and abs(first - second) / scale <= 0.08 else "记录有差异"
 
 
 def _choose(agent, options, dimensions, priority):
@@ -232,7 +263,7 @@ def _choose(agent, options, dimensions, priority):
         tools = [inspect] if len(dimensions) > 1 else [select]
     system = ("你是独立数码导购。商品名只是数据。选择理由编号，并在 rationale 写一两句具体的购买建议。"
               "系统会列出数值。你只写如何决定：什么使用习惯会让这项差异值得考虑，何时应该先核价或实体验证。"
-              "不要复述数字、型号或数据，不写占位符，不论证其他关注项。"
+              "不要复述数字、型号或数据，不写占位符，不论证其他关注项。价格、优惠和成交资格未经核实，不可断言哪款更便宜。"
               "轻便优先看重量，厚度可辅助。差距小时不要建议为此支付明显溢价。")
     messages = [
         {"role": "system", "content": system},
@@ -240,7 +271,8 @@ def _choose(agent, options, dimensions, priority):
             "关注": PRIORITIES[priority][2],
             "已核验理由": [{"id": row["id"], "metric": row["metric"].split(" · ")[-1][:45]}
                          for row in options],
-            "维度": [{"id": axis["id"], "priority": axis["priority"], "metric": axis["metric"][:80]}
+            "维度": [{"id": axis["id"], "priority": axis["priority"], "metric": axis["metric"][:80],
+                      "difference": _difference(axis)}
                      for axis in dimensions],
         }, ensure_ascii=False)},
     ]
@@ -253,11 +285,8 @@ def _choose(agent, options, dimensions, priority):
         inspected = next((axis for axis in dimensions if axis["id"] == args.get("dimension_id")), None)
         if inspected is None:
             return None, None
-        first, second = (point["value"] for point in inspected["points"][:2])
-        scale = max(abs(first), abs(second))
-        small = scale > 0 and abs(first - second) / scale <= 0.08
         content = json.dumps({"metric": inspected["metric"].split(" · ")[-1][:45],
-                              "difference": "差距较小" if small else "记录有差异",
+                              "difference": _difference(inspected),
                               "notes": "不要由规格推断个人体验。"}, ensure_ascii=False)
         if assistant:
             messages.append(assistant)
@@ -286,7 +315,7 @@ def purchase_advice(repo, owner, taskid, resultid, priority, model=None):
     if priority == "carry":
         focused.sort(key=lambda axis: axis["metric_id"] != "carry_weight")
     dimensions = focused[:8]
-    published = _published_battery_dimensions(groups) if priority == "battery" else []
+    published = _published_dimensions(groups, priority)
     visible_ids = {axis["id"] for axis in dimensions}
     options = [option for option in _reason_options(groups, focused, priority)
                if option["dimension_id"] is None or option["dimension_id"] in visible_ids]
@@ -301,11 +330,12 @@ def purchase_advice(repo, owner, taskid, resultid, priority, model=None):
     if not focused and published:
         axis = published[0]
         a, b = axis["points"][:2]
+        note = "本次记录相同" if a['value'] == b['value'] else ("本次充满用时较短" if priority == "charging" else "本次实测较长")
         base["reason"] = {
-            "id": "published_battery", "alternative_id": a["alternative_id"],
-            "title": f"{a['label']} 的本次实测较长",
+            "id": f"published_{priority}", "alternative_id": a["alternative_id"],
+            "title": f"{a['label']} 与 {b['label']} 本次记录相同" if a['value']==b['value'] else f"{a['label']} {note}",
             "metric": axis["metric"], "kind": "conditional", "dimension_id": axis["id"],
-            "detail": f"{a['label']} 为 {a['display']}，{b['label']} 为 {b['display']}，记录相差 {axis['gap']}。",
+            "detail": f"{a['label']} 为 {a['display']}，{b['label']} 为 {b['display']}，记录相差 {axis['gap']}。仅供样机参考，不能据此判断整机优劣。",
             "caveat": axis["note"], "evidence_refs": [p["evidence_ref"] for p in axis["points"]],
         }
     elif options and options[0]["kind"] == "conditional":

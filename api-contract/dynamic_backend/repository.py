@@ -5,6 +5,7 @@ from datetime import datetime, timezone, timedelta
 from hashlib import sha256
 import json
 from uuid import uuid4
+from urllib.parse import urlsplit
 
 from sqlalchemy import create_engine, select, insert, update, delete, and_, or_, inspect, text
 from sqlalchemy.dialects.mysql import insert as mysql_insert
@@ -14,6 +15,18 @@ import models as m
 from . import schema as s
 from .contracts import DynamicProduct, DynamicTask
 from .ocr_repository import OcrRepository
+from .sources import external_id, normalize_url, policy
+
+COMPARISON_LIMIT = 6
+REMOVED_PRODUCTS = '_removed_comparison_products'
+ADDED_COMPARISON_LINKS = '_added_comparison_links'
+
+
+def link_key(url):
+    canonical=normalize_url(url)
+    route=policy(urlsplit(canonical).hostname or '')
+    identifier=external_id(canonical)
+    return ('jd',identifier) if route and route[0]=='jd' and identifier else ('url',canonical)
 
 
 def utcnow(): return datetime.now(timezone.utc).replace(tzinfo=None)
@@ -72,7 +85,8 @@ class Repository(OcrRepository):
     def _task_wire(self,c,row):
         run=c.execute(select(s.run).where(s.run.c.run_id==row['active_run_id'])).mappings().one()
         docs=c.execute(select(s.document).where(s.document.c.run_id==run['run_id']).order_by(s.document.c.document_id)).mappings().all()
-        result=dict(task_id=row['task_id'],revision=row['revision'],inputs=row['inputs'],alternatives=row['alternatives'],constraints=row['constraints_json'],
+        constraints={k:v for k,v in row['constraints_json'].items() if k not in (REMOVED_PRODUCTS,ADDED_COMPARISON_LINKS)}
+        result=dict(task_id=row['task_id'],revision=row['revision'],inputs=row['inputs'],alternatives=row['alternatives'],constraints=constraints,
             active_run=self._run_wire(run),latest_result_id=row['latest_result_id'],result_is_current=bool(run['result_id'] and run['result_id']==row['latest_result_id'] and run['task_revision']==row['revision']),
             created_at=stamp(row['created_at']),updated_at=stamp(row['updated_at']),source_documents=[dict(document_id=d['document_id'],run_id=d['run_id'],source_kind=d['source_kind'],source_url=d['source_url'],platform_key=d['platform_key'],
                 fetch_status=d['fetch_status'],message=d['metadata_json'].get('message',''),collected_at=stamp(d['collected_at']),snapshot_sha256=d['snapshot_sha256'],parser_version=d['parser_version'],external_id=d['metadata_json'].get('external_id'),title=d['metadata_json'].get('title'),origin=d['metadata_json'].get('origin','user_input'),normalized_identity=d['metadata_json'].get('normalized_identity'),asset_id=d['metadata_json'].get('asset_id'),ocr_revision=d['metadata_json'].get('ocr_revision')) for d in docs])
@@ -108,18 +122,18 @@ class Repository(OcrRepository):
         c.execute(update(s.idempotency).where(s.idempotency.c.scope_hash==sk,s.idempotency.c.key_hash==kk).values(response_json=response))
 
     def _validate_inputs(self,c,owner,inputs,alternatives,taskid=None):
-        if len([i for i in inputs if i['kind']=='link'])>6: raise BackendError(422,'SOURCE_LIMIT','每个任务最多6个商品或测评链接。')
+        if len(inputs)>20: raise BackendError(422,'INPUT_LIMIT','资料已达20项，可在对比页移除不用的资料。')
+        selected=[item for alt in alternatives for item in alt['items']]
         for source in inputs:
             if source['kind']=='asset_ref':
                 self.validate_asset_input(c,owner,source,taskid)
-            if source['kind']=='product_ref': self._product_row(c,source['payload']['product_id'])
+            if source['kind']=='product_ref':selected.append(source['payload'])
         altids=[a['alternative_id'] for a in alternatives]
         if len(set(altids))!=len(altids): raise BackendError(422,'DUPLICATE_ALTERNATIVE','方案编号不能重复。')
-        for alt in alternatives:
-            for item in alt['items']:
-                self._product_row(c,item['product_id'])
-                if item.get('variant_id') and not c.execute(select(s.variant.c.variant_id).where(s.variant.c.variant_id==item['variant_id'],s.variant.c.product_id==item['product_id'])).first():
-                    raise BackendError(422,'UNKNOWN_VARIANT','配置不存在或不属于此产品。')
+        for item in selected:
+            self._product_row(c,item['product_id'])
+            if item.get('variant_id') and not c.execute(select(s.variant.c.variant_id).where(s.variant.c.variant_id==item['variant_id'],s.variant.c.product_id==item['product_id'])).first():
+                raise BackendError(422,'UNKNOWN_VARIANT','配置不存在或不属于此产品。')
         # Private, user-title-only products must not be discoverable through ID guessing.
         refs={i['payload']['product_id'] for i in inputs if i['kind']=='product_ref'} | {i['product_id'] for a in alternatives for i in a['items']}
         for pid in refs:
@@ -145,6 +159,87 @@ class Repository(OcrRepository):
             result=self._task_wire(c,self._task(c,owner,tid)); self._save_replay(c,sk,kk,result)
             return result
 
+    def _latest_comparison(self,c,task):
+        if not task['latest_result_id']:
+            return {}
+        return c.execute(select(s.result.c.result_json).where(
+            s.result.c.result_id==task['latest_result_id'],s.result.c.task_id==task['task_id'])).scalar() or {}
+
+    def _remove_comparison(self,c,task,body):
+        index=body.get('input_index')
+        if index is not None:
+            if index >= len(task['inputs']):
+                raise BackendError(404,'INPUT_NOT_FOUND','找不到这一项资料，请刷新对比。')
+            task['inputs']=[source for i,source in enumerate(task['inputs']) if i != index]
+            return
+        latest=self._latest_comparison(c,task)
+        alternatives=latest.get('alternatives',[])
+        removed=next((a for a in alternatives if a['alternative_id']==body['alternative_id']),None)
+        if not removed:
+            raise BackendError(404,'COMPARISON_ITEM_NOT_FOUND','找不到这个对比商品，请刷新对比。')
+        retained={item['product_id'] for a in alternatives if a['alternative_id']!=removed['alternative_id'] for item in a['items']}
+        product_ids={item['product_id'] for item in removed['items']}-retained
+        task['alternatives']=[a for a in task['alternatives'] if a['alternative_id']!=removed['alternative_id']]
+        excluded=set(task['constraints_json'].get(REMOVED_PRODUCTS,[]))
+        if not product_ids:
+            return
+        references=set(c.execute(select(s.association.c.source_product_id).where(
+            s.association.c.run_id==latest['run_id'],s.association.c.target_product_id.in_(product_ids),
+            s.association.c.decision.in_(('model_reference','exact_variant')),
+            s.association.c.source_product_id.is_not(None))).scalars())
+        # Previously attached model references remain usable as evidence without becoming standalone candidates.
+        task['constraints_json']={**task['constraints_json'],REMOVED_PRODUCTS:sorted(excluded | product_ids | (references-retained))}
+        # Only direct retailer links can be removed by SKU. Shared notes and reviews are independent inputs.
+        matched_links=set()
+        docs=c.execute(select(s.document.c.source_url,s.document.c.metadata_json,s.product_source.c.product_id)
+            .join(s.product_source).where(s.document.c.run_id==latest['run_id'],
+                s.document.c.source_kind=='retailer',s.product_source.c.product_id.in_(product_ids))).mappings()
+        for doc in docs:
+            url=doc['source_url']
+            if url and doc['metadata_json'].get('origin')!='ranked_catalog':
+                matched_links.add(link_key(url))
+            if (sku := doc['metadata_json'].get('external_id')) and url and policy(urlsplit(url).hostname or '')==('jd','retailer'):
+                matched_links.add(('jd',sku))
+        task['inputs']=[source for source in task['inputs'] if not (
+            source['kind']=='link' and link_key(source['payload']['url']) in matched_links or
+            source['kind']=='product_ref' and source['payload']['product_id'] in product_ids)]
+
+    def _append_comparison_inputs(self,c,task,new_inputs,add_to_comparison):
+        existing={link_key(i['payload']['url']) for i in task['inputs'] if i['kind']=='link'}
+        excluded=set(task['constraints_json'].get(REMOVED_PRODUCTS,[]))
+        alternatives=self._latest_comparison(c,task).get('alternatives',[])
+        full=len(alternatives)>=COMPARISON_LIMIT
+        compared={item['product_id'] for alternative in alternatives for item in alternative['items']}
+        for source in new_inputs:
+            if source['kind']!='link':
+                if source['kind']=='product_ref':
+                    pid=source['payload']['product_id']
+                    if full and pid not in compared:
+                        raise BackendError(422,'COMPARISON_LIMIT','已有6个对比商品，移除一个后即可继续添加。')
+                    excluded.discard(pid)
+                continue
+            url=normalize_url(source['payload']['url'])
+            identifier=link_key(url)
+            if identifier in existing:
+                raise BackendError(409,'LINK_ALREADY_ADDED','这个链接已在当前对比中。')
+            existing.add(identifier)
+            platform,kind=policy(urlsplit(url).hostname or '') or (None,None)
+            if (kind=='retailer' or add_to_comparison) and full:
+                raise BackendError(422,'COMPARISON_LIMIT','已有6个对比商品，移除一个后即可继续添加。')
+            if excluded and platform:
+                sku=external_id(url)
+                pid=c.execute(select(s.identity.c.product_id).where(s.identity.c.platform_key==platform,
+                    s.identity.c.identity_kind==('platform_sku' if sku else 'source_url'),
+                    s.identity.c.external_id==(sku or digest(url)))).scalar()
+                excluded.discard(pid)
+        if REMOVED_PRODUCTS in task['constraints_json']:
+            task['constraints_json']={**task['constraints_json'],REMOVED_PRODUCTS:sorted(excluded)}
+        if add_to_comparison:
+            additions=set(task['constraints_json'].get(ADDED_COMPARISON_LINKS,[]))
+            additions.update(normalize_url(source['payload']['url']) for source in new_inputs if source['kind']=='link')
+            task['constraints_json']={**task['constraints_json'],ADDED_COMPARISON_LINKS:sorted(additions)}
+        task['inputs']=task['inputs']+new_inputs
+
     def mutate(self,owner,key,taskid,revision,body,operation='patch',expected_run_id=None,agent_job_id=None):
         with self.engine.begin() as c:
             sk,kk,replay=self._replay(c,owner+'|'+operation+' '+taskid,key,body)
@@ -157,13 +252,20 @@ class Repository(OcrRepository):
                 if agent_state!='running':raise BackendError(409,'AGENT_STOPPED','Agent已停止。')
             if revision!=str(task['revision']): raise BackendError(412,'REVISION_CONFLICT','任务条件已改变，请先刷新。',current_revision=task['revision'])
             if operation=='append':
-                task['inputs']=task['inputs']+body['inputs']
-                if len(task['inputs'])>20: raise BackendError(422,'INPUT_LIMIT','每个任务最多20项输入。')
+                self._append_comparison_inputs(c,task,body['inputs'],body.get('add_to_comparison',False))
+            elif operation=='remove_comparison':
+                self._remove_comparison(c,task,body)
             elif operation=='ocr_review':
                 task['inputs']=self.review_asset_for_task(c,owner,task,body)
             elif operation=='patch':
-                if 'constraints' in body: task['constraints_json']=body['constraints']
+                if 'constraints' in body:
+                    comparison={k:v for k,v in task['constraints_json'].items() if k in (REMOVED_PRODUCTS,ADDED_COMPARISON_LINKS)}
+                    task['constraints_json']={**body['constraints'], **comparison}
                 if 'alternatives' in body: task['alternatives']=body['alternatives']
+            if operation=='remove_comparison' and ADDED_COMPARISON_LINKS in task['constraints_json']:
+                retained_links={normalize_url(i['payload']['url']) for i in task['inputs'] if i['kind']=='link'}
+                task['constraints_json']={**task['constraints_json'],ADDED_COMPARISON_LINKS:sorted(
+                    retained_links.intersection(task['constraints_json'][ADDED_COMPARISON_LINKS]))}
             self._validate_inputs(c,owner,task['inputs'],task['alternatives'],taskid)
             changed=operation!='refresh'
             oldrun=c.execute(select(s.run).where(s.run.c.run_id==task['active_run_id']).with_for_update()).mappings().one()
@@ -283,7 +385,9 @@ class Repository(OcrRepository):
             c.execute(insert(s.identity).values(identity_id=uid('identity'),product_id=pid,variant_id=None,platform_key=platform,external_id=external,identity_kind=identity_kind,verification_status='user_confirmed'))
             return pid
         url_key=digest(parsed.url)
-        prior=c.execute(select(s.identity.c.product_id).where(s.identity.c.platform_key==platform,s.identity.c.identity_kind=='source_url',s.identity.c.external_id==url_key)).scalar()
+        # A public ranking URL identifies a collection, not any one SKU.
+        product_page = parsed.origin != 'ranked_catalog'
+        prior=c.execute(select(s.identity.c.product_id).where(s.identity.c.platform_key==platform,s.identity.c.identity_kind=='source_url',s.identity.c.external_id==url_key)).scalar() if product_page else None
         # Learning a main SKU on the same source promotes an unresolved URL record,
         # rather than creating duplicates when an adapter improves. Conflicting known
         # SKUs do not automatically merge merely because a URL was reused.
@@ -292,7 +396,7 @@ class Repository(OcrRepository):
         if pid!=prior:
             c.execute(insert(s.product).values(product_id=pid,brand=parsed.brand,model_label=parsed.title[:300],category_key=parsed.category,
                 identity_status=parsed.identity_status,aliases=[],created_at=utcnow()))
-        if not prior and identity_kind!='source_url':
+        if product_page and not prior and identity_kind!='source_url':
             c.execute(insert(s.identity).values(identity_id=uid('identity'),product_id=pid,variant_id=None,platform_key=platform,external_id=url_key,identity_kind='source_url',verification_status='source_extracted'))
         c.execute(insert(s.identity).values(identity_id=uid('identity'),product_id=pid,variant_id=None,platform_key=platform,external_id=external,identity_kind=identity_kind,verification_status='source_extracted'))
         return pid
@@ -350,17 +454,30 @@ class Repository(OcrRepository):
         from .price_data import validity
         with self.engine.connect() as c:
             task=self._task(c,owner,taskid);runid=task['active_run_id'];quotes=[]
-            docs=c.execute(select(s.document).where(s.document.c.run_id==runid)).mappings().all()
+            # Keep the price view on the same result as the comparison. Removed
+            # products and rejected discoveries can still have source documents.
+            selected=c.execute(select(s.result.c.result_json).where(s.result.c.run_id==runid,
+                s.result.c.task_revision==task['revision'],s.result.c.result_id==task['latest_result_id'])).scalar()
+            active={i['product_id'] for alt in (selected or {}).get('alternatives',[]) for i in alt['items']}
+            docs=c.execute(select(s.document,s.product_source.c.product_id)
+                .join(s.product_source,s.product_source.c.document_id==s.document.c.document_id)
+                .where(s.document.c.run_id==runid)).mappings().all()
+            references={}
+            for row in c.execute(select(s.evidence.c.document_id,s.evidence.c.evidence_id,s.evidence.c.version)
+                    .join(s.document,s.document.c.document_id==s.evidence.c.document_id)
+                    .where(s.document.c.run_id==runid,s.evidence.c.metric_key=='purchase_cost')).mappings():
+                references.setdefault(row['document_id'],[]).append(dict(evidence_id=row['evidence_id'],version=row['version']))
             linked=c.execute(select(s.association.c.document_id,s.association.c.target_product_id)
                 .where(s.association.c.run_id==runid,s.association.c.decision.in_(('model_reference','exact_variant')))).mappings().all()
             for doc in docs:
-                pid=c.execute(select(s.product_source.c.product_id).where(s.product_source.c.document_id==doc['document_id'])).scalar()
-                refs=c.execute(select(s.evidence.c.evidence_id,s.evidence.c.version).where(s.evidence.c.document_id==doc['document_id'],s.evidence.c.metric_key=='purchase_cost')).mappings().all()
+                pid=doc['product_id']
+                refs=references.get(doc['document_id'],[])
                 for original in doc['metadata_json'].get('price_quotes',[]):
                     q=dict(original);q['selection']=validity(q,utcnow().replace(tzinfo=timezone.utc))
                     targets = ([row['target_product_id'] for row in linked if row['document_id']==doc['document_id']]
                                if q['quote_kind']=='official_store' else []) or [pid]
                     for target in dict.fromkeys(targets):
+                        if target not in active:continue
                         quotes.append(dict(**q,document_id=doc['document_id'],product_id=target,source_url=doc['source_url'],collected_at=stamp(doc['collected_at']),snapshot_sha256=doc['snapshot_sha256'],
                             freshness='image_capture_time_unknown' if doc['source_kind']=='asset' else 'fresh_snapshot' if (utcnow()-doc['collected_at']).total_seconds()<=300 else 'stale_snapshot',evidence_refs=[dict(r) for r in refs] if q['selection'] in ('single_offer','screenshot_confirmed') else []))
             quotes.sort(key=lambda q: (q['selection'] not in ('single_offer','screenshot_confirmed'),

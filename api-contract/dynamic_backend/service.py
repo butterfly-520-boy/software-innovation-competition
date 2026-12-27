@@ -13,17 +13,20 @@ from sqlalchemy import select, insert, update, delete
 import models as m
 from . import schema as s
 from .config import Settings
-from .repository import Repository, BackendError, digest, uid, utcnow, stamp, issue
+from .repository import ADDED_COMPARISON_LINKS, COMPARISON_LIMIT, REMOVED_PRODUCTS, Repository, BackendError, digest, uid, utcnow, stamp, issue
 from .sources import SourceCollector, ParsedSource, Fact, normalize_url, text_urls, PARSER_VERSION, POLICIES
-from .identification import identify,match_identity,metric_applicable,display_label,VERSION as IDENTITY_VERSION
+from .identification import CAPACITY_FIELDS,identify,listing_identity,match_identity,metric_applicable,display_label,VERSION as IDENTITY_VERSION
 from .discovery import OfficialDiscovery,Discovery
 from .media_discovery import MediaDiscovery
 from .socpk_data import SOCPKProvider
 from .socpk_efficiency import OFFICIAL_CHIP_FIELD, SOCPKChipEfficiency
 from .apple_store_price import discover_store_price
+from .dji_store_price import discover_dji_store_price
+from .iphone_memory import iphone_ram_reference
 from .review_library import supplemental_reviews
 from .public_data import PublicArtifact
 from .ocr_engine import LocalOCR,canonical_image
+from .storefront import jd_ranked_identities
 
 
 def meta(data): return dict(data=data,meta=dict(data_mode='live',request_id=uid('request')))
@@ -158,8 +161,6 @@ class Backend:
                 url=normalize_url(source['payload']['url'])
                 if url in seen: continue
                 seen.add(url)
-                if len(seen)>6:
-                    extra_issues.append(issue('source_limit','单次最多自动读取6个不同链接，其余输入保留。')); continue
                 parsed=self.collect(url,source['payload'].get('shared_title'),force=task.get('reason')=='refresh')
                 records.append((index,parsed))
             elif source['kind']=='asset_ref':
@@ -174,13 +175,17 @@ class Backend:
                 records.append((index,parsed))
             elif source['kind'] in ('query','text'):
                 for url in text_urls(source['payload']['text']):
-                    if url not in seen and len(seen)<6:
+                    if url not in seen and len(seen)<20:
                         seen.add(url); records.append((index,self.collect(url,force=task.get('reason')=='refresh')))
         for url in derived:
-            if url not in seen and len(seen)<6:
+            if url not in seen and len(seen)<20:
                 seen.add(url); records.append((0,self.collect(url,force=task.get('reason')=='refresh')))
+        unresolved = {parsed.external_id: index for index, parsed in records
+                      if parsed.platform == 'jd' and parsed.external_id and not parsed.title}
+        for sku, parsed in jd_ranked_identities(self, unresolved, force=task.get('reason')=='refresh').items():
+            records.append((unresolved[sku], parsed))
         for _,parsed in records:
-            parsed.identity=identify(parsed.title,parsed.brand,parsed.category,parsed.model_hint,parsed.source_kind)
+            parsed.identity=listing_identity(parsed)
         attempts=[];extra=0
         attempted_models=set()
         present_models={p.identity.model_key for _,p in records if p.identity.status=='identified'}
@@ -198,7 +203,7 @@ class Backend:
             matched=False
             for url in attempt.candidates[:1]:
                 parsed=self.collect(url,force=task.get('reason')=='refresh');parsed.origin='query_discovery'
-                parsed.identity=identify(parsed.title,parsed.brand,parsed.category,parsed.model_hint,parsed.source_kind)
+                parsed.identity=listing_identity(parsed)
                 matched=parsed.identity.status=='identified' and parsed.identity.model_key==requested.model_key
                 if not matched:
                     parsed.title=None;parsed.facts=[];parsed.status='missing_data';parsed.message='发现页面与请求机型不一致，未采用其字段。'
@@ -215,6 +220,25 @@ class Backend:
                     records.append((input_index,parsed))
                 attempts.extend((first_idx if found else -1,a) for a in lookups)
         initial_count=len(records)
+        ram_by_model = {}
+        for target_idx, (input_index, target) in enumerate(records[:initial_count]):
+            identity = target.identity
+            if identity.brand != 'Apple' or identity.category != 'phone' or not identity.model_key:
+                continue
+            if identity.attributes.get('ram_gb') or identity.attributes.get('ram_status') or any(
+                fact.key == 'ram_gb' for fact in target.facts
+            ):
+                continue
+            if identity.model_key not in ram_by_model:
+                if len(ram_by_model) >= 2:
+                    continue
+                reference = iphone_ram_reference(identity, self.fetch_public, force=task.get('reason')=='refresh')
+                ram_by_model[identity.model_key] = reference
+                if reference:
+                    records.append((input_index, reference))
+            reference = ram_by_model[identity.model_key]
+            if reference:
+                reference.for_records.append(target_idx)
         for target_idx in range(initial_count):
             target=records[target_idx][1]
             if target.source_kind=='manufacturer' or target.identity.status!='identified':continue
@@ -230,7 +254,7 @@ class Backend:
                 if extra>=4:
                     extra_issues.append(issue('discovery_limit','本次自动补查最多4个官方页面，其余候选已记录。'));break
                 parsed=self.collect(url,force=task.get('reason')=='refresh');parsed.origin='official_discovery';parsed.for_records=[target_idx]
-                parsed.identity=identify(parsed.title,parsed.brand,parsed.category,parsed.model_hint,parsed.source_kind)
+                parsed.identity=listing_identity(parsed)
                 records.append((records[target_idx][0],parsed));extra+=1
         media_targets=set();media_extra=0
         for target_idx in range(min(len(records),initial_count or len(records))):
@@ -301,21 +325,28 @@ class Backend:
         attempts.extend(chip_attempts)
         for ix, parsed in chip_records:
             records.append((records[ix][0], parsed))
-        price_models = set()
+        prices_by_config = {}
+        price_fetchers = {"Apple": discover_store_price, "DJI": discover_dji_store_price}
         for target_idx, (input_index, target) in enumerate(records[:initial_count]):
-            model = target.identity.model_key
-            if (not model or model in price_models or target.source_kind not in ("manufacturer", "retailer")
-                    or target.identity.brand != "Apple" or target.identity.category != "phone"
-                    or len(price_models) >= 2):
+            identity = target.identity
+            fetcher = price_fetchers.get(identity.brand)
+            if not identity.model_key or not fetcher or target.source_kind not in ("manufacturer", "retailer"):
                 continue
-            price_models.add(model)
-            if any(p.identity.model_key == model and any(q["selection"] == "single_offer" and q["currency"] == "CNY"
-                   for q in p.price_quotes) for _, p in records):
+            if identity.attributes.get("sales_region") not in (None, "china") or "ambiguous" in identity.attributes.values():
                 continue
-            quote = discover_store_price(target.identity, self.fetch_public, force=task.get("reason") == "refresh")
+            if any(q["selection"] == "single_offer" and q["currency"] == "CNY" for q in target.price_quotes):
+                continue
+            config = (identity.model_key, identity.attributes.get("storage_gb"), identity.attributes.get("package"))
+            if config not in prices_by_config:
+                if len(prices_by_config) >= 4:
+                    continue
+                quote = fetcher(identity, self.fetch_public, force=task.get("reason") == "refresh")
+                prices_by_config[config] = quote
+                if quote is not None:
+                    records.append((input_index, quote))
+            quote = prices_by_config[config]
             if quote is not None:
-                quote.for_records = [target_idx]
-                records.append((input_index, quote))
+                quote.for_records.append(target_idx)
         # Prepare files before transaction; DB snapshot links are published only with a fenced commit.
         for _,parsed in records:
             if parsed.raw is not None:
@@ -329,9 +360,15 @@ class Backend:
             if current['active_run_id']!=task['run_id'] or current['revision']!=task['revision'] or run['state']!='running' or run['lease_token']!=task['lease_token']:
                 return False # Superseded or lease lost: stale worker cannot publish.
             docs=[]; evidence=[]; products={}; problems=list(extra_issues);record_products={};profiles={};variants={};fact_lookup={};associations=[]
+            pinned = {}
+            selected_items = [item for alt in task['alternatives'] for item in alt['items']]
+            selected_items.extend(src['payload'] for src in task['inputs'] if src['kind']=='product_ref')
+            for item in selected_items:
+                if item.get('variant_id'):
+                    pinned.setdefault(item['product_id'],set()).add(item['variant_id'])
             for record_idx,(input_index,parsed) in enumerate(records):
                 did=uid('document'); collected=datetime.fromisoformat(parsed.collected_at).replace(tzinfo=None) if parsed.collected_at else utcnow()
-                identity=getattr(parsed,'identity',identify(parsed.title,parsed.brand,parsed.category,parsed.model_hint,parsed.source_kind))
+                identity=getattr(parsed,'identity',None) or listing_identity(parsed)
                 metadata=dict(message=parsed.message,title=parsed.title,input_index=input_index,external_id=parsed.external_id,origin=parsed.origin,normalized_identity=identity.wire(),price_quotes=parsed.price_quotes,video_metadata=parsed.video_metadata)
                 if parsed.source_kind=='asset':metadata.update(asset_id=parsed.asset_id,ocr_revision=parsed.ocr_revision)
                 storage=getattr(parsed,'storage_key',None)
@@ -349,15 +386,26 @@ class Backend:
                     from .identification import Identity
                     self.repo._product_visible(c,task['guest_session_hash'],target)
                     pid=target;raw=c.execute(select(s.profile.c.normalized_json).where(s.profile.c.product_id==pid)).scalar()
-                    identity=Identity(**raw) if raw else identity
-                    variants[pid]=None
+                    current_identity=Identity(**raw) if raw else identity
+                    if (identity.status==current_identity.status=='identified'
+                            and match_identity(current_identity,identity)[0] in ('rejected','ambiguous')):
+                        problems.append(issue('variant_mismatch','截图中的配置与本轮商品不一致，已保留原图，未采用该报价。'))
+                        continue
+                    identity=current_identity
+                    variants.setdefault(pid,None)
                 else:
                     pid=self.repo.save_product(c,parsed);variants[pid]=self.repo.save_profile(c,pid,identity)
+                # An indexed URL can switch configurations between visits. When
+                # an explicit variant is pinned, withhold any unverified snapshot
+                # (including its offer) rather than binding it by product ID only.
+                if pid in pinned and pinned[pid] != {variants[pid]}:
+                    problems.append(issue('variant_mismatch','来源未能核实选中的商品配置，请重新选择容量、销售版本或套装。'))
+                    continue
                 products.setdefault(pid,parsed);record_products[record_idx]=pid;profiles[pid]=identity
                 c.execute(insert(s.product_source).values(product_id=pid,document_id=did))
                 dedup={}
                 facts=list(parsed.facts)
-                if identity.status=='identified':facts.append(Fact('listing_title','来源商品标题',dict(kind='text',value=parsed.title),('截图核对商品名：' if parsed.source_kind=='asset' else '页面标题：')+parsed.title,
+                if identity.status=='identified' or CAPACITY_FIELDS.keys() & identity.attributes.keys():facts.append(Fact('listing_title','来源商品标题',dict(kind='text',value=parsed.title),('截图核对商品名：' if parsed.source_kind=='asset' else '页面标题：')+parsed.title,
                     [dict(key='ocr_model_version',label='OCR模型',value=dict(kind='text',value=parsed.ocr_model_version))] if parsed.source_kind=='asset' else []))
                 for fact in facts:
                     dedup.setdefault(fact.key,[]).append(fact)
@@ -397,7 +445,7 @@ class Backend:
                 if parsed.source_kind not in ('manufacturer','media'):continue
                 spid=record_products.get(source_idx)
                 targets={record_products[t] for t in parsed.for_records if t in record_products}
-                if spid:
+                if spid and not (parsed.origin == 'official_discovery' and parsed.price_quotes):
                     targets.update(pid for pid in primary if pid!=spid and profiles[pid].model_key and profiles[pid].model_key==profiles[spid].model_key)
                 for target_pid in targets:
                     if spid:
@@ -411,16 +459,30 @@ class Backend:
                 details=dict(status=attempt.status,message=attempt.message,model_key=attempt.model_key,index_url=attempt.index_url,candidates=attempt.candidates,index_sha256=attempt.index_sha256,index_storage_key=attempt.index_storage_key,provider=attempt.provider,steps=attempt.steps)
                 c.execute(insert(s.discovery).values(attempt_id=uid('discovery'),task_id=task['task_id'],run_id=task['run_id'],target_product_id=record_products.get(target_idx),details_json=details,created_at=utcnow()))
                 if attempt.status not in ('found','provided'):problems.append(issue('discovery_'+attempt.status,attempt.message,attempt.status=='unavailable'))
+            removed=set(task['constraints_json'].get(REMOVED_PRODUCTS,[]))
             alternatives=list(task['alternatives'])
             for source in task['inputs']:
-                if source['kind']=='product_ref' and not any(source['payload']['product_id']==i['product_id'] for a in alternatives for i in a['items']):
+                if source['kind']=='product_ref' and source['payload']['product_id'] not in removed and not any(source['payload']['product_id']==i['product_id'] for a in alternatives for i in a['items']):
                     pid=source['payload']['product_id']; p=self.repo._product_row(c,pid)
                     alternatives.append(dict(alternative_id=uid('alternative'),label=p['model_label'],items=[dict(product_id=pid,variant_id=source['payload'].get('variant_id'),quantity=1)]))
             referenced={i['product_id'] for a in alternatives for i in a['items']}
-            if not alternatives:
-                alternatives=[dict(alternative_id=uid('alternative'),label=display_label(profiles[pid],products[pid].title),items=[dict(product_id=pid,variant_id=variants[pid],quantity=1)]) for pid in products if pid in primary]
+            selected_links=set(task['constraints_json'].get(ADDED_COMPARISON_LINKS,[]))
+            selected={
+                pid for ix,pid in record_products.items()
+                if records[ix][1].origin in ('user_input','ranked_catalog') and
+                0<=records[ix][0]<len(task['inputs']) and
+                task['inputs'][records[ix][0]]['kind']=='link' and
+                normalize_url(task['inputs'][records[ix][0]]['payload']['url']) in selected_links
+            }
+            automatic=primary if not alternatives else primary & selected
+            alternatives.extend(dict(alternative_id=uid('alternative'),label=display_label(profiles[pid],products[pid].title),
+                items=[dict(product_id=pid,variant_id=variants[pid],quantity=1)])
+                for pid in products if pid in automatic-removed-referenced)
+            if len(alternatives)>COMPARISON_LIMIT:
+                alternatives=alternatives[:COMPARISON_LIMIT]
+                problems.append(issue('comparison_limit','对比最多同时展示6个商品；可从对比页移除商品或资料。'))
             now=utcnow()
-            if not alternatives:
+            if not alternatives and task['inputs'] and not removed:
                 if any(i['kind']=='asset_ref' for i in task['inputs']):
                     message='截图已保存。请打开截图核对页，确认型号、金额类型和关联商品后继续分析。'
                 elif any(i['kind']=='link' for i in task['inputs']):

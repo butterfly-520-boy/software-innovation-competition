@@ -15,18 +15,34 @@ def configure(b,revision_mismatch=False):
     calls=[];capture=copy.deepcopy(CAP)
     if revision_mismatch:capture['battery_data']['dataVersion']='changed'
     ids={row['meta']['videoUrl'].split('/video/')[1].split('/')[0]:row['name'] for row in capture['battery_meta']['series']}
+    ifixit_models={
+        '/api/2.0/wikis/CATEGORY/iPhone_16_Pro':'iPhone 16 Pro',
+        '/api/2.0/wikis/CATEGORY/iPhone_17_Pro':'iPhone 17 Pro',
+        '/api/2.0/wikis/CATEGORY/iPhone_17_Pro_Max':'iPhone 17 Pro Max',
+    }
     def transport(url):
         calls.append(url);p=urlsplit(url)
+        if p.hostname=='www.ifixit.com' and p.path in ifixit_models:
+            # This media fixture supplies the exact model page without a RAM field.
+            title=ifixit_models[p.path]
+            return json.dumps({'namespace':'CATEGORY','title':title,'contents_raw':f'== {title} ==\nDevice overview.'}).encode(),url
+        if p.hostname=='www.apple.com.cn' and p.path in ('/shop/buy-iphone/iphone-16-pro','/shop/buy-iphone/iphone-17-pro'):
+            # A storefront response without an offer for the requested configuration.
+            return b'<html><head><title>Apple Store</title></head><body>No matching configuration offered.</body></html>',url
         if p.hostname=='item.jd.com':
             name='iPhone 17 Pro Max 512GB' if p.path=='/20002.html' else 'iPhone 17 Pro 256GB'
             return ('<script type="application/ld+json">'+json.dumps({'@type':'Product','name':'Apple '+name,'brand':'Apple','category':'phone','sku':p.path[1:-5]})+'</script>').encode(),url
         if p.hostname=='socpk.com':
             key=('battery' if 'battery-life' in p.path else 'charge')+('_data' if p.path.endswith('/data') else '_meta')
             return json.dumps(capture[key],ensure_ascii=False).encode(),url
-        if p.hostname=='api.bilibili.com':
-            bvid=parse_qs(p.query)['bvid'][0]
+        if p.hostname=='api.bilibili.com' and p.path=='/x/web-interface/view':
+            bvid=parse_qs(p.query).get('bvid',[''])[0]
             if bvid=='BV1yXtjeSEDZ':return (FIX/'bilibili-mediastorm-public.json').read_bytes(),url
-            return json.dumps({'code':0,'data':{'bvid':bvid,'title':'极客湾测试录像 Apple '+ids[bvid],'owner':{'mid':3546579269060966,'name':'极客湾测试录像'},'duration':99999,'pages':[],'subtitle':{'list':[]}}},ensure_ascii=False).encode(),url
+            if bvid=='BV16kJkzpE3k':
+                # The known editorial supplement is absent from this controlled video catalogue.
+                return b'{"code":-404,"message":"Video unavailable"}',url
+            if bvid in ids:
+                return json.dumps({'code':0,'data':{'bvid':bvid,'title':'极客湾测试录像 Apple '+ids[bvid],'owner':{'mid':3546579269060966,'name':'极客湾测试录像'},'duration':99999,'pages':[],'subtitle':{'list':[]}}},ensure_ascii=False).encode(),url
         raise AssertionError('Unexpected controlled request')
     b.collector=SourceCollector(transport);b.socpk=SOCPKProvider(b.fetch_public)
     class NoOfficial:

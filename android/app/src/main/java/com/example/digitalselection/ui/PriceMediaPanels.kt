@@ -13,6 +13,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.digitalselection.model.*
+import com.example.digitalselection.shopping.canCheckJdPhone
 import java.time.Instant
 import kotlinx.coroutines.delay
 
@@ -27,17 +28,18 @@ private fun DataPanel(title: String, tag: String, content: @Composable ColumnSco
     }
 }
 
-internal fun candidateQuote(state: AnalysisState, alternative: Alternative): PriceQuote? =
-    state.prices?.quotes.orEmpty().asSequence()
-        .filter { it.productId == alternative.productId && it.currency == "CNY" &&
-            it.selection in setOf("single_offer", "screenshot_confirmed") }
-        .sortedWith(compareBy<PriceQuote>({ it.isStale() }, { it.quoteKind == "official_store" }, { it.amount }))
-        .firstOrNull()
+@Composable
+private fun priceClock(state: AnalysisState): Instant {
+    var now by remember(state.prices, state.observedJdPrices) { mutableStateOf(Instant.now()) }
+    LaunchedEffect(state.prices, state.observedJdPrices) { while (true) { delay(5_000); now = Instant.now() } }
+    return now
+}
 
 @Composable
 internal fun CandidatePriceStrip(state: AnalysisState, onOpenPrice: () -> Unit) {
     val alternatives = state.result?.alternatives.orEmpty()
     if (alternatives.isEmpty()) return
+    val now = priceClock(state)
     val c = MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
         Text("候选与报价", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -46,24 +48,25 @@ internal fun CandidatePriceStrip(state: AnalysisState, onOpenPrice: () -> Unit) 
     androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         items(alternatives.size) { index ->
             val item = alternatives[index]
-            val observed = state.observedJdPrices[item.id]
-            val quote = candidateQuote(state, item)
+            val choice = state.priceChoice(item, now)
+            val observed = choice.observed
+            val quote = choice.quote
             Surface(modifier = Modifier.width(170.dp).heightIn(min = 127.dp), shape = RoundedCornerShape(15.dp),
-                color = if (index == 0) c.primaryContainer else c.surface, onClick = onOpenPrice) {
+                color = if (index == 0) c.tertiaryContainer else c.surface, onClick = onOpenPrice) {
                 Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(item.label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 2)
                     Text(when {
                         observed != null -> "¥ ${observed.amount.stripTrailingZeros().toPlainString()}"
                         quote != null -> "¥ ${quote.amount.stripTrailingZeros().toPlainString()}"
                         state.pricesLoading -> "报价读取中"
-                        else -> "待查报价"
+                        choice.problem != null -> choice.problem
+                        state.pricesError != null -> "报价读取失败"
+                        else -> "暂无公开报价"
                     }, style = if (observed != null || quote != null) MaterialTheme.typography.titleLarge else MaterialTheme.typography.bodyMedium,
-                        color = c.primary, fontWeight = FontWeight.SemiBold)
+                        color = c.tertiary, fontWeight = FontWeight.SemiBold)
                     val label = when {
-                        observed != null -> "京东 App 页面显示"
-                        quote?.quoteKind == "official_store" -> quote.configuration ?: "官网整机价"
-                        quote?.quoteKind == "screenshot_claim" -> "已核对的截图"
-                        quote != null -> if (quote.isStale()) "历史网页报价" else "公开网页标价"
+                        observed != null -> listOfNotNull("京东", choice.spec.storage?.let { "$it GB" }, observed.label).joinToString(" · ")
+                        quote != null -> quote.configuration ?: if (quote.quoteKind == "official_store") "官网整机价" else "公开网页标价"
                         else -> "打开价格页查来源"
                     }
                     Text(label, color = c.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
@@ -75,22 +78,40 @@ internal fun CandidatePriceStrip(state: AnalysisState, onOpenPrice: () -> Unit) 
 
 @Composable
 fun PricePanel(state: AnalysisState, onReload: () -> Unit, onEvidence: (List<EvidenceRef>) -> Unit,
-    onScreenshot: (String)->Unit = {}, darkTheme: Boolean = false, onCapture: () -> Unit = {}) {
-    var clock by remember { mutableStateOf(Instant.now()) }
-    LaunchedEffect(state.prices) { while (true) { clock = Instant.now(); delay(30_000) } }
+    onScreenshot: (String)->Unit = {}, darkTheme: Boolean = false, onCapture: () -> Unit = {},
+    onReadJd: (Alternative) -> Unit = {}, readingJd: String? = null, readMessage: String? = null, onStopJd: () -> Unit = {}) {
+    val clock = priceClock(state)
     val result = state.result ?: return
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
     Column(Modifier.testTag("prices_panel"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             Text("报价与配置", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-            TextButton(onClick = onReload, enabled = !state.pricesLoading, modifier = Modifier.testTag("reload_reports")) { Text("刷新读取") }
+            TextButton(onClick = onReload, enabled = !state.pricesLoading && !state.busy,
+                modifier = Modifier.testTag("reload_reports")) { Text("重新查价") }
         }
         if (state.pricesLoading) LinearProgressIndicator(Modifier.fillMaxWidth().testTag("prices_loading"))
         state.pricesError?.let { Text(it, color = colors.error, modifier = Modifier.testTag("prices_error")) }
+        readMessage?.let {
+            Text(it, style = MaterialTheme.typography.bodyMedium)
+            if (readingJd != null) TextButton(onClick = onStopJd) { Text("停止读取京东") }
+        }
         if (!state.resultIsCurrent) {
             Text("正在更新商品资料。")
             return@Column
+        }
+        if (result.alternatives.size > 1 && !state.pricesLoading) {
+            val choices = result.alternatives.map { state.priceChoice(it, clock) }
+            val advice = priceGuidance(choices)
+            Surface(Modifier.fillMaxWidth().testTag("price_comparison_check"), shape = RoundedCornerShape(16.dp),
+                color = if (advice.isEmpty()) colors.surfaceContainer else colors.secondaryContainer) {
+                Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text(if (advice.isEmpty()) "标价参考 · 结算前核对" else "先核对，再比价",
+                        style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    if (advice.isEmpty()) Text("逐项确认版本、库存和运费，实际支付金额以结算页为准。", style = MaterialTheme.typography.bodyMedium)
+                    advice.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                }
+            }
         }
         result.alternatives.forEach { option ->
             val quotes = state.prices?.quotes.orEmpty().filter { it.productId == option.productId }
@@ -101,9 +122,12 @@ fun PricePanel(state: AnalysisState, onReload: () -> Unit, onEvidence: (List<Evi
                 Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     Text(option.label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     if (observed != null) {
-                        Text("¥ ${observed.amount.stripTrailingZeros().toPlainString()}", color = colors.primary,
+                        Text("¥ ${observed.amount.stripTrailingZeros().toPlainString()}", color = colors.tertiary,
                             style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                        Text("京东 App 页面显示 · ${localTimestamp(observed.observedAt)}", style = MaterialTheme.typography.labelMedium)
+                        Text("京东 App · ${observed.label} · ${localTimestamp(observed.observedAt)}", style = MaterialTheme.typography.labelMedium)
+                        if (!observed.recent(clock)) {
+                            Text("历史页面价 · 请重新去京东核价", style = MaterialTheme.typography.labelLarge, color = colors.error)
+                        }
                         Text(observed.title, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                     }
                     quotes.forEach { q ->
@@ -112,14 +136,19 @@ fun PricePanel(state: AnalysisState, onReload: () -> Unit, onEvidence: (List<Evi
                             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(q.configuration ?: q.seller ?: "公开来源", style = MaterialTheme.typography.labelLarge)
+                                if (!q.configuration.isNullOrBlank() && !q.seller.isNullOrBlank()) {
+                                    Text(q.seller, color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+                                }
                                 Text("${if (q.quoteKind == "screenshot_claim") "截图上传" else "页面采集"} · ${localTimestamp(q.collectedAt)}",
                                     style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                             }
                             Text("${if (q.currency == "CNY") "¥" else q.currency} ${q.amount.stripTrailingZeros().toPlainString()}",
-                                color = colors.primary, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                                color = colors.tertiary, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
                                 modifier = Modifier.testTag("price_amount_${q.key}"))
                         }
-                        Text(q.statusText(clock), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
+                        val reason = q.blockReason(clock) ?: if (q.conflictsWith(result, option)) "与所选配置不符，仅供参考" else null
+                        Text(reason ?: q.statusText(clock), style = MaterialTheme.typography.bodySmall,
+                            color = if (reason == null) colors.onSurfaceVariant else colors.error,
                             modifier = Modifier.testTag("price_status_${q.key}"))
                         Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                             q.sourceUrl?.let { url -> TextButton(onClick = { showShoppingSource(context, url, darkTheme) }) { Text("商家原页") } }
@@ -130,9 +159,14 @@ fun PricePanel(state: AnalysisState, onReload: () -> Unit, onEvidence: (List<Evi
                         }
                     }
                     if (observed == null && quotes.isEmpty() && !state.pricesLoading) {
-                        Text("公开来源没有返回这款的整机价。", color = colors.onSurfaceVariant,
+                        Text(if (state.pricesError != null) "读取失败，可重新查价。"
+                            else "未取得该配置的公开报价。", color = colors.onSurfaceVariant,
                             style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("prices_empty"))
-                        TextButton(onClick = onCapture) { Text("读取京东商品页金额") }
+                        if (!canCheckJdPhone(option.label)) TextButton(onClick = onCapture) { Text("从京东 App 读取页面价") }
+                    }
+                    if (canCheckJdPhone(option.label)) {
+                        TextButton(onClick = { onReadJd(option) }, enabled = readingJd != option.id && !state.busy,
+                            modifier = Modifier.testTag("read_jd_price_${option.id}")) { Text("去京东核价") }
                     }
                 }
             }

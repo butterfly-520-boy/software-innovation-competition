@@ -2,12 +2,13 @@
 from concurrent.futures import ThreadPoolExecutor
 from html import unescape
 from html.parser import HTMLParser
+from http.client import HTTPException
 import re
 from urllib.parse import urlencode, urljoin, urlsplit
 
 from .agent_model import AgentModel, ModelFailure
 from .identification import identify, key
-from .sources import SourceFailure
+from .sources import ParsedSource, SourceFailure
 
 
 JD_CHANNELS = (
@@ -144,6 +145,40 @@ def jd_catalog(backend, force=False, page=1):
     with ThreadPoolExecutor(max_workers=5) as pool:
         rows = list(pool.map(channel, JD_CHANNELS))
     return {"categories": [row for row, _ in rows], "next_page": page + 1 if any(more for _, more in rows) else None}
+
+
+def jd_ranked_identities(backend, skus, force=False):
+    """Recover exact SKU titles from independent public rank pages, without taking a price from them."""
+    if not skus:
+        return {}
+
+    def read(entry):
+        category, _, rank_id = entry
+        try:
+            url = f"https://www.jd.com/phb/{rank_id}.html"
+            artifact = backend.fetch_public(url, force=force, max_age_seconds=300)
+            parser = RankingCards()
+            parser.feed(artifact.raw.decode("utf-8"))
+        except (ValueError, OSError, HTTPException, SourceFailure, KeyError):
+            return []
+        return [
+            ParsedSource(artifact.url, "jd", "retailer", "metadata_only",
+                         "商品标题由京东公开榜单中的相同 SKU 确认；榜单未提供报价。",
+                         title=record["title"], brand=record.get("brand"), category=category, external_id=sku,
+                         identity_status="source_extracted", raw=artifact.raw, collected_at=artifact.collected_at,
+                         origin="ranked_catalog")
+            for sku, record in parser.records.items() if sku in skus and record.get("title")
+        ]
+
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        entries = [candidate for part in pool.map(read, JD_CHANNELS) for candidate in part]
+    matches = {}
+    conflicts = set()
+    for entry in entries:
+        prior = matches.setdefault(entry.external_id, entry)
+        if prior.title != entry.title:
+            conflicts.add(entry.external_id)
+    return {sku: entry for sku, entry in matches.items() if sku not in conflicts}
 
 
 class VideoSearchCards(HTMLParser):

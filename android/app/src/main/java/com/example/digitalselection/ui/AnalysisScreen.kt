@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalContext
 import android.content.ClipboardManager
+import android.content.Intent
 import android.net.Uri
 import androidx.compose.ui.Alignment
 import kotlinx.coroutines.CancellationException
@@ -42,6 +43,8 @@ import com.example.digitalselection.offline.*
 import kotlinx.coroutines.CoroutineScope
 import com.example.digitalselection.data.IncomingShare
 import com.example.digitalselection.data.readScreenshotBytes
+import com.example.digitalselection.shopping.JD_PACKAGE
+import com.example.digitalselection.shopping.JdReader
 import java.math.BigDecimal
 import java.net.URI
 import kotlinx.coroutines.launch
@@ -58,6 +61,9 @@ fun AnalysisScreen(controller: AnalysisCoordinator, baseUrl: String, onAddress: 
     var metricView by rememberSaveable { mutableIntStateOf(0) }
     var page by rememberSaveable(controller) { mutableStateOf(WorkspacePage.Shop) }
     var showNewResult by rememberSaveable(controller) { mutableStateOf(autoAnalyze) }
+    var shelfAdding by rememberSaveable(controller) { mutableStateOf(false) }
+    var shelfProductCount by rememberSaveable(controller) { mutableIntStateOf(0) }
+    val shelfMessages = remember { SnackbarHostState() }
     var scenarioName by rememberSaveable { mutableStateOf(initialScenario.name) }
     val scenario = DemoScenario.valueOf(scenarioName)
     var showConnection by rememberSaveable { mutableStateOf(false) }
@@ -65,7 +71,8 @@ fun AnalysisScreen(controller: AnalysisCoordinator, baseUrl: String, onAddress: 
     var lastShelfTitle by rememberSaveable { mutableStateOf<String?>(null) }
     var showSearch by rememberSaveable(controller) { mutableStateOf(!live) }
     var showAgent by rememberSaveable { mutableStateOf(false) }
-    var pendingRefs by remember { mutableStateOf<List<EvidenceRef>>(emptyList()) }
+    var showAgentLink by remember(state.task?.id, state.result?.id, state.resultIsCurrent) { mutableStateOf(false) }
+    var pendingRefs by remember(state.task?.id, state.result?.id, state.resultIsCurrent) { mutableStateOf<List<EvidenceRef>>(emptyList()) }
     val result = state.result
     val purchaseAdviceCache = remember(controller, result?.id) { mutableStateMapOf<BuyingPriority, AgentPurchaseAdvice>() }
     val context = LocalContext.current
@@ -75,6 +82,62 @@ fun AnalysisScreen(controller: AnalysisCoordinator, baseUrl: String, onAddress: 
     var needProductName by rememberSaveable { mutableStateOf(false) }
     var supplementaryName by rememberSaveable { mutableStateOf("") }
     var importError by remember { mutableStateOf<String?>(null) }
+    val jdReader by JdReader.state.collectAsStateWithLifecycle()
+    var quoteTarget by rememberSaveable(controller) { mutableStateOf<String?>(null) }
+    var quoteResultId by rememberSaveable(controller) { mutableStateOf<String?>(null) }
+    var quoteStartedAt by rememberSaveable(controller) { mutableLongStateOf(0L) }
+    var quoteMessage by remember(controller) { mutableStateOf<String?>(null) }
+    LaunchedEffect(quoteTarget, quoteStartedAt) {
+        if (quoteTarget == null) return@LaunchedEffect
+        kotlinx.coroutines.delay((quoteStartedAt + 300_000L - System.currentTimeMillis()).coerceIn(0L, 300_000L))
+        quoteTarget = null
+        quoteMessage = "本次核价已超时，请再点一次「去京东核价」。"
+        JdReader.setMonitoring(false)
+    }
+    LaunchedEffect(quoteTarget, jdReader.products, state.result?.id, state.resultIsCurrent) {
+        val id = quoteTarget ?: return@LaunchedEffect
+        val expected = quoteResultId
+        if (!state.resultIsCurrent || expected == null || state.result?.id != expected) {
+            quoteTarget = null
+            quoteMessage = "对比已更新，请重新选择要核价的商品。"
+            JdReader.setMonitoring(false)
+            return@LaunchedEffect
+        }
+        val latest = jdReader.products.firstOrNull()?.takeIf { it.capturedAt >= quoteStartedAt } ?: return@LaunchedEffect
+        if (controller.recordJdPrice(id, latest, expected)) {
+            quoteTarget = null
+            quoteMessage = null
+            JdReader.setMonitoring(false)
+        } else {
+            quoteMessage = "尚未读到匹配的整机价，请在详情页选定同一型号和容量，并确认价格可见。"
+        }
+    }
+    fun startJdPriceLookup(option: Alternative) {
+        if (!jdReader.connected) {
+            page = WorkspacePage.Picks
+            return
+        }
+        val itemUrl = state.task?.sources.orEmpty().firstNotNullOfOrNull { source ->
+            if (source.platform == "jd" && result?.acceptsObservation(option, source.title.orEmpty()) == true) {
+                JdCatalogRoutes.productUrl(source.url) ?: source.sku?.takeIf { it.matches(Regex("[0-9]{6,16}")) }
+                    ?.let { "https://item.jd.com/$it.html" }
+            } else null
+        }
+        val deviceApp = context.packageManager.getLaunchIntentForPackage(JD_PACKAGE)
+        val detail = itemUrl?.let { Intent(Intent.ACTION_VIEW, Uri.parse(it)).setPackage(JD_PACKAGE) }
+        quoteTarget = option.id
+        quoteResultId = result?.id
+        quoteStartedAt = System.currentTimeMillis()
+        JdReader.setMonitoring(true)
+        val opened = listOfNotNull(detail, deviceApp).any { intent -> runCatching { context.startActivity(intent) }.isSuccess }
+        if (opened) {
+            quoteMessage = "在京东打开${option.label}的商品详情，再返回这里看页面价。"
+        } else {
+            quoteTarget = null
+            quoteMessage = "尚未打开京东 App。"
+            JdReader.setMonitoring(false)
+        }
+    }
     fun importedLink(): IncomingShare? {
         val clip = context.getSystemService(ClipboardManager::class.java)?.primaryClip
         val text = clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
@@ -88,11 +151,12 @@ fun AnalysisScreen(controller: AnalysisCoordinator, baseUrl: String, onAddress: 
     val phoneModel=remember { PhoneModel(context.applicationContext) }
     val offlineController=remember(offlineStore){OfflineController(offlineStore,phoneModel,offlineScopeJob)}
     var savedOffline by remember { mutableStateOf(false) }
-    LaunchedEffect(state.result?.id,state.audit?.resultId){
+    LaunchedEffect(state.result?.id,state.audit?.resultId,state.resultIsCurrent,state.observedJdPrices){
         savedOffline=false
         val r=state.result;val a=state.audit
-        if(r!=null && a!=null && r.id==a.resultId && r.mode=="live") {
-            savedOffline=runCatching { withContext(Dispatchers.IO){offlineStore.save(r,a)};true }.getOrDefault(false)
+        if(state.resultIsCurrent && r!=null && a!=null && r.id==a.resultId && r.mode=="live") {
+            val observations = state.observedJdPrices
+            savedOffline=runCatching { withContext(Dispatchers.IO){offlineStore.save(r,a,r.deviceChecks(observations))};true }.getOrDefault(false)
         }
     }
     DisposableEffect(phoneModel){onDispose{phoneModel.cancel();CoroutineScope(Dispatchers.IO).launch { phoneModel.unload() }}}
@@ -105,7 +169,10 @@ fun AnalysisScreen(controller: AnalysisCoordinator, baseUrl: String, onAddress: 
         if (offlineOpen) closeOffline() else page = WorkspacePage.Shop
     }
     if (offlineOpen) {
-        OfflineScreen(offlineController, closeOffline)
+        OfflineScreen(offlineController, closeOffline, result?.id?.takeIf { savedOffline && state.resultIsCurrent }) { refs ->
+            closeOffline()
+            if (refs.size == 1) controller.openEvidence(refs.single()) else pendingRefs = refs.distinct()
+        }
         return
     }
     val screenScope = rememberCoroutineScope()
@@ -168,13 +235,34 @@ fun AnalysisScreen(controller: AnalysisCoordinator, baseUrl: String, onAddress: 
         }
     }
     LaunchedEffect(state.run?.state) {
-        if (state.run?.state == "needs_confirmation") page = if (live) WorkspacePage.Picks else WorkspacePage.Shop
+        if (state.run?.state == "needs_confirmation" && !(live && page == WorkspacePage.Shop) &&
+            page != WorkspacePage.Compare) page = if (live) WorkspacePage.Picks else WorkspacePage.Shop
+    }
+    LaunchedEffect(shelfAdding, state.busy) {
+        if (shelfAdding && !state.busy) {
+            val message = state.error ?: when {
+                state.run?.state == "needs_confirmation" -> "暂未识别商品，可在对比页管理已导入资料。"
+                state.result?.alternatives.orEmpty().size > shelfProductCount -> "已加入对比"
+                else -> "对比商品未增加，可查看已导入资料。"
+            }
+            if (shelfMessages.showSnackbar(message, actionLabel = "查看对比", withDismissAction = true) == SnackbarResult.ActionPerformed) {
+                page = WorkspacePage.Compare
+                resultTab = 0
+            }
+            shelfAdding = false
+        }
     }
 
-    val resultVisible = page == WorkspacePage.Compare && result != null
+    val emptyComparison = result?.alternatives.isNullOrEmpty()
+    LaunchedEffect(page, emptyComparison, resultTab) {
+        if (page == WorkspacePage.Compare && emptyComparison && resultTab != 0) resultTab = 0
+    }
+
+    val resultVisible = page == WorkspacePage.Compare && !emptyComparison
     val listKey = if (resultVisible) "compare_$resultTab" else page.key
     Scaffold(
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
+        snackbarHost = { SnackbarHost(shelfMessages) },
         topBar = {
             Column {
                 WorkspaceAppBar(page) { page = WorkspacePage.Tools }
@@ -183,14 +271,14 @@ fun AnalysisScreen(controller: AnalysisCoordinator, baseUrl: String, onAddress: 
         },
         bottomBar = { WorkspaceNavBar(page) { page = it } }
     ) { padding ->
-        WorkspaceBackdrop(ambient = page != WorkspacePage.Compare) {
+        WorkspaceBackdrop(accent = page.accent) {
             routeState.SaveableStateProvider(listKey) {
                 if (page == WorkspacePage.Shop && live) {
                     DigitalStorefront(controller, shelf, state.busy || state.screenshotBusy,
                         onProduct = { item ->
                             lastShelfTitle = item.title
-                            showNewResult = true
-                            page = WorkspacePage.Picks
+                            shelfProductCount = state.result?.alternatives.orEmpty().size
+                            shelfAdding = true
                             controller.importShared(IncomingShare(item.title, item.url, "catalog"), append = state.task != null)
                         },
                         onVideos = { page = WorkspacePage.Reviews },
@@ -207,7 +295,7 @@ fun AnalysisScreen(controller: AnalysisCoordinator, baseUrl: String, onAddress: 
                                 LiveShoppingHome(state.task != null, state.busy || state.screenshotBusy, onSelect = { product ->
                                     showNewResult = true
                                     val title = product.title
-                                    if (title != null) controller.selectJdProduct(title, product.displayedPrice, product.capturedAt)
+                                    if (title != null) controller.selectJdProduct(title, product.displayedPrice, product.capturedAt, product.priceLabel)
                                     else product.frame?.let { controller.importScreenshot(it, "image/jpeg") }
                                 }, onFrameEvidence = { frame -> controller.importScreenshot(frame, "image/jpeg") },
                                     onOther = { showManualImports = !showManualImports })
@@ -330,7 +418,7 @@ fun AnalysisScreen(controller: AnalysisCoordinator, baseUrl: String, onAddress: 
                         }
                         item(key = "offline_tool") {
                             Section("手机离线核查") {
-                                Text("在手机上查看已保存的证据，生成核查计划。", style = MaterialTheme.typography.bodySmall)
+                                Text("检查存档中的配置、报价与测评方法。规则先查，手机模型可独立复核。", style = MaterialTheme.typography.bodySmall)
                                 OutlinedButton(onClick = { offlineOpen = true }, modifier = Modifier.testTag("open_phone_offline")) {
                                     Text("打开离线档案")
                                 }
@@ -348,7 +436,7 @@ fun AnalysisScreen(controller: AnalysisCoordinator, baseUrl: String, onAddress: 
                             AgentPanel(controller.agent, result, state.resultIsCurrent && !state.busy,
                                 { page = WorkspacePage.Compare; controller.resume() },
                                 { screenshotPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                                { query = ""; showSearch = true; page = WorkspacePage.Picks })
+                                { showAgentLink = true })
                         } else if (!live || result == null) item {
                             Section("智能补查") {
                                 Text("完成一次真实商品分析后，可按证据缺口补查。", style = MaterialTheme.typography.bodySmall)
@@ -363,7 +451,23 @@ fun AnalysisScreen(controller: AnalysisCoordinator, baseUrl: String, onAddress: 
                             TextButton(onClick = { page = WorkspacePage.Shop }) { Text("返回选购") }
                         }
                     }
-                    if (page == WorkspacePage.Compare && result != null) {
+                    if (live && page == WorkspacePage.Compare && resultTab == 0 && result != null &&
+                        result.alternatives.isNotEmpty() && state.resultIsCurrent) {
+                        item(key = "comparison_assistant") {
+                            ComparisonAssistant(result, controller.agent, !state.busy && !state.screenshotBusy,
+                                chooseEvidence, onPrice = { resultTab = 3 }, onLink = { showAgentLink = true },
+                                onScreenshot = openImagePicker, onReload = controller::resume) {
+                                BuyingAdvice(result, state, controller, purchaseAdviceCache, chooseEvidence) {
+                                    showAgent = true
+                                    page = WorkspacePage.Tools
+                                }
+                            }
+                        }
+                    }
+                    if (live && page == WorkspacePage.Compare && (resultTab == 0 || emptyComparison)) {
+                        item(key = "comparison_items") { ComparisonItems(state, controller) { page = WorkspacePage.Shop } }
+                    }
+                    if (page == WorkspacePage.Compare && result != null && result.alternatives.isNotEmpty()) {
                         if (resultTab != 0 && !state.resultIsCurrent) item {
                             Text("正在更新 · 当前显示上一版", color = MaterialTheme.colorScheme.tertiary)
                         }
@@ -375,13 +479,21 @@ fun AnalysisScreen(controller: AnalysisCoordinator, baseUrl: String, onAddress: 
                                         modifier = Modifier.testTag("open_chip_efficiency")) { Text("查看芯片能效 ›") }
                                 }
                             }
-                            if (state.resultIsCurrent) item(key = "buying_recommendation") {
+                            if (live && state.resultIsCurrent) item(key = "memory_storage_summary") {
+                                PhoneMemoryComparison(state, chooseEvidence)
+                            }
+                            if (!live && state.resultIsCurrent) item(key = "buying_recommendation") {
                                 BuyingAdvice(result, state, controller, purchaseAdviceCache, chooseEvidence) {
                                     showAgent = true
                                     page = WorkspacePage.Tools
                                 }
-                            } else item(key = "comparison_lead") {
+                            } else if (!state.resultIsCurrent) item(key = "comparison_lead") {
                                 WorkspaceLead("本次对比", "正在更新资料", side = result.alternatives.size.toString())
+                            }
+                            if (live && state.resultIsCurrent && savedOffline) item(key = "check_before_buying") {
+                                OutlinedButton({ offlineOpen = true }, modifier = Modifier.fillMaxWidth().testTag("check_before_buying")) {
+                                    Text("下单前核查 · 在手机上复核这份证据")
+                                }
                             }
                             item(key = "workspace_summary") {
                                 ResultOverview(state, live) { tab ->
@@ -430,7 +542,18 @@ fun AnalysisScreen(controller: AnalysisCoordinator, baseUrl: String, onAddress: 
                             }
                         }
                         if (live && resultTab == 3) item {
-                            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) { PricePanel(state, controller::refresh, chooseEvidence, controller::reviewScreenshot, darkTheme) { page = WorkspacePage.Picks } }
+                            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                                PricePanel(state, controller::refresh, chooseEvidence, controller::reviewScreenshot, darkTheme,
+                                    onCapture = { page = WorkspacePage.Picks },
+                                    onReadJd = ::startJdPriceLookup,
+                                    readingJd = quoteTarget,
+                                    readMessage = quoteMessage,
+                                    onStopJd = {
+                                        quoteTarget = null
+                                        quoteMessage = null
+                                        JdReader.setMonitoring(false)
+                                    })
+                            }
                         }
                         if (live && resultTab == 4) item {
                             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) { ReviewPanel(state, controller::reloadReports, chooseEvidence) { clip, queue -> ReviewPlaybackActivity.launch(context, clip, darkTheme, queue) } }
@@ -481,6 +604,9 @@ fun AnalysisScreen(controller: AnalysisCoordinator, baseUrl: String, onAddress: 
                                 EvidenceAuditPanel(state,chooseEvidence,controller::refresh,{screenshotPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))},{ query = ""; showSearch = true; page = WorkspacePage.Picks })
                             }
                         }
+                        if (live && resultTab == 1 && metricView == 0 && state.resultIsCurrent) item(key = "memory_storage_metrics") {
+                            PhoneMemoryComparison(state, chooseEvidence)
+                        }
                         items(result.blocks.filter { block -> when (resultTab) {
                             0 -> false
                             1 -> when (metricView) {
@@ -507,6 +633,16 @@ fun AnalysisScreen(controller: AnalysisCoordinator, baseUrl: String, onAddress: 
         }
     }
 
+    if (showAgentLink && live && result != null && state.resultIsCurrent) {
+        AgentLinkDialog(enabled = !state.busy && !state.screenshotBusy,
+            onCancel = { showAgentLink = false }) { link ->
+            showAgentLink = false
+            showNewResult = true
+            page = WorkspacePage.Compare
+            resultTab = 0
+            controller.importShared(link, append = true)
+        }
+    }
     if (incoming != null) SharedProductDialog(
         incoming, canAppend = state.task != null, disabled = state.busy || state.screenshotBusy || state.checking,
         onNew = { showNewResult = true; page = WorkspacePage.Picks; controller.importShared(incoming, append = false); onClearShare() },

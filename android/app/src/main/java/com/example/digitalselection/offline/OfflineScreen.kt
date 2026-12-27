@@ -18,12 +18,14 @@ import com.example.digitalselection.ui.theme.WorkspaceBackdrop
 import com.example.digitalselection.ui.theme.WorkspaceLead
 
 @Composable
-fun OfflineScreen(controller: OfflineController, onBack: () -> Unit) {
+fun OfflineScreen(controller: OfflineController, onBack: () -> Unit, preferred: String? = null,
+                  onOpenEvidence: ((List<com.example.digitalselection.model.EvidenceRef>) -> Unit)? = null) {
     val state by controller.state.collectAsState()
     var goal by remember { mutableStateOf("核对已有证据，列出还需要补查的资料。") }
     val choose = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { if (it != null) controller.import(it) }
     val colors = MaterialTheme.colorScheme
-    LaunchedEffect(controller) { controller.reload() }
+    var showArchives by remember { mutableStateOf(false) }
+    LaunchedEffect(controller, preferred) { controller.reload(preferred) }
     WorkspaceBackdrop {
         LazyColumn(Modifier.fillMaxSize().safeDrawingPadding().testTag("offline_screen"),
             contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
@@ -34,9 +36,18 @@ fun OfflineScreen(controller: OfflineController, onBack: () -> Unit) {
             if (state.snapshots.isEmpty()) item {
                 Text("联网完成一次分析和证据核对后，资料会保存到手机。", style = MaterialTheme.typography.bodyMedium)
             }
-            items(state.snapshots, key = { it.resultId }) { item ->
+            if (state.busy || state.error != null || state.phase.isNotBlank()) item {
+                if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+                Text(state.phase, modifier = Modifier.testTag("offline_phase"), style = MaterialTheme.typography.bodySmall)
+                state.error?.let { Text(it, color = colors.error, modifier = Modifier.testTag("offline_error")) }
+                if (state.busy) TextButton(onClick = controller::cancel, modifier = Modifier.testTag("stop_phone_model")) { Text("停止处理") }
+            }
+            if (state.snapshots.size > 1) item {
+                TextButton({ showArchives = !showArchives }) { Text(if (showArchives) "收起档案" else "切换档案 · ${state.snapshots.size} 份") }
+            }
+            items(if (showArchives) state.snapshots else listOfNotNull(state.selected), key = { it.resultId }) { item ->
                 val selected = state.selected?.resultId == item.resultId
-                Surface(onClick = { controller.select(item) }, enabled = !state.busy,
+                Surface(onClick = { controller.select(item); showArchives = false }, enabled = !state.busy,
                     modifier = Modifier.fillMaxWidth().testTag("offline_snapshot_${item.resultId}"),
                     color = if (selected) colors.primaryContainer else colors.surface, shape = RoundedCornerShape(14.dp)) {
                     Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -48,6 +59,12 @@ fun OfflineScreen(controller: OfflineController, onBack: () -> Unit) {
                     }
                 }
             }
+            if (state.selected?.checks?.isNotEmpty() == true) item(key = "field_check") {
+                ArchiveInspector(state, controller, onOpenEvidence.takeIf { preferred == state.selected?.resultId })
+            } else if (state.selected != null) item {
+                Text("旧档案只有核对摘要。联网刷新原任务后可逐项复核。", style = MaterialTheme.typography.bodySmall)
+            }
+            if (com.example.digitalselection.BuildConfig.DEBUG) item(key = "gap_lab") { GapLab(state, controller) }
             item {
                 Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(15.dp), color = colors.surfaceContainer) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -73,7 +90,6 @@ fun OfflineScreen(controller: OfflineController, onBack: () -> Unit) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Button(onClick = { controller.run(goal) }, enabled = !state.busy && state.model.verified && goal.isNotBlank(),
                             modifier = Modifier.testTag("run_phone_model")) { Text("使用手机模型核查") }
-                        if (state.busy) TextButton(onClick = controller::cancel, modifier = Modifier.testTag("stop_phone_model")) { Text("停止处理") }
                     }
                 }
                 val plan = state.plan?.takeIf { it.resultId == archive.resultId }
@@ -104,11 +120,6 @@ fun OfflineScreen(controller: OfflineController, onBack: () -> Unit) {
                     }
                 }
                 item { TextButton(onClick = { controller.delete(archive) }, enabled = !state.busy) { Text("删除这份档案") } }
-            }
-            item {
-                if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-                Text(state.phase, modifier = Modifier.testTag("offline_phase"), style = MaterialTheme.typography.bodySmall)
-                state.error?.let { Text(it, color = colors.error, modifier = Modifier.testTag("offline_error")) }
             }
         }
     }

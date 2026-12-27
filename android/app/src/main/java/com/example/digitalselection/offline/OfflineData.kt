@@ -9,7 +9,8 @@ import java.time.Instant
 
 data class SavedRecord(val label:String,val display:String,val evidenceId:String,val version:Int)
 data class SavedGroup(val id:String,val title:String,val status:String,val reasons:List<String>,val conditions:List<String>,val records:List<SavedRecord>)
-data class SavedAnalysis(val resultId:String,val taskId:String,val runId:String,val revision:Int,val savedAt:String,val products:List<String>,val groups:List<SavedGroup>,val counts:Map<String,Int>)
+data class SavedAnalysis(val resultId:String,val taskId:String,val runId:String,val revision:Int,val savedAt:String,val products:List<String>,val groups:List<SavedGroup>,val counts:Map<String,Int>,
+                         val checks: List<ArchiveCheck>? = null)
 data class LocalAction(val action:String,val group_id:String?,val reason:String)
 data class LocalStep(val action:LocalAction,val message:String)
 data class LocalPlan(val resultId:String,val goal:String,val steps:List<LocalStep>,val state:String,val model:String,val elapsedMs:Long)
@@ -18,7 +19,8 @@ fun sha256(bytes:ByteArray)=MessageDigest.getInstance("SHA-256").digest(bytes).j
 
 class OfflineStore(root:File,scope:String) {
     private val dir=File(root,"offline-evidence/"+sha256(scope.toByteArray())).apply{mkdirs()}
-    private val gson=Gson()
+    // A null field is an input to both checkers. Omitting map entries changes the model prompt on restore.
+    private val gson=com.google.gson.GsonBuilder().serializeNulls().create()
     @Synchronized private fun put(name:String,value:Any) {
         val json=gson.toJson(value);require(json.toByteArray().size<=1_000_000){"离线记录超过大小限制"}
         val data=gson.toJson(mapOf("version" to 1,"sha256" to sha256(json.toByteArray()),"payload" to json))
@@ -32,10 +34,12 @@ class OfflineStore(root:File,scope:String) {
         gson.fromJson(json,type)
     }.getOrNull()
     @Synchronized fun list():List<SavedAnalysis> = dir.listFiles().orEmpty().filter{it.name.startsWith("snapshot_") && it.extension=="json"}.mapNotNull{read(it,SavedAnalysis::class.java)}.sortedByDescending{it.savedAt}
-    @Synchronized fun save(result:AnalysisResult,audit:EvidenceAuditReport):SavedAnalysis {
+    @Synchronized fun save(result:AnalysisResult,audit:EvidenceAuditReport,
+                           deviceChecks: Map<String, ArchiveCheck> = emptyMap()):SavedAnalysis {
         require(result.mode=="live" && result.id==audit.resultId && result.taskId==audit.taskId && result.runId==audit.runId && result.revision==audit.revision)
         val snapshot=SavedAnalysis(result.id,result.taskId,result.runId,result.revision,Instant.now().toString(),result.alternatives.map{it.label},
-            audit.groups.mapIndexed{i,g->SavedGroup("group_$i",g.title,g.status,g.reasons,g.context,g.records.map{r->SavedRecord(result.label(r.alternativeId),r.display,r.ref.id,r.ref.version)})},audit.counts)
+            audit.groups.mapIndexed{i,g->SavedGroup("group_$i",g.title,g.status,g.reasons,g.context,g.records.map{r->SavedRecord(result.label(r.alternativeId),r.display,r.ref.id,r.ref.version)})},audit.counts,
+            archiveChecks(result, audit, deviceChecks))
         put("snapshot_${sha256(result.id.toByteArray())}.json",snapshot)
         list().drop(10).forEach{delete(it.resultId)}
         return snapshot

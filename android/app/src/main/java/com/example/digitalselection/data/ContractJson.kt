@@ -57,7 +57,18 @@ object ContractJson {
 
     fun task(raw: String): Task = body(raw).let { Task(it.s("task_id"), it.n("revision"), runObject(it.obj("active_run")),
         it.strOrNull("latest_result_id"), it.get("result_is_current")?.asBoolean ?: false,
-        it.getAsJsonObject("constraints")?.get("budget")?.takeIf(JsonElement::isJsonObject)?.asJsonObject?.strOrNull("amount"), it.arr("source_documents").map { item -> item.asJsonObject.let { s -> SourceDocument(s.s("document_id"), s.strOrNull("source_url"), s.strOrNull("platform_key"), s.s("fetch_status"), s.s("message"), s.strOrNull("external_id"), s.strOrNull("title"), s.strOrNull("collected_at"), s.strOrNull("origin") ?: "user_input", s.strOrNull("asset_id"), s.get("ocr_revision")?.takeUnless { it.isJsonNull }?.asInt) } }, mode(raw)) }
+        it.getAsJsonObject("constraints")?.get("budget")?.takeIf(JsonElement::isJsonObject)?.asJsonObject?.strOrNull("amount"), it.arr("source_documents").map { item -> item.asJsonObject.let { s -> SourceDocument(s.s("document_id"), s.strOrNull("source_url"), s.strOrNull("platform_key"), s.s("fetch_status"), s.s("message"), s.strOrNull("external_id"), s.strOrNull("title"), s.strOrNull("collected_at"), s.strOrNull("origin") ?: "user_input", s.strOrNull("asset_id"), s.get("ocr_revision")?.takeUnless { it.isJsonNull }?.asInt) } }, mode(raw),
+        it.arr("inputs").mapIndexed { index, element ->
+            val input = element.asJsonObject
+            val payload = input.obj("payload")
+            val label = when (input.s("kind")) {
+                "link" -> payload.strOrNull("shared_title") ?: payload.strOrNull("url") ?: "链接"
+                "query", "text" -> payload.strOrNull("text") ?: "文本"
+                "asset_ref" -> "商品或测评截图"
+                else -> "已选商品资料"
+            }
+            ComparisonInput(index, label)
+        }) }
     fun run(raw: String) = runObject(body(raw))
     fun product(raw: String): Product = body(raw).let { Product(it.s("product_id"), it.s("model") + (it.arr("variants").firstOrNull()?.asJsonObject?.strOrNull("label")?.let { scope -> " · $scope" } ?: ""), it.arr("variants").firstOrNull()?.asJsonObject?.strOrNull("variant_id")) }
 
@@ -99,12 +110,14 @@ object ContractJson {
                     ResultBlock.Curve(id, title, b.obj("x_axis").s("label"), b.obj("x_axis").s("unit"), b.obj("y_axis").s("label"), b.obj("y_axis").s("unit"), b.s("comparability"), b.s("conditions_note"), series,
                         b.strOrNull("metric_id").orEmpty())
                 }
-                "capability_matrix" -> ResultBlock.Matrix(id, title, b.arr("rows").map { it.asJsonObject.let { row -> MatrixRow(row.s("label"), row.arr("cells").map { c -> checked(datum(c.asJsonObject)) }) } })
+                "capability_matrix" -> ResultBlock.Matrix(id, title, b.arr("rows").map { it.asJsonObject.let { row ->
+                    MatrixRow(row.s("label"), row.arr("cells").map { c -> checked(datum(c.asJsonObject)) }, row.strOrNull("capability_id").orEmpty())
+                } })
                 "evidence_issues" -> ResultBlock.Issues(id, title, b.arr("issues").map { it.asJsonObject.s("message") })
                 else -> ResultBlock.Unsupported(id, title)
             }
         }
-        return AnalysisResult(o.s("result_id"), o.s("task_id"), o.n("task_revision"), o.s("run_id"), mode(raw), o.s("quality") == "partial", alternatives, blocks)
+        return AnalysisResult(o.s("result_id"), o.s("task_id"), o.n("task_revision"), o.s("run_id"), mode(raw), o.s("quality") == "partial", alternatives, blocks, declared)
     }
 
     fun evidence(raw: String): Evidence = evidenceObject(body(raw))
@@ -154,7 +167,9 @@ object ContractJson {
             AuditGroupView(g.s("title"),state,g.arr("reasons").map { it.asString },labels.mapNotNull { (k,label) -> context.strOrNull(k)?.let { "$label：$it" } },g.arr("missing_alternative_ids").map { it.asString },
                 g.arr("records").map { r -> val row=r.asJsonObject;val v=row.obj("value");val ref=row.obj("evidence_ref")
                     AuditRecordView(row.s("alternative_id"),EvidenceRef(ref.s("evidence_id"),ref.n("version")),if(v.s("kind")=="series") "${v.arr("points").size()}个原始曲线点" else value(v).display(),row.get("unit_converted").asBoolean)
-                })
+                }, g.strOrNull("metric_id").orEmpty(),
+                context.keySet().filter { it in setOf("price_kind", "quote_kind", "test_protocol", "system_version", "sound_level", "anc", "charger_power_w", "codec") }
+                    .mapNotNull { key -> context.strOrNull(key)?.let { key to it } }.toMap())
         }
         return EvidenceAuditReport(o.s("task_id"),o.s("run_id"),o.n("task_revision"),o.s("result_id"),o.obj("counts").entrySet().associate { it.key to it.value.asInt },groups,o.arr("actions").map { it.asJsonObject.let { a -> AuditActionView(a.s("kind"),a.s("message")) } })
     }
@@ -220,8 +235,16 @@ object ContractJson {
     }.toString()
     fun sharedInputs(share: IncomingShare): String {
         val link = sharedLink(share) ?: return appendBody(share.query)
-        return JsonObject().apply { add("inputs", JsonArray().apply { add(link) }) }.toString()
+        return JsonObject().apply {
+            add("inputs", JsonArray().apply { add(link) })
+            if (share.origin == "catalog") addProperty("add_to_comparison", true)
+        }.toString()
     }
+
+    fun comparisonRemoval(alternativeId: String?, inputIndex: Int?) = JsonObject().apply {
+        alternativeId?.let { addProperty("alternative_id", it) }
+        inputIndex?.let { addProperty("input_index", it) }
+    }.toString()
 
     private fun sharedLink(share: IncomingShare): JsonObject? = share.url?.let { url ->
         JsonObject().apply {

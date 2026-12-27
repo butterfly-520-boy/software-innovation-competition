@@ -1,0 +1,277 @@
+package com.example.digitalselection.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.example.digitalselection.data.IncomingShare
+import com.example.digitalselection.model.*
+import com.example.digitalselection.ui.theme.WorkspaceAccent
+import com.example.digitalselection.ui.theme.workspaceAccent
+
+private val presets = listOf(
+    "出差续航" to "经常出差，优先续航，其次轻便",
+    "轻装通勤" to "每天通勤，优先轻便，其次充电速度",
+    "大容量" to "至少要 256GB 存储，优先价格低，其次续航"
+)
+
+private val fields = mapOf("price" to "价格", "storage" to "存储", "ram" to "运存",
+    "carry" to "轻便", "battery" to "续航", "charging" to "充电")
+
+private fun ShoppingIntent.constraints() = listOfNotNull(
+    budget?.let { "预算 ≤ ¥$it" }, minStorage?.let { "存储 ≥ ${it}GB" },
+    minRam?.let { "运存 ≥ ${it}GB" }, maxWeight?.let { "重量 ≤ ${it}g" }
+)
+
+/** Mount one route at a time: the single-axis advisor must not run alongside a full decision. */
+@Composable
+internal fun ComparisonAssistant(
+    result: AnalysisResult, controller: AgentCoordinator, enabled: Boolean,
+    onEvidence: (List<EvidenceRef>) -> Unit, onPrice: () -> Unit, onLink: () -> Unit,
+    onScreenshot: () -> Unit, onReload: () -> Unit, singleMetric: @Composable () -> Unit
+) {
+    var single by rememberSaveable(result.taskId) { mutableStateOf(false) }
+    val state by controller.state.collectAsState()
+    val purchasing = state.job?.let { it.taskId == result.taskId && it.mode == "purchase" && it.active } == true
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = !single || purchasing, onClick = { single = false },
+                label = { Text("按需求选购") }, modifier = Modifier.testTag("shopping_mode"))
+            FilterChip(selected = single && !purchasing, onClick = { single = true },
+                enabled = !purchasing && !state.loading, label = { Text("单项对比") },
+                modifier = Modifier.testTag("single_metric_mode"))
+        }
+        if (single && !purchasing) {
+            Text("只看所选指标，不应用选购 Agent 的预算或其他条件。",
+                style = MaterialTheme.typography.bodySmall)
+            singleMetric()
+        } else {
+            ShoppingAgentCard(result, controller, enabled, onEvidence, onPrice, onLink, onScreenshot, onReload)
+        }
+    }
+}
+
+@Composable
+internal fun AgentLinkDialog(enabled: Boolean, onCancel: () -> Unit, onAppend: (IncomingShare) -> Unit) {
+    var text by remember { mutableStateOf("") }
+    val share = remember(text) { IncomingShare.parse(text)?.takeIf { it.url != null } }
+    AlertDialog(onDismissRequest = onCancel, title = { Text("为当前对比补充资料") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(text, { text = it.take(4096) }, maxLines = 4,
+                    label = { Text("商品、官网或测评链接") },
+                    isError = text.isNotBlank() && share == null,
+                    modifier = Modifier.fillMaxWidth().testTag("agent_link_text"))
+                Text(share?.url ?: "粘贴一条包含 http 或 https 链接的分享内容。",
+                    style = MaterialTheme.typography.bodySmall, maxLines = 3)
+                Text("资料更新后，请按原需求重新核查。", style = MaterialTheme.typography.bodySmall)
+            }
+        },
+        confirmButton = {
+            Button(onClick = { share?.let(onAppend) }, enabled = enabled && share != null,
+                modifier = Modifier.testTag("agent_link_append")) { Text("加入当前资料") }
+        },
+        dismissButton = { TextButton(onCancel) { Text("取消") } })
+}
+
+@Composable
+internal fun ShoppingAgentCard(
+    result: AnalysisResult, controller: AgentCoordinator, enabled: Boolean,
+    onEvidence: (List<EvidenceRef>) -> Unit, onPrice: () -> Unit, onLink: () -> Unit,
+    onScreenshot: () -> Unit, onReload: () -> Unit
+) {
+    val state by controller.state.collectAsState()
+    val current = state.job?.takeIf { it.taskId == result.taskId }
+    val running = current?.takeIf { it.active }
+    val job = current?.takeIf { it.mode == "purchase" }
+    val decision = job?.decisionFor(result)
+    val validJob = job?.takeIf { it.resultId == result.id || it.baseResultId == result.id }
+    val canStart = enabled && !state.loading && running == null
+    val colors = MaterialTheme.colorScheme
+    val accent = workspaceAccent(WorkspaceAccent.Compare)
+    val focus = LocalFocusManager.current
+    var draft by rememberSaveable(result.taskId) { mutableStateOf<String?>(null) }
+    var editing by rememberSaveable(result.taskId) { mutableStateOf(false) }
+    val goal = draft ?: job?.goal.orEmpty()
+    fun submit(text: String) {
+        if (!canStart || text.isBlank()) return
+        focus.clearFocus()
+        draft = text.trim()
+        editing = false
+        controller.start(result, text.trim(), quick = false, purchase = true)
+    }
+    Surface(Modifier.fillMaxWidth().testTag("shopping_agent"), color = colors.surface,
+        shape = MaterialTheme.shapes.large) {
+        Column(Modifier.background(Brush.linearGradient(listOf(colors.surface, accent.panel.copy(alpha = .48f))))
+            .padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("选购 Agent", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold, color = accent.ink)
+                if (running != null) {
+                    TextButton(controller::cancel, modifier = Modifier.testTag("stop_shopping_agent")) { Text("停止补查") }
+                } else if (decision != null) {
+                    TextButton({ editing = !editing }) { Text(if (editing) "收起" else "调整需求") }
+                }
+            }
+            if (state.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+            if (running != null) {
+                Text(if (running.mode == "audit") "正在执行工作台的证据补查" else running.goal,
+                    style = MaterialTheme.typography.bodyMedium)
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+                Text(running.events.lastOrNull()?.message ?: if (running.state == "queued") "等待后台执行" else "正在梳理条件与偏好",
+                    style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("shopping_progress"))
+            } else if (editing || decision == null) {
+                if (job != null && validJob == null) Text("对比资料已变化，旧建议已收起。可沿用原需求重新比较。",
+                    color = colors.tertiary, style = MaterialTheme.typography.bodySmall)
+                OutlinedTextField(goal, { draft = it.take(300) }, enabled = !state.loading,
+                    modifier = Modifier.fillMaxWidth().testTag("shopping_goal"), maxLines = 4,
+                    shape = RoundedCornerShape(16.dp),
+                    placeholder = { Text("例如，预算六千，256GB 起，常出差想少带充电宝") })
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    presets.forEachIndexed { index, (label, text) ->
+                        SuggestionChip(onClick = { submit(text) }, label = { Text(label) }, enabled = canStart,
+                            modifier = Modifier.testTag("shopping_preset_$index"))
+                    }
+                }
+                Button({ submit(goal) }, enabled = canStart && goal.isNotBlank(),
+                    modifier = Modifier.fillMaxWidth().testTag("start_shopping_agent")) {
+                    Text(if (state.model?.ready == false) "按规则核对候选" else "比较并补查缺项")
+                }
+                Text(when (state.model?.ready) {
+                    false -> "模型未就绪，可先按规则比较。"
+                    true -> "点预设可直接运行。补查可能联网并更新本次分析。"
+                    null -> "按当前候选比较，模型不可用时将改用规则。"
+                }, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            }
+            if (job != null && decision != null && !editing) {
+                Text(job.goal, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                if (decision.intent.budget != null || "price" in decision.intent.priorities) {
+                    Text("分析于 ${localTimestamp(job.updatedAt)} · 价格为采集时记录",
+                        style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                }
+                DecisionContent(decision, result, onEvidence, onPrice, onLink, onScreenshot)
+                if (decision.status != "clarify") {
+                    TextButton({ submit(job.goal) }, enabled = canStart,
+                        modifier = Modifier.testTag("repeat_shopping_goal")) {
+                        Text("按原需求重新核查")
+                    }
+                }
+            } else if (validJob != null && !validJob.active && !editing) {
+                val needsReload = validJob.resultId != result.id ||
+                    (validJob.shopping != null && validJob.state in setOf("completed","needs_input","budget_exhausted"))
+                Text(if (needsReload) "结果或引用已变化，读取对应版本后再查看建议。"
+                    else validJob.reason ?: "本轮没有可展示的建议。", color = colors.tertiary,
+                    style = MaterialTheme.typography.bodyMedium)
+                if (needsReload) TextButton(onReload, enabled = enabled) { Text("读取当前对比") }
+            }
+            if (validJob != null && !editing && validJob.events.isNotEmpty()) {
+                var log by rememberSaveable(validJob.id) { mutableStateOf(false) }
+                TextButton({ log = !log }, contentPadding = PaddingValues(0.dp), modifier = Modifier.testTag("shopping_steps")) {
+                    Text(if (log) "收起过程" else "查看过程 · ${validJob.events.size} 步 · 查询 ${validJob.usage["source_reads"] ?: 0} 次")
+                }
+                if (log) validJob.events.forEach { event ->
+                    Text("${event.sequence}  ${event.message}", style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            state.error?.let {
+                Text(it, color = colors.error, style = MaterialTheme.typography.bodySmall)
+                TextButton(controller::reconnect) { Text("重新连接并读取记录") }
+            }
+            Text("预算按服务端可核实的公开标价筛选。价格页的京东本机读数仅供你核对，不传给选购 Agent。",
+                style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DecisionContent(
+    decision: ShoppingDecision, result: AnalysisResult, onEvidence: (List<EvidenceRef>) -> Unit,
+    onPrice: () -> Unit, onLink: () -> Unit, onScreenshot: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val intent = decision.intent
+    val mode = if (intent.interpretation == "model_assisted") "模型辅助理解" else "规则解析"
+    val status = when (decision.status) {
+        "recommend" -> "优先选择"
+        "tradeoff" -> "各有取舍"
+        "no_match" -> "暂无匹配"
+        "clarify" -> "需要确认"
+        else -> "待补资料"
+    }
+    Text("$status · $mode", style = MaterialTheme.typography.labelLarge, color = colors.primary)
+    Text(decision.summary, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium,
+        modifier = Modifier.testTag("shopping_summary"))
+    val constraints = intent.constraints()
+    if (constraints.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        constraints.forEach { label ->
+            Surface(shape = MaterialTheme.shapes.small, color = colors.primaryContainer) {
+                Text(label, Modifier.padding(horizontal = 9.dp,vertical = 5.dp), style = MaterialTheme.typography.labelMedium)
+            }
+        }
+    }
+    if (intent.priorities.isNotEmpty()) Text("偏好顺序  " + intent.priorities.joinToString("  ›  ") { fields.getValue(it) },
+        style = MaterialTheme.typography.labelLarge)
+    if (intent.excluded.isNotEmpty()) Text("不计入偏好  " + intent.excluded.joinToString("、") { fields.getValue(it) },
+        style = MaterialTheme.typography.bodySmall)
+    intent.clarifications.filterNot { it == decision.summary }.forEach {
+        Text(it, color = colors.tertiary, style = MaterialTheme.typography.bodyMedium)
+    }
+    if (decision.tradeoff.isNotBlank()) Text(decision.tradeoff, style = MaterialTheme.typography.bodyMedium)
+    val remaining = decision.gaps
+    if (decision.followUp.isNotBlank()) Text(decision.followUp, color = colors.onSurfaceVariant,
+        style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("shopping_follow_up"))
+    if (remaining.isNotEmpty()) {
+        var all by rememberSaveable(decision) { mutableStateOf(false) }
+        Text("还需核对 · ${remaining.size} 项", style = MaterialTheme.typography.labelLarge, color = colors.tertiary)
+        (if (all) remaining else remaining.take(2)).forEach { gap ->
+            Text(gap.message, style = MaterialTheme.typography.bodySmall)
+        }
+        if (remaining.size > 2) TextButton({ all = !all }) { Text(if (all) "收起缺项" else "其余 ${remaining.size-2} 项") }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (remaining.any { it.action == "price" }) OutlinedButton(onPrice) { Text("核对报价") }
+            OutlinedButton(onScreenshot) { Text("补充截图") }
+            OutlinedButton(onLink) { Text("补充链接") }
+        }
+    }
+    decision.rows.forEach { row ->
+        var open by rememberSaveable(row.alternativeId,decision.resultId) { mutableStateOf(false) }
+        val (state, ink) = when (row.state) {
+            "eligible" -> "符合" to colors.secondary
+            "excluded" -> "未满足" to colors.tertiary
+            else -> "待核" to colors.primary
+        }
+        Surface(color = colors.surface, shape = MaterialTheme.shapes.medium) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                TextButton({ open = !open }, modifier = Modifier.fillMaxWidth().testTag("shopping_row_${row.alternativeId}"),
+                    contentPadding = PaddingValues(0.dp)) {
+                    Text(result.label(row.alternativeId), Modifier.weight(1f), color = colors.onSurface, fontWeight = FontWeight.Bold)
+                    Text("$state  ${if (open) "收起" else "展开"}", color = ink)
+                }
+                (if (open) row.reasons else row.reasons.take(1)).forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
+                if (open) row.facts.forEachIndexed { index, fact ->
+                    HorizontalDivider()
+                    TextButton({ onEvidence(fact.refs) }, modifier = Modifier.fillMaxWidth()
+                        .testTag("shopping_fact_${row.alternativeId}_$index"), contentPadding = PaddingValues(0.dp)) {
+                        Text("${fields.getValue(fact.field)} · ${fact.display}", Modifier.weight(1f), color = colors.onSurface)
+                        Text("依据 ${fact.refs.size} ›")
+                    }
+                }
+                if (open && row.facts.isEmpty()) Text("该项暂无可回查的数值。", style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
+}

@@ -58,7 +58,7 @@ internal fun plotScale(minimum: Double, maximum: Double): PlotScale {
     return PlotScale(low, high, List(steps + 1) { low + step * it })
 }
 
-private fun axisText(number: Double): String =
+internal fun axisText(number: Double): String =
     if (abs(number) >= 1_000_000 || (number != 0.0 && abs(number) < 0.001)) String.format(Locale.ROOT, "%.2g", number)
     else BigDecimal.valueOf(number).setScale(3, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()
 

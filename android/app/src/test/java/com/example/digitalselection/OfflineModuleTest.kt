@@ -26,6 +26,15 @@ class OfflineModuleTest {
         val file=folder.root.walkTopDown().first{it.name.startsWith("snapshot_")};file.writeText(file.readText().replace("123 g","999 g"))
         assertTrue(store.list().isEmpty())
     }
+    @Test fun nullChecksSurviveArchiveRoundTripWithoutAnswers() {
+        val (r,a) = pair()
+        val store = OfflineStore(folder.root,"scope")
+        val check = store.save(r,a).checks!!.first().input
+        val restored = store.list().single().checks!!.first().input
+        assertEquals(check,restored)
+        assertTrue("price" in restored.fields && restored.fields["price"] == null)
+        assertEquals(GapCheck.prompt(check),GapCheck.prompt(restored))
+    }
     @Test fun auditCannotBeAttachedToAnotherResult(){
         val (r,a)=pair();assertThrows(IllegalArgumentException::class.java){OfflineStore(folder.root,"scope").save(r,a.copy(resultId="result_other"))}
     }

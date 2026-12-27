@@ -25,6 +25,23 @@ private open class FakeApi : ShoppingApi {
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AnalysisCoordinatorTest {
+    @Test fun evidenceMustMatchBothIdAndVersion() = runTest {
+        val api = FakeApi()
+        val c = AnalysisCoordinator(api, this)
+        val evidence = ContractJson.evidence(fixture("evidence"))
+        c.analyze("旅行", "6000", DemoScenario.SAME)
+        advanceUntilIdle()
+        for (wrong in listOf(EvidenceRef(evidence.id, evidence.version+1),EvidenceRef("other", evidence.version))) {
+            c.openEvidence(wrong)
+            advanceUntilIdle()
+            assertNull(c.state.value.evidence)
+            assertNotNull(c.state.value.evidenceError)
+        }
+        c.openEvidence(EvidenceRef(evidence.id,evidence.version))
+        advanceUntilIdle()
+        assertEquals(evidence,c.state.value.evidence)
+    }
+
     @Test fun publishesOnlyResultWithMatchingTaskAndRun() = runTest {
         val api = FakeApi(); val c = AnalysisCoordinator(api, this)
         c.analyze("旅行", "6000", DemoScenario.SAME)

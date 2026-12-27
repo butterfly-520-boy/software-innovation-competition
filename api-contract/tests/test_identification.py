@@ -1,6 +1,9 @@
 import pytest
-from dynamic_backend.identification import identify,match_identity,metric_applicable,display_label
-from dynamic_backend.sources import Fact
+import json
+from types import SimpleNamespace
+from dynamic_backend.identification import capacity_attributes,identify,match_identity,metric_applicable,display_label
+from dynamic_backend.iphone_memory import iphone_ram_reference
+from dynamic_backend.sources import Fact, parse_source
 from dynamic_backend.discovery import OfficialDiscovery
 
 
@@ -29,6 +32,38 @@ def test_conflicting_or_incomplete_identity_does_not_guess():
     assert identify('iPhone17ProPlus256GB').status=='unresolved'
     assert identify('iPhone17Pro/ProMax256GB').status=='ambiguous'
     assert identify('iPhone 17 Pro A1234/A2345').attributes['model_number_status']=='ambiguous'
+
+@pytest.mark.parametrize('title,expected', [
+    ('小米17 12GB+256GB 5G手机', {'ram_gb': '12', 'storage_gb': '256'}),
+    ('小米17 16＋1TB，支持8GB内存扩展', {'ram_gb': '16', 'storage_gb': '1024'}),
+    ('运行内存：12GB，机身存储：512GB', {'ram_gb': '12', 'storage_gb': '512'}),
+    ('12GB运行内存 + 256GB机身存储', {'ram_gb': '12', 'storage_gb': '256'}),
+    ('iPhone 16 Pro 5G手机 128GB', {'storage_gb': '128'}),
+    ('小米17 12GB+256GB / 16GB+512GB', {'ram_status': 'ambiguous', 'storage_status': 'ambiguous'}),
+])
+def test_memory_and_storage_are_independent(title, expected):
+    assert capacity_attributes(title) == expected
+
+
+def test_explicit_listing_properties_become_capacity_evidence():
+    html = b'''<script type="application/ld+json">
+    {"@type":"Product","name":"Xiaomi 17","sku":"120001",
+     "additionalProperty":[{"name":"RAM","value":"12GB"},{"name":"ROM","value":512,"unitText":"GB"},
+     {"name":"Memory extension","value":"8GB"}]}</script>'''
+    parsed = parse_source("https://item.jd.com/120001.html", html)
+    assert {fact.key: fact.value["value"] for fact in parsed.facts} == {"ram_gb": "12", "storage_gb": "512"}
+
+
+def test_ifixit_ram_uses_exact_model_and_ignores_multiple_configurations():
+    def fetch(title, text):
+        return lambda url, **kw: SimpleNamespace(url=url, collected_at="2026-12-01T00:00:00Z",
+            raw=json.dumps({"title":title,"namespace":"CATEGORY","contents_raw":text}).encode())
+
+    target = identify("iPhone 17 Pro 256GB")
+    source = iphone_ram_reference(target, fetch("iPhone 17 Pro", "***RAM***: 12 GB LPDDR5X\n***Storage***: 256 GB"))
+    assert [(fact.key, fact.value['value']) for fact in source.facts] == [('ram_gb','12')]
+    assert iphone_ram_reference(target, fetch("iPhone 17 Pro Max", "***RAM***: 12 GB")) is None
+    assert iphone_ram_reference(target, fetch("iPhone 17 Pro", "***RAM***: 12 GB / 16 GB")) is None
 
 
 def test_generation_capacity_and_region_conflicts_rejected():

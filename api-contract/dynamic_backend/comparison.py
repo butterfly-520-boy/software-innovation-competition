@@ -3,13 +3,13 @@ from decimal import Decimal
 import json
 import models as m
 from .repository import uid,digest,issue,utcnow,stamp
-from .identification import metric_applicable,VERSION
+from .identification import CAPACITY_FIELDS,metric_applicable,VERSION
 from .media_data import MEDIA_FIELDS
 from .evidence_audit import measurement_context,normalized,build_audit
 from .socpk_efficiency import METRIC_PREFIX, OFFICIAL_CHIP_FIELD
 
 MODEL_FIELDS={'carry_weight','width','height','depth','thickness','screen_size'}
-RULES_VERSION='aligned-evidence-1.0.0'
+RULES_VERSION='aligned-evidence-1.1.0'
 
 
 def chipset_curves(curves, alternatives, labels):
@@ -55,8 +55,11 @@ def build_comparison(task,alternatives,evidence,problems,profiles,associations,f
     target_ids={a['items'][0]['product_id'] for a in alternatives if len(a['items'])==1 and a['items'][0]['quantity']==1}
     by_id={e['evidence_id']:e for e,_ in evidence};labels={e['metric_id']:label for e,label in evidence}
     title_refs={}
+    capacity_records={}
     for e,_ in evidence:
         if e['metric_id']=='listing_title':title_refs.setdefault(e['product_id'],[]).append(dict(evidence_id=e['evidence_id'],version=e['version']))
+        if e['metric_id'] in CAPACITY_FIELDS and e['product_id'] in target_ids and e['value']['kind']=='text':
+            capacity_records.setdefault((e['product_id'],e['metric_id']),[]).append(e)
     bound={};curves={};accepted=set();issues=list(problems);bindings=[]
     def bind(pid,e):
         bindings.append((pid,e['evidence_id']))
@@ -86,6 +89,10 @@ def build_comparison(task,alternatives,evidence,problems,profiles,associations,f
             if e['product_id']!=source or e['source'].get('source_id')!=a['document_id']:continue
             if e['metric_id']=='listing_title':accepted.add(e['evidence_id']);continue
             fact=facts.get(e['evidence_id'])
+            if e['metric_id']=='ram_gb' and e['evidence_type']=='media_report' and fact and profile and profile.brand=='Apple':
+                capacity_records.setdefault((target,'ram_gb'),[]).append(e)
+                accepted.add(e['evidence_id'])
+                continue
             if (e['metric_id'] not in MODEL_FIELDS|MEDIA_FIELDS|{OFFICIAL_CHIP_FIELD}
                 and not e['metric_id'].startswith(METRIC_PREFIX)) or not fact or not profile:continue
             usable,reason=metric_applicable(profile,fact)
@@ -96,9 +103,11 @@ def build_comparison(task,alternatives,evidence,problems,profiles,associations,f
     claims=[dict(text=f'本次对照{len(alternatives)}个购买对象，关联{sum(len(v) for v in links.values())}条官网或媒体参考。价格为公开标价，实测按条件分列；缺失数据保持缺失。',evidence_refs=refs,scope='已识别机型的来源关联；未验证全部SKU配置或购买优劣')]
     if task['constraints_json'].get('budget'):claims.append(dict(text='预算已保存；未核实报价及优惠条件，不据标价断言预算内或最划算。',evidence_refs=[],scope='预算适用条件未核实'))
     blocks=[dict(block_id='summary',type='summary',title='资料核对结果',claims=claims)]
-    if any(p and p.status=='identified' for pid,p in profiles.items() if pid in target_ids):
+    if capacity_records or any(p and (p.status=='identified' or CAPACITY_FIELDS.keys() & p.attributes.keys())
+                               for pid,p in profiles.items() if pid in target_ids):
         rows=[]
-        fields=[('brand','品牌'),('model','规范型号'),('model_number','机型编号'),('storage_gb','存储容量/GB'),('ram_gb','运行内存/GB'),('sales_region','销售版本'),('bundle','购买范围'),('reference_status','参考资料关联')]
+        fields=[('brand','品牌'),('model','规范型号'),('model_number','机型编号'),*CAPACITY_FIELDS.items(),
+                ('sales_region','销售版本'),('bundle','购买范围'),('reference_status','参考资料关联')]
         chip_by_product={}
         for pid,eid in set(bindings):
             row=by_id[eid]
@@ -124,11 +133,33 @@ def build_comparison(task,alternatives,evidence,problems,profiles,associations,f
                 if value=='body_only':value='仅机身'
                 elif value=='lens_kit':value='含镜头套装'
                 elif value=='ambiguous':value=None
+                if field in CAPACITY_FIELDS:
+                    direct=capacity_records.get((pid,field),[]) if pid in target_ids and len(alt['items'])==1 and alt['items'][0]['quantity']==1 else []
+                    explicit={record['value']['value'] for record in direct}
+                    if value is not None and basis_refs:
+                        explicit.add(value)
+                    unresolved = profile and profile.attributes.get(field.replace('_gb', '_status')) == 'ambiguous'
+                    if len(explicit)>1 or unresolved:
+                        cells.append(dict(alternative_id=alt['alternative_id'],
+                            value=dict(kind='missing',reason='unknown',explanation='该配置的容量记录不一致。'),
+                            value_type='calculated',basis=dict(kind='unavailable',explanation='来源数值冲突')))
+                        continue
+                    if direct:
+                        refs_for_capacity = [dict(evidence_id=e['evidence_id'],version=e['version']) for e in direct]
+                        is_reference = all(e['evidence_type']=='media_report' for e in direct)
+                        basis = dict(kind='calculation',method_id='ifixit_model_ram',method_version='1.0.0',
+                                     input_refs=refs_for_capacity) if is_reference else dict(kind='evidence',refs=refs_for_capacity)
+                        cells.append(dict(alternative_id=alt['alternative_id'],value=direct[0]['value'],
+                            value_type='calculated' if is_reference else direct[0]['evidence_type'],basis=basis))
+                        continue
+                    if len(alt['items'])!=1 or alt['items'][0]['quantity']!=1:
+                        value=None
                 cells.append(dict(alternative_id=alt['alternative_id'],value=dict(kind='text',value=str(value)) if value is not None and basis_refs else dict(kind='missing',reason='unknown',explanation='来源尚未明确该项，未猜选配置。'),
                     value_type='calculated',basis=dict(kind='calculation',method_id='normalize_product_identity',method_version=VERSION,input_refs=basis_refs) if value is not None and basis_refs else dict(kind='unavailable',explanation='缺少可引用的身份字段')))
             rows.append(dict(capability_id=field,label=label,cells=cells))
         blocks.append(dict(block_id='identity_comparison',type='capability_matrix',title='商品身份与配置差异',rows=rows))
     keys=list(dict.fromkeys((metric,unit,context) for pid,metric,unit,context in bound))
+    context_blocks = {}
     for metric,unit,context in keys:
         data=[];chosen=[]
         for alt in alternatives:
@@ -150,7 +181,14 @@ def build_comparison(task,alternatives,evidence,problems,profiles,associations,f
         comparison='comparable' if comparable else 'not_comparable' if len(categories)>1 else 'unknown'
         title=('官网机型参考 · ' if chosen and all(e['evidence_type']=='manufacturer_spec' for e in chosen) else '')+labels.get(metric,metric)
         note='官网参考值仅适用于所标机型/组件，不代表全部销售版本实测。套装总量、报价与测试条件未核实项不生成排名。'
-        if metric=='purchase_cost':note='仅为采集时网页标价；币种、市场、销售方、税费、运费、优惠和库存可能不同，不代表当前到手价或最低价。报价接口提供采集时间及过期状态。'
+        if metric=='purchase_cost':
+            note='按报价性质和已知配置分列。容量、销售方、优惠资格及采集时间都需要核对，价差不代表优惠。'
+            if chosen:
+                terms={c['key']:c['value'].get('value') for c in chosen[0]['conditions']}
+                title=terms.get('price_kind') or terms.get('quote_kind') or '报价记录'
+                if terms.get('storage_gb'):
+                    ram=terms.get('ram_gb')
+                    title+=' · '+(ram+'GB+' if ram else '')+terms['storage_gb']+'GB'
         if metric in MEDIA_FIELDS:note='媒体正文报告的实验室实测，单位分钟；主动降噪开/关分列，来源、音量、样机和固件见证据。未核实完整测试协议时不判定可比或生成排名；不同来源数值冲突时保留缺失。'
         if metric in ('battery_runtime_socpk_5','charging_duration_full'):note='极客湾公开整机测试记录；测试项目、系统版本及充电器条件见证据。与其他媒体协议或不同版本不合并，机型测试不代表所有容量/地区SKU。'
         if metric in MEDIA_FIELDS and chosen:
@@ -159,6 +197,7 @@ def build_comparison(task,alternatives,evidence,problems,profiles,associations,f
             if cs.get('system_version'):title+=' · '+str(cs['system_version'])
         blocks.append(dict(block_id='metric_'+digest(metric+'|'+unit+'|'+context)[:16],type='metric_comparison',title=title[:300],metric_id=metric,unit=unit,comparability=comparison,
             conditions_note=note,data=data))
+        context_blocks[(metric,unit,context)] = blocks[-1]
         if comparable and len(data)==2 and all(d['value']['kind']=='number' for d in data):
             delta=abs(Decimal(str(data[0]['value']['value']))-Decimal(str(data[1]['value']['value'])))
             claims.append(dict(text=labels.get(metric,metric)+'的官网参考值相差'+format(delta.normalize(),'f')+' '+unit+'；差值不代表体验优劣。',evidence_refs=[r for d in data for r in d['basis'].get('refs',d['basis'].get('input_refs',[]))],scope='程序计算两个机型标称物理值的绝对差'))
@@ -185,5 +224,5 @@ def build_comparison(task,alternatives,evidence,problems,profiles,associations,f
     result=dict(result_id=uid('result'),task_id=task['task_id'],task_revision=task['revision'],run_id=task['run_id'],schema_version=1,quality='partial',alternatives=alternatives,blocks=blocks,evidence_refs=refs,
         model_version=('pretrained-ocr:'+','.join(ocr_versions))[:300] if ocr_versions else 'none-deterministic-extraction',rules_version=RULES_VERSION,created_at=stamp(utcnow()))
     wire=m.Result.model_validate(result).model_dump(mode='json')
-    if audit_sink is not None:audit_sink.update(build_audit({**task,'audit_issues':problems},wire,[e for e,_ in evidence],bindings))
+    if audit_sink is not None:audit_sink.update(build_audit({**task,'audit_issues':problems},wire,[e for e,_ in evidence],bindings,context_blocks))
     return wire

@@ -77,6 +77,71 @@ def finish(client,backend,task):
     pytest.fail('worker did not finish')
 
 
+def current_comparison(client, task):
+    return call(client,'GET',f'/tasks/{task["task_id"]}/results/{task["latest_result_id"]}').json()['data']['alternatives']
+
+
+def test_legacy_six_links_can_add_remove_refresh_and_readd_product(system):
+    client,backend,_=system
+    products=[f'https://item.jd.com/{10000100+i}.html' for i in range(4)]
+    refs=[f'https://www.soundguys.com/review-{index}' for index in range(2)]
+    urls=products[:3]+[products[1]+'?utm_source=legacy']+refs
+    def links(addresses):
+        return [{'kind':'link','entry':'share','payload':{'url':url}} for url in addresses]
+    created=call(client,'POST','/tasks',{'inputs':links(urls)},'legacy-comparison-create')
+    assert created.status_code==201,created.text
+    task=finish(client,backend,created.json()['data'])
+    assert len(task['inputs'])==6 and len(current_comparison(client,task))==3
+    path=f'/tasks/{task["task_id"]}'
+    add=call(client,'POST',path+'/inputs',{'inputs':links(products[3:]),'add_to_comparison':True},'add-fourth',task['revision'])
+    assert add.status_code==200,add.text
+    task=finish(client,backend,add.json()['data']['task'])
+    alternatives=current_comparison(client,task)
+    assert len(alternatives)==4 and len(task['inputs'])==7
+    duplicate=call(client,'POST',path+'/inputs',{'inputs':links([products[3]+'?utm_source=repeat'])},'repeat',task['revision'])
+    assert duplicate.status_code==409
+    assert call(client,'GET',path).json()['data']['result_is_current']
+    old_result=task['latest_result_id']
+    removed=next(a for a in alternatives if str(10000101) in a['label'])
+    mutation={'alternative_id':removed['alternative_id']}
+    assert call(client,'POST',path+'/comparison/remove',mutation,'no-revision').status_code==428
+    assert call(client,'POST',path+'/comparison/remove',mutation,'old-revision',1).status_code==412
+    removal=call(client,'POST',path+'/comparison/remove',mutation,'remove-second',task['revision'])
+    assert removal.status_code==200,removal.text
+    replay=call(client,'POST',path+'/comparison/remove',mutation,'remove-second',task['revision'])
+    assert replay.json()['data']['active_run']==removal.json()['data']['active_run']
+    task=finish(client,backend,removal.json()['data'])
+    assert all('10000101' not in a['label'] for a in current_comparison(client,task))
+    assert {i['payload']['url'] for i in task['inputs']}==set([products[0],*products[2:],*refs])
+    assert call(client,'GET',f'{path}/results/{old_result}').status_code==200
+    refresh=call(client,'POST',path+'/runs',{'reason':'refresh'},'after-remove',task['revision'])
+    assert refresh.status_code==201
+    task=finish(client,backend,task)
+    assert len(current_comparison(client,task))==3
+    again=call(client,'POST',path+'/inputs',{'inputs':links([products[1]]),'add_to_comparison':True},'readd',task['revision'])
+    assert again.status_code==200,again.text
+    task=finish(client,backend,again.json()['data']['task'])
+    assert len(current_comparison(client,task))==4
+    ref_index=next(index for index,row in enumerate(task['inputs']) if row['payload']['url']==refs[0])
+    trim=call(client,'POST',path+'/comparison/remove',{'input_index':ref_index},'drop-review',task['revision'])
+    assert trim.status_code==200,trim.text
+    task=finish(client,backend,trim.json()['data'])
+    assert len(current_comparison(client,task))==4
+    assert refs[0] not in {i['payload']['url'] for i in task['inputs']}
+
+
+def test_remove_last_product_persists_an_empty_comparison(system):
+    client,backend,_=system
+    task,_=create(client)
+    task=finish(client,backend,task)
+    item,=current_comparison(client,task)
+    path=f'/tasks/{task["task_id"]}'
+    result=call(client,'POST',path+'/comparison/remove',{'alternative_id':item['alternative_id']},'remove-last',task['revision'])
+    assert result.status_code==200,result.text
+    task=finish(client,backend,result.json()['data'])
+    assert task['result_is_current'] and task['inputs']==[] and current_comparison(client,task)==[]
+
+
 def test_dynamic_journey_persistence_and_auditable_source(system):
     client,b,calls=system
     assert client.get('/v1/live/health').json()['data']['ready']

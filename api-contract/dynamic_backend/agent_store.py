@@ -20,11 +20,14 @@ class AgentStore:
             if active:raise BackendError(409,'AGENT_ALREADY_RUNNING','该分析已有Agent任务，请先查看或停止它。')
             result=c.execute(select(s.result.c.result_json).where(s.result.c.result_id==task['latest_result_id'])).scalar()
             if result['run_id']!=task['active_run_id']:raise BackendError(409,'AGENT_NEEDS_RESULT','当前分析版本尚未完成。')
+            if body.get('mode') == 'purchase' and not result.get('alternatives'):
+                raise BackendError(409, 'AGENT_EMPTY_COMPARE', '请先从货架选择商品，再按需求选购。')
             audit=c.execute(select(s.audit.c.report_json).where(s.audit.c.result_id==result['result_id'])).scalar()
             if not audit:raise BackendError(409,'AGENT_NEEDS_AUDIT','请刷新分析，先生成当前版本的证据核对记录。')
             jobid=uid('agent');now=utcnow()
             report=dict(job_id=jobid,task_id=taskid,state='queued',goal=body['goal'],model=model,base_result_id=result['result_id'],current_result_id=result['result_id'],expected_revision=task['revision'],expected_run_id=task['active_run_id'],
                 limits=body['limits'],usage=dict(model_calls=0,tool_calls=0,analysis_updates=0,source_reads=0,input_tokens=0,output_tokens=0),events=[],requests=[],candidates={},executed=[],stop_reason=None,created_at=stamp(now),updated_at=stamp(now),started_at=None)
+            report.update(mode=body.get('mode', 'audit'), shopping=None)
             c.execute(insert(s.agent_job).values(job_id=jobid,task_id=taskid,state='queued',report_json=report,lease_until=None,created_at=now,updated_at=now))
             self.repo._save_replay(c,sk,kk,report);return report
     def get(self,owner,taskid,jobid=None):
@@ -58,6 +61,16 @@ class AgentStore:
             return report
     def save(self,report):
         with self.repo.engine.begin() as c:
+            # Publishing must be fenced in this transaction, not only in the last
+            # preflight read. Keep the task -> job lock order used by mutate/cancel.
+            if report.get("shopping") is not None:
+                task = c.execute(select(s.task).where(
+                    s.task.c.task_id == report["task_id"]).with_for_update()).mappings().one()
+                if (task["revision"] != report["expected_revision"]
+                        or task["active_run_id"] != report["expected_run_id"]
+                        or task["latest_result_id"] != report["current_result_id"]):
+                    report.update(state="superseded", shopping=None, requests=[],
+                                  stop_reason="保存前分析已更新，请按新结果重新核查。")
             row=c.execute(select(s.agent_job.c.state).where(s.agent_job.c.job_id==report['job_id']).with_for_update()).scalar()
             if row!='running':return False
             report['updated_at']=stamp(utcnow())

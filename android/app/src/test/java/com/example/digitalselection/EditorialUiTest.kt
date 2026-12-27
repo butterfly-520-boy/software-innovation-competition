@@ -7,10 +7,29 @@ import com.example.digitalselection.ui.isOfficialVideoPage
 import com.example.digitalselection.ui.looksLikeShortReplacement
 import com.example.digitalselection.ui.videoPageUrl
 import com.example.digitalselection.ui.plotScale
+import com.example.digitalselection.data.ShelfCategory
+import com.example.digitalselection.data.ShelfProduct
+import com.example.digitalselection.ui.shelfBrandMatrix
 import org.junit.Assert.*
 import org.junit.Test
 
 class EditorialUiTest {
+    @Test fun shelfMatrixPreservesTheProductsBehindEachCount() {
+        fun sku(id: String, brand: String?) = ShelfProduct(id, id, "", null, brand)
+        val dji = sku("a", "大疆")
+        val unknown = sku("b", " ")
+        val camera = ShelfCategory("camera", "影像", "", null, listOf(dji, dji, unknown))
+        val phone = ShelfCategory("phone", "手机", "", null,
+            listOf(sku("c", "Apple"), sku("d", "华为"), sku("e", "小米"), sku("f", "vivo"), sku("g", "Apple")))
+        val (columns, rows) = shelfBrandMatrix(listOf(camera, phone))
+        assertEquals(6, columns.size)
+        assertEquals(listOf("other", "unknown"), columns.takeLast(2).map { it.id })
+        assertEquals(listOf(2, 5), rows.map { row -> row.groups.values.sumOf { it.size } })
+        assertEquals(listOf(unknown), rows.first().groups["unknown"])
+        assertEquals(listOf(dji), rows.first().groups.values.flatten().filter { it.brand == "大疆" })
+        assertTrue(rows.last().groups.values.flatten().none { it.sku == "b" })
+    }
+
     @Test fun scalesRetainAllFiniteObservationsAndReadableTicks() {
         val examples = listOf(0.0 to 238.0, 0.0 to 118.63, -1.3 to 3.1, 0.0 to 0.0)
         examples.forEach { (low, high) ->

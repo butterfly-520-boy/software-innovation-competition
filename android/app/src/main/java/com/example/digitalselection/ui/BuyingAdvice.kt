@@ -212,9 +212,9 @@ internal fun BuyingAdvice(
                     Text(if (expanded) "收起其他指标" else "另看其他指标的取舍")
                 }
                 if (expanded) {
-                    Text("如果你更在意${axis.metric.substringAfterLast(" · ")}，${winner.label} 在这一项更合适。",
-                        style = MaterialTheme.typography.bodyMedium)
-                    TextButton(onClick = { showEvidence(axis.points.map { it.ref }) }) { Text("查看这一项的证据") }
+                    Text("${winner.label} 在${axis.metric.substringAfterLast(" · ")}一项更合适。",
+                        style = MaterialTheme.typography.titleSmall)
+                    PurchaseComparison(listOf(axis), axis.id, result.alternatives, showEvidence, "取舍")
                 }
             }
         }

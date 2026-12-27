@@ -24,6 +24,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.digitalselection.shopping.*
+import com.example.digitalselection.ui.theme.WorkspaceAccent
+import com.example.digitalselection.ui.theme.workspaceAccent
 
 @Composable
 internal fun LiveShoppingHome(
@@ -40,8 +42,9 @@ internal fun LiveShoppingHome(
 
     Column(Modifier.testTag("shop_entry"), verticalArrangement = Arrangement.spacedBy(18.dp)) {
         val colors = MaterialTheme.colorScheme
+        val accent = workspaceAccent(WorkspaceAccent.Candidates)
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
-            .background(colors.primaryContainer).padding(18.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            .background(accent.panel).padding(18.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
             Text("从京东带入候选", style = MaterialTheme.typography.headlineSmall, color = colors.onPrimaryContainer, fontWeight = FontWeight.ExtraBold)
             Text(if (reader.monitoring) "正在识别京东商品页" else "浏览商品时自动识别，回来选择要比较的商品",
                 color = colors.onPrimaryContainer, style = MaterialTheme.typography.bodyMedium)
@@ -59,7 +62,7 @@ internal fun LiveShoppingHome(
                     }
                 }
             }, modifier = Modifier.fillMaxWidth().testTag("open_live_jd"),
-                colors = ButtonDefaults.buttonColors(containerColor = colors.primary, contentColor = colors.onPrimary)) {
+                colors = ButtonDefaults.buttonColors(containerColor = colors.tertiary, contentColor = colors.onTertiary)) {
                 Text(if (!reader.connected) "设置京东识别权限" else if (reader.monitoring) "继续逛京东" else "打开京东并开始识别")
             }
             if (!reader.connected) Text("在系统设置中启用「数码选购 · 京东识别」。只在你开启识别后读取京东商品页；选中商品才会提交分析。",

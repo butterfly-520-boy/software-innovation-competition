@@ -209,6 +209,7 @@ class TaskPatch(Model):
 
 class InputsAppend(Model):
     inputs: Inputs
+    add_to_comparison: StrictBool = False
 
 
 class RunCreate(Model):
@@ -510,7 +511,7 @@ class Result(Model):
     run_id: Id
     schema_version: Literal[1]
     quality: Literal["complete", "partial"]
-    alternatives: Annotated[list[Alternative], Field(min_length=1)]
+    alternatives: list[Alternative]
     blocks: Annotated[list[Block], Field(min_length=1)]
     evidence_refs: list[EvidenceRef]
     model_version: ShortText

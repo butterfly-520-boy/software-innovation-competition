@@ -1,13 +1,11 @@
 """Public China store quotes from the full-price field of an exact iPhone variant."""
 import json
-import gzip
-from io import BytesIO
 import re
 from decimal import Decimal, InvalidOperation
 
 from .identification import identify
 from .price_data import extract_quotes
-from .sources import ParsedSource, SourceFailure
+from .sources import ParsedSource, SourceFailure, public_page_bytes
 
 
 STORE = "https://www.apple.com.cn/shop/buy-iphone/"
@@ -15,13 +13,7 @@ PRODUCTS = re.compile(r'"currency"\s*:\s*"CNY"\s*,\s*"area"\s*:\s*"shop"\s*,\s*"
 
 
 def decode_price_page(raw):
-    limit = 3_000_000
-    if raw.startswith(b"\x1f\x8b"):
-        with gzip.GzipFile(fileobj=BytesIO(raw)) as stream:
-            raw = stream.read(limit + 1)
-    if len(raw) > limit:
-        raise ValueError("Store price page is over the decoded size limit")
-    return raw.decode("utf-8")
+    return public_page_bytes(raw).decode("utf-8")
 
 
 def full_prices(data, expected, url):

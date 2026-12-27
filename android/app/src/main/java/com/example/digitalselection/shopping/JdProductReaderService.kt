@@ -21,12 +21,14 @@ internal data class JdProduct(
     val title: String?,
     val displayedPrice: String?,
     val frame: ByteArray?,
-    val capturedAt: Long
+    val capturedAt: Long,
+    val priceLabel: String? = null,
 )
 
 internal data class JdReaderState(
     val connected: Boolean = false,
     val monitoring: Boolean = false,
+    val monitoringSince: Long = 0,
     val products: List<JdProduct> = emptyList(),
     val status: String? = null
 )
@@ -41,7 +43,7 @@ internal object JdReader {
 
     fun setMonitoring(on: Boolean) {
         mutable.update {
-            if (on && it.connected) it.copy(monitoring = true, status = null)
+            if (on && it.connected) it.copy(monitoring = true, monitoringSince = System.currentTimeMillis(), status = null)
             else it.copy(monitoring = false)
         }
     }
@@ -60,9 +62,18 @@ internal object JdReader {
 }
 
 internal data class JdText(val text: String, val resourceId: String = "")
-internal data class JdFields(val title: String?, val price: String?)
+internal data class JdFields(val title: String?, val price: String?, val priceLabel: String? = null)
 
-private val pricePattern = Regex("""(?:[¥￥]\s*|(?:京东价|到手价|券后价|售价)\s*[:：]?\s*)(\d{1,6}(?:\.\d{1,2})?)""")
+// Match a complete amount; otherwise 7,498.80 could be read as 7, or a range as its lower bound.
+private val money = """((?:\d{1,3}[,，]\d{3}|\d{1,6})(?:\.\d{1,2})?)(?![\d.]|[,，]\d|\s*(?:元?\s*起|元?[/／]|[-–—~～至]))"""
+private val pagePrice = Regex("""[¥￥]\s*$money""")
+private val labelledPrice = Regex("""(补贴后(?:价)?|券后(?:价)?|会员价|PLUS价|新人价|到手价|京东价|售价)\s*[:：]?\s*[¥￥]?\s*$money""", RegexOption.IGNORE_CASE)
+// Some native detail pages render each digit separately and expose the whole amount in a sales label.
+private val priceWithSales = Regex("""^\s*[¥￥]?\s*$money\s*元\s*已售[\d.,]+(?:万|亿)?\+?[,，。]?\s*$""")
+private val excludedPrice = Regex("""每期|分期|定金|订金|尾款|预售价|每月|月供|立减|已省|省下|已减|优惠券|以旧换新|预估|最低至|划线价|原价|满减|运费|返现|直降|每件|赠品""")
+private val labelGroups = listOf(setOf("补贴后", "补贴后价"), setOf("券后", "券后价"), setOf("会员价", "PLUS价"), setOf("新人价"), setOf("到手价"), setOf("京东价", "售价"))
+private val displayLabels = listOf("补贴后价", "券后价", "会员价", "新人价", "到手价", "页面标价")
+private fun String.withoutGrouping() = replace(",", "").replace("，", "")
 private val electronics = Regex(
     """手机|平板|笔记本|电脑|耳机|音箱|显卡|相机|智能手表|显示器|iPhone|iPad|MacBook|ThinkPad|MateBook|Galaxy|Redmi|Xiaomi|AirPods|WH-[A-Z0-9]|EOS|ROG|vivo|OPPO|一加|华为|荣耀|小米|佳能|索尼|富士|联想|尼康|大疆""",
     RegexOption.IGNORE_CASE
@@ -78,13 +89,26 @@ internal fun extractJdFields(texts: List<JdText>, knownDetail: Boolean = false):
         .maxByOrNull {
             val id = it.resourceId.lowercase()
             (if (id.contains("title") || id.contains("name")) 500 else 0) + it.text.length.coerceAtMost(100)
-        }?.text
-    val candidates = texts.filterNot { Regex("每期|分期|定金|每月|月供|立减|已省|省下|优惠券").containsMatchIn(it.text) }
-    val labelled = candidates.filter { Regex("京东价|到手价|券后价|售价").containsMatchIn(it.text) }
-    val price = (labelled.ifEmpty { candidates })
-        .mapNotNull { pricePattern.find(it.text)?.groupValues?.get(1) }
+        }?.text?.trimStart { it.isWhitespace() || it == '\u200b' }
+    if (!knownDetail || title == null) return JdFields(title, null)
+    // The selected variant can change before the accessibility title catches up.
+    val spec = memorySpec(title)
+    if (spec.ambiguous || texts.any { it.text.trim().startsWith("已选") && spec.conflicts(memorySpec(it.text)) }) {
+        return JdFields(title, null)
+    }
+    val candidates = texts.filterNot { excludedPrice.containsMatchIn(it.text) }
+    val labelled = candidates.flatMap { row ->
+        labelledPrice.findAll(row.text).map { match -> match.groupValues[1].uppercase() to match.groupValues[2].withoutGrouping() }.toList()
+    }
+    for ((index, labels) in labelGroups.withIndex()) {
+        val values = labelled.filter { it.first in labels }.map { it.second }.distinct()
+        if (values.isNotEmpty()) return JdFields(title, values.singleOrNull(), displayLabels[index])
+    }
+    val combinedAmounts = candidates.mapNotNull { row -> priceWithSales.matchEntire(row.text)?.groupValues?.get(1)?.withoutGrouping() }.distinct()
+    if (combinedAmounts.isNotEmpty()) return JdFields(title, combinedAmounts.singleOrNull(), "页面显示价")
+    val amount = candidates.flatMap { row -> pagePrice.findAll(row.text).map { it.groupValues[1].withoutGrouping() }.toList() }
         .distinct().singleOrNull()
-    return JdFields(title, price)
+    return JdFields(title, amount, amount?.let { "页面显示价" })
 }
 
 /** Observes visible JD product details only while an explicit in-app monitoring session is on. */
@@ -145,8 +169,9 @@ class JdProductReaderService : AccessibilityService() {
         val key = title?.lowercase()?.filterNot(Char::isWhitespace)?.take(180) ?: "jd-visual"
         val previous = JdReader.state.value.products.firstOrNull { it.key == key }
         val now = System.currentTimeMillis()
-        if (previous != null && previous.displayedPrice == fields.price && now - previous.capturedAt < 12_000L) return
-        val product = JdProduct(key, title, fields.price, null, now)
+        if (previous != null && previous.displayedPrice == fields.price && previous.priceLabel == fields.priceLabel &&
+            previous.capturedAt >= JdReader.state.value.monitoringSince && now - previous.capturedAt < 12_000L) return
+        val product = JdProduct(key, title, fields.price, null, now, fields.priceLabel)
         if (title != null) JdReader.remember(product)
         if (Build.VERSION.SDK_INT >= 34 && window != null) {
             takeScreenshotOfWindow(window.id, mainExecutor, object : TakeScreenshotCallback {

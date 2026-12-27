@@ -9134,6 +9134,210 @@ paths:
                 type: string
                 const: live
               description: 实际数据模式；live与Mock路由隔离。
+  /v1/live/tasks/{task_id}/comparison/remove:
+    post:
+      tags:
+      - 动态来源与分析
+      summary: Remove Comparison
+      operationId: liveRemoveComparisonItem
+      parameters:
+      - name: task_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z][A-Za-z0-9_-]{0,95}$
+          title: Task Id
+      - name: X-Client-Session
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 24
+          maxLength: 96
+          pattern: ^[A-Za-z0-9_-]+$
+          description: 本机开发游客随机标识；并非公网认证。
+          title: X-Client-Session
+        description: 本机开发游客随机标识；并非公网认证。
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+          title: Idempotency-Key
+      - name: If-Task-Revision
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: If-Task-Revision
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ComparisonRemoval'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope_DynamicTask_'
+          headers:
+            X-Data-Mode:
+              schema:
+                type: string
+                const: live
+              description: 实际数据模式；live与Mock路由隔离。
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Bad Request
+          headers:
+            X-Data-Mode:
+              schema:
+                type: string
+                const: live
+              description: 实际数据模式；live与Mock路由隔离。
+        '401':
+          description: 统一结构错误；具体code见响应。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Data-Mode:
+              schema:
+                type: string
+                const: live
+              description: 实际数据模式；live与Mock路由隔离。
+        '403':
+          description: 统一结构错误；具体code见响应。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Data-Mode:
+              schema:
+                type: string
+                const: live
+              description: 实际数据模式；live与Mock路由隔离。
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Not Found
+          headers:
+            X-Data-Mode:
+              schema:
+                type: string
+                const: live
+              description: 实际数据模式；live与Mock路由隔离。
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Conflict
+          headers:
+            X-Data-Mode:
+              schema:
+                type: string
+                const: live
+              description: 实际数据模式；live与Mock路由隔离。
+        '412':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Precondition Failed
+          headers:
+            X-Data-Mode:
+              schema:
+                type: string
+                const: live
+              description: 实际数据模式；live与Mock路由隔离。
+        '413':
+          description: 统一结构错误；具体code见响应。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Data-Mode:
+              schema:
+                type: string
+                const: live
+              description: 实际数据模式；live与Mock路由隔离。
+        '415':
+          description: 统一结构错误；具体code见响应。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Data-Mode:
+              schema:
+                type: string
+                const: live
+              description: 实际数据模式；live与Mock路由隔离。
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unprocessable Content
+          headers:
+            X-Data-Mode:
+              schema:
+                type: string
+                const: live
+              description: 实际数据模式；live与Mock路由隔离。
+        '428':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Precondition Required
+          headers:
+            X-Data-Mode:
+              schema:
+                type: string
+                const: live
+              description: 实际数据模式；live与Mock路由隔离。
+        '429':
+          description: 统一结构错误；具体code见响应。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers:
+            X-Data-Mode:
+              schema:
+                type: string
+                const: live
+              description: 实际数据模式；live与Mock路由隔离。
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Service Unavailable
+          headers:
+            X-Data-Mode:
+              schema:
+                type: string
+                const: live
+              description: 实际数据模式；live与Mock路由隔离。
   /v1/live/tasks/{task_id}/runs:
     post:
       tags:
@@ -14888,6 +15092,17 @@ components:
           type: string
           pattern: ^[A-Za-z][A-Za-z0-9_-]{0,95}$
           title: Job Id
+        mode:
+          type: string
+          enum:
+          - audit
+          - purchase
+          title: Mode
+          default: audit
+        shopping:
+          anyOf:
+          - $ref: '#/components/schemas/ShoppingDecision'
+          - type: 'null'
         task_id:
           type: string
           pattern: ^[A-Za-z][A-Za-z0-9_-]{0,95}$
@@ -14987,6 +15202,13 @@ components:
           type: string
           pattern: ^[A-Za-z][A-Za-z0-9_-]{0,95}$
           title: Result Id
+        mode:
+          type: string
+          enum:
+          - audit
+          - purchase
+          title: Mode
+          default: audit
         goal:
           type: string
           maxLength: 300
@@ -15631,6 +15853,24 @@ components:
       - evidence_refs
       - scope
       title: Claim
+    ComparisonRemoval:
+      properties:
+        alternative_id:
+          anyOf:
+          - type: string
+            pattern: ^[A-Za-z][A-Za-z0-9_-]{0,95}$
+          - type: 'null'
+          title: Alternative Id
+        input_index:
+          anyOf:
+          - type: integer
+            exclusiveMaximum: 20.0
+            minimum: 0.0
+          - type: 'null'
+          title: Input Index
+      additionalProperties: false
+      type: object
+      title: ComparisonRemoval
     Confirmation:
       properties:
         code:
@@ -16888,6 +17128,10 @@ components:
           maxItems: 20
           minItems: 1
           title: Inputs
+        add_to_comparison:
+          type: boolean
+          title: Add To Comparison
+          default: false
       additionalProperties: false
       type: object
       required:
@@ -18266,6 +18510,130 @@ components:
       - model
       - message
       title: PurchaseAdvice
+    PurchaseCheck:
+      properties:
+        source:
+          type: string
+          enum:
+          - classifier
+          - audit
+          title: Source
+        message:
+          type: string
+          title: Message
+        evidence_refs:
+          items:
+            $ref: '#/components/schemas/EvidenceRef'
+          type: array
+          title: Evidence Refs
+        model_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Model Id
+      additionalProperties: false
+      type: object
+      required:
+      - source
+      - message
+      - evidence_refs
+      - model_id
+      title: PurchaseCheck
+    PurchaseDimension:
+      properties:
+        id:
+          type: string
+          title: Id
+        priority:
+          type: string
+          enum:
+          - battery
+          - carry
+          - charging
+          title: Priority
+        metric:
+          type: string
+          title: Metric
+        metric_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Metric Id
+        larger_is_better:
+          type: boolean
+          title: Larger Is Better
+        winner_id:
+          anyOf:
+          - type: string
+            pattern: ^[A-Za-z][A-Za-z0-9_-]{0,95}$
+          - type: 'null'
+          title: Winner Id
+        gap:
+          type: string
+          title: Gap
+        unit:
+          type: string
+          title: Unit
+        points:
+          items:
+            $ref: '#/components/schemas/PurchasePoint'
+          type: array
+          title: Points
+        display_mode:
+          type: string
+          enum:
+          - verified
+          - benchmark
+          title: Display Mode
+          default: verified
+        note:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Note
+      additionalProperties: false
+      type: object
+      required:
+      - id
+      - priority
+      - metric
+      - larger_is_better
+      - winner_id
+      - gap
+      - unit
+      - points
+      title: PurchaseDimension
+    PurchasePoint:
+      properties:
+        alternative_id:
+          type: string
+          pattern: ^[A-Za-z][A-Za-z0-9_-]{0,95}$
+          title: Alternative Id
+        label:
+          type: string
+          title: Label
+        value:
+          type: number
+          title: Value
+        display:
+          type: string
+          title: Display
+        evidence_ref:
+          $ref: '#/components/schemas/EvidenceRef'
+        context:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Context
+      additionalProperties: false
+      type: object
+      required:
+      - alternative_id
+      - label
+      - value
+      - display
+      - evidence_ref
+      title: PurchasePoint
     PurchaseReason:
       properties:
         id:
@@ -18443,7 +18811,6 @@ components:
           items:
             $ref: '#/components/schemas/Alternative'
           type: array
-          minItems: 1
           title: Alternatives
         blocks:
           items:
@@ -18808,6 +19175,242 @@ components:
       - y_unit
       - points
       title: SeriesValue
+    ShoppingCandidate:
+      properties:
+        alternative_id:
+          type: string
+          pattern: ^[A-Za-z][A-Za-z0-9_-]{0,95}$
+          title: Alternative Id
+        label:
+          type: string
+          maxLength: 300
+          minLength: 1
+          title: Label
+        state:
+          type: string
+          enum:
+          - eligible
+          - pending
+          - excluded
+          title: State
+        reasons:
+          items:
+            type: string
+            maxLength: 20000
+            minLength: 1
+          type: array
+          title: Reasons
+        facts:
+          items:
+            $ref: '#/components/schemas/ShoppingFact'
+          type: array
+          maxItems: 6
+          title: Facts
+      additionalProperties: false
+      type: object
+      required:
+      - alternative_id
+      - label
+      - state
+      - reasons
+      - facts
+      title: ShoppingCandidate
+    ShoppingDecision:
+      properties:
+        result_id:
+          type: string
+          pattern: ^[A-Za-z][A-Za-z0-9_-]{0,95}$
+          title: Result Id
+        intent:
+          $ref: '#/components/schemas/ShoppingIntent'
+        status:
+          type: string
+          enum:
+          - recommend
+          - tradeoff
+          - insufficient
+          - no_match
+          - clarify
+          title: Status
+        summary:
+          type: string
+          maxLength: 20000
+          minLength: 1
+          title: Summary
+        tradeoff:
+          type: string
+          title: Tradeoff
+        rows:
+          items:
+            $ref: '#/components/schemas/ShoppingCandidate'
+          type: array
+          maxItems: 6
+          title: Rows
+        gaps:
+          items:
+            $ref: '#/components/schemas/ShoppingGap'
+          type: array
+          maxItems: 36
+          title: Gaps
+        follow_up:
+          type: string
+          title: Follow Up
+      additionalProperties: false
+      type: object
+      required:
+      - result_id
+      - intent
+      - status
+      - summary
+      - tradeoff
+      - rows
+      - gaps
+      - follow_up
+      title: ShoppingDecision
+    ShoppingFact:
+      properties:
+        field:
+          type: string
+          enum:
+          - carry
+          - battery
+          - charging
+          - price
+          - storage
+          - ram
+          title: Field
+        display:
+          type: string
+          maxLength: 300
+          minLength: 1
+          title: Display
+        evidence_refs:
+          items:
+            $ref: '#/components/schemas/EvidenceRef'
+          type: array
+          minItems: 1
+          title: Evidence Refs
+      additionalProperties: false
+      type: object
+      required:
+      - field
+      - display
+      - evidence_refs
+      title: ShoppingFact
+    ShoppingGap:
+      properties:
+        alternative_id:
+          type: string
+          pattern: ^[A-Za-z][A-Za-z0-9_-]{0,95}$
+          title: Alternative Id
+        field:
+          type: string
+          enum:
+          - carry
+          - battery
+          - charging
+          - price
+          - storage
+          - ram
+          title: Field
+        action:
+          type: string
+          enum:
+          - official
+          - media
+          - price
+          - ask
+          title: Action
+        message:
+          type: string
+          maxLength: 20000
+          minLength: 1
+          title: Message
+      additionalProperties: false
+      type: object
+      required:
+      - alternative_id
+      - field
+      - action
+      - message
+      title: ShoppingGap
+    ShoppingIntent:
+      properties:
+        budget:
+          anyOf:
+          - type: string
+            pattern: ^(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          - type: 'null'
+          title: Budget
+        min_storage_gb:
+          anyOf:
+          - type: integer
+            minimum: 1.0
+          - type: 'null'
+          title: Min Storage Gb
+        min_ram_gb:
+          anyOf:
+          - type: integer
+            minimum: 1.0
+          - type: 'null'
+          title: Min Ram Gb
+        max_weight_g:
+          anyOf:
+          - type: integer
+            minimum: 1.0
+          - type: 'null'
+          title: Max Weight G
+        priorities:
+          items:
+            type: string
+            enum:
+            - carry
+            - battery
+            - charging
+            - price
+            - storage
+            - ram
+          type: array
+          maxItems: 6
+          title: Priorities
+        excluded:
+          items:
+            type: string
+            enum:
+            - carry
+            - battery
+            - charging
+            - price
+            - storage
+            - ram
+          type: array
+          maxItems: 6
+          title: Excluded
+        clarifications:
+          items:
+            type: string
+            maxLength: 20000
+            minLength: 1
+          type: array
+          title: Clarifications
+        interpretation:
+          type: string
+          enum:
+          - rules
+          - model_assisted
+          title: Interpretation
+      additionalProperties: false
+      type: object
+      required:
+      - budget
+      - min_storage_gb
+      - min_ram_gb
+      - max_weight_g
+      - priorities
+      - excluded
+      - clarifications
+      - interpretation
+      title: ShoppingIntent
     SourceAssociation:
       properties:
         association_id:
@@ -19581,130 +20184,6 @@ components:
       - collected_at
       - locator
       title: WebSource
-    PurchaseDimension:
-      properties:
-        id:
-          type: string
-          title: Id
-        priority:
-          type: string
-          enum:
-          - battery
-          - carry
-          - charging
-          title: Priority
-        metric:
-          type: string
-          title: Metric
-        metric_id:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Metric Id
-        larger_is_better:
-          type: boolean
-          title: Larger Is Better
-        winner_id:
-          anyOf:
-          - type: string
-            pattern: ^[A-Za-z][A-Za-z0-9_-]{0,95}$
-          - type: 'null'
-          title: Winner Id
-        gap:
-          type: string
-          title: Gap
-        unit:
-          type: string
-          title: Unit
-        points:
-          items:
-            $ref: '#/components/schemas/PurchasePoint'
-          type: array
-          title: Points
-        display_mode:
-          type: string
-          enum:
-          - verified
-          - benchmark
-          title: Display Mode
-          default: verified
-        note:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Note
-      additionalProperties: false
-      type: object
-      required:
-      - id
-      - priority
-      - metric
-      - larger_is_better
-      - winner_id
-      - gap
-      - unit
-      - points
-      title: PurchaseDimension
-    PurchasePoint:
-      properties:
-        alternative_id:
-          type: string
-          pattern: ^[A-Za-z][A-Za-z0-9_-]{0,95}$
-          title: Alternative Id
-        label:
-          type: string
-          title: Label
-        value:
-          type: number
-          title: Value
-        display:
-          type: string
-          title: Display
-        evidence_ref:
-          $ref: '#/components/schemas/EvidenceRef'
-        context:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Context
-      additionalProperties: false
-      type: object
-      required:
-      - alternative_id
-      - label
-      - value
-      - display
-      - evidence_ref
-      title: PurchasePoint
-    PurchaseCheck:
-      properties:
-        source:
-          type: string
-          enum:
-          - classifier
-          - audit
-          title: Source
-        message:
-          type: string
-          title: Message
-        evidence_refs:
-          items:
-            $ref: '#/components/schemas/EvidenceRef'
-          type: array
-          title: Evidence Refs
-        model_id:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Model Id
-      additionalProperties: false
-      type: object
-      required:
-      - source
-      - message
-      - evidence_refs
-      - model_id
-      title: PurchaseCheck
 x-contract-source:
 - models.py
 - mock_api.py

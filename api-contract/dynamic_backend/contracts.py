@@ -45,6 +45,17 @@ class DynamicInputMutation(m.Model):
     task: DynamicTask
 
 
+class ComparisonRemoval(m.Model):
+    alternative_id: m.Id | None = None
+    input_index: Annotated[int, Field(strict=True, ge=0, lt=20)] | None = None
+
+    @model_validator(mode="after")
+    def one_target(self):
+        if (self.alternative_id is None) == (self.input_index is None):
+            raise ValueError("Specify exactly one comparison item or input")
+        return self
+
+
 class ProductIdentity(m.Model):
     platform_key: str
     external_id: str
@@ -407,8 +418,77 @@ class AgentLimits(m.Model):
 
 class AgentStart(m.Model):
     result_id: m.Id
+    mode: Literal["audit", "purchase"] = "audit"
     goal: Annotated[str,Field(min_length=1,max_length=300)] = '核对当前证据，优先补查官方规格与媒体实测；无法确认时说明缺口。'
     limits: AgentLimits = Field(default_factory=AgentLimits)
+
+    @model_validator(mode="after")
+    def purchase_goal(self):
+        if self.mode == "purchase" and ("goal" not in self.model_fields_set or not self.goal.strip()):
+            raise ValueError("A purchase goal is required")
+        return self
+
+
+ShoppingField = Literal["carry", "battery", "charging", "price", "storage", "ram"]
+
+
+class ShoppingIntent(m.Model):
+    budget: m.Amount | None
+    min_storage_gb: m.PositiveInt | None
+    min_ram_gb: m.PositiveInt | None
+    max_weight_g: m.PositiveInt | None
+    priorities: Annotated[list[ShoppingField], Field(max_length=6)]
+    excluded: Annotated[list[ShoppingField], Field(max_length=6)]
+    clarifications: list[m.Text]
+    interpretation: Literal["rules", "model_assisted"]
+
+    @model_validator(mode="after")
+    def disjoint(self):
+        all_fields = self.priorities + self.excluded
+        if len(set(all_fields)) != len(all_fields):
+            raise ValueError("Ambiguous priorities")
+        return self
+
+
+class ShoppingFact(m.Model):
+    field: ShoppingField
+    display: m.ShortText
+    evidence_refs: Annotated[list[m.EvidenceRef], Field(min_length=1)]
+
+
+class ShoppingCandidate(m.Model):
+    alternative_id: m.Id
+    label: m.ShortText
+    state: Literal["eligible", "pending", "excluded"]
+    reasons: list[m.Text]
+    facts: Annotated[list[ShoppingFact], Field(max_length=6)]
+
+
+class ShoppingGap(m.Model):
+    alternative_id: m.Id
+    field: ShoppingField
+    action: Literal["official", "media", "price", "ask"]
+    message: m.Text
+
+
+class ShoppingDecision(m.Model):
+    result_id: m.Id
+    intent: ShoppingIntent
+    status: Literal["recommend", "tradeoff", "insufficient", "no_match", "clarify"]
+    summary: m.Text
+    tradeoff: str
+    rows: Annotated[list[ShoppingCandidate], Field(max_length=6)]
+    gaps: Annotated[list[ShoppingGap], Field(max_length=36)]
+    follow_up: str
+
+    @model_validator(mode="after")
+    def consistent(self):
+        ids = {row.alternative_id for row in self.rows}
+        if len(ids) != len(self.rows) or any(g.alternative_id not in ids for g in self.gaps):
+            raise ValueError("Unknown or duplicate shopping candidate")
+        if self.status == "recommend" and not any(row.state == "eligible" for row in self.rows):
+            raise ValueError("A recommendation requires eligible evidence")
+        return self
 
 
 class AgentModelStatus(m.Model):
@@ -429,6 +509,8 @@ class AgentEvent(m.Model):
 
 class AgentReport(m.Model):
     job_id: m.Id
+    mode: Literal["audit", "purchase"] = "audit"
+    shopping: ShoppingDecision | None = None
     task_id: m.Id
     state: Literal['queued','running','completed','needs_input','cancelled','superseded','budget_exhausted','failed']
     goal: str
@@ -446,6 +528,13 @@ class AgentReport(m.Model):
     updated_at: m.AwareDatetime
     started_at: m.AwareDatetime | None
 
+    @model_validator(mode="after")
+    def current_decision(self):
+        if self.shopping and (self.mode != "purchase" or self.shopping.result_id != self.current_result_id):
+            raise ValueError("Shopping decision from another result")
+        return self
+
 
 def agent_public(report):
-    return {key:report[key] for key in AgentReport.model_fields}
+    # Old durable jobs have neither of the optional purchase fields.
+    return {key:report[key] for key in AgentReport.model_fields if key in report}

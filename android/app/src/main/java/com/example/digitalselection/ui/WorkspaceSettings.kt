@@ -24,15 +24,18 @@ internal fun WorkspaceSettings(
                 Text("资料服务", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(if (connected) "已连接" else "连接尚未就绪", Modifier.weight(1f),
-                        color = if (connected) colors.primary else colors.tertiary)
+                        color = if (connected) colors.secondary else colors.tertiary)
                     OutlinedButton(onClick = onConnection) { Text("检查连接") }
                 }
             }
         }
-        Surface(Modifier.fillMaxWidth(), color = colors.primaryContainer, shape = RoundedCornerShape(17.dp)) {
+        Surface(Modifier.fillMaxWidth(), color = colors.secondaryContainer, shape = RoundedCornerShape(17.dp)) {
             Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("导入资料", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Button(onClick = onJdCapture, modifier = Modifier.fillMaxWidth()) { Text("从京东带入商品") }
+                Button(onClick = onJdCapture, modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = colors.secondary, contentColor = colors.onSecondary)) {
+                    Text("从京东带入商品")
+                }
                 TextButton(onClick = onOtherInputs) { Text("链接、截图与预算") }
             }
         }

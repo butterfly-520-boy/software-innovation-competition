@@ -16,6 +16,22 @@ def run(rows):
     audit={};result=build_comparison(task,alts,[(r,'测试指标') for r in rows],[],profiles,[],facts,audit)
     return result,audit
 
+def test_ram_and_storage_have_distinct_rows_and_independent_source_links():
+    rows = [
+        dict(evidence('ev_ram','product_one',1), metric_id='ram_gb', value=dict(kind='text',value='12')),
+        dict(evidence('ev_disk','product_one',1), metric_id='storage_gb', value=dict(kind='text',value='256')),
+        dict(evidence('ev_conflicting_ram','product_two',1), metric_id='ram_gb', value=dict(kind='text',value='8')),
+        dict(evidence('ev_conflicting_ram_2','product_two',1), metric_id='ram_gb', value=dict(kind='text',value='12')),
+    ]
+    result,_=run(rows)
+    matrix=next(b for b in result['blocks'] if b['type']=='capability_matrix')
+    specs={row['capability_id']:row['cells'] for row in matrix['rows']}
+    assert specs['ram_gb'][0]['value']['value']=='12'
+    assert specs['ram_gb'][0]['basis']['refs']==[{'evidence_id':'ev_ram','version':1}]
+    assert specs['ram_gb'][1]['value']['kind']=='missing'
+    assert specs['storage_gb'][0]['value']['value']=='256'
+    assert specs['storage_gb'][1]['value']['kind']=='missing'
+
 def test_equivalent_units_do_not_create_fake_conflicts():
     result,a=run([evidence('ev_one','product_one',.2,'kg'),evidence('ev_two','product_one',200.),evidence('ev_three','product_two',231.)])
     assert len(a['groups'])==1 and a['groups'][0]['status']=='comparable'

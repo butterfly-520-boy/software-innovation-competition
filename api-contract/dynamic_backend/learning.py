@@ -12,10 +12,13 @@ from .repository import BackendError,payload_hash,stamp,utcnow
 from .evidence_audit import UNKNOWN
 
 VERSION='comparability-data-1'
+BASELINE_VERSION='condition-baseline-2'
 AI_VERSION='comparability-ai-source-data-1'
 GENERATION='evidence-pairs-2'
 LABELS=('comparable','not_comparable','insufficient')
 CONTEXT_KEYS={'configuration_scope','reference_scope','measurement_scope','test_protocol','dataset_version','system_version','ambient_temperature','screen_brightness','workload','sound_level','codec','firmware_version','anc','sample_status','charger_power_w','energy_scope','price_kind','quote_kind','market','seller','checkout_conditions','purchase_conditions'}
+PRICE_FIELDS = ('storage_gb','ram_gb','sales_region','package','bundle','availability','price_valid_until')
+CONTEXT_KEYS.update(PRICE_FIELDS)
 Label=Literal['comparable','not_comparable','insufficient']
 
 
@@ -95,21 +98,32 @@ def baseline(features):
     """Conservative, versioned baseline; no labels or measured numbers are read."""
     left,right=features['left'],features['right']
     if left['metric_id']!=right['metric_id'] or left['unit']!=right['unit']:
-        return dict(label='not_comparable',reason='指标定义或单位不一致',version=VERSION)
+        return dict(label='not_comparable',reason='指标定义或单位不一致',version=BASELINE_VERSION)
     if left['category']!=right['category'] and known(left['category']) and known(right['category']):
-        return dict(label='not_comparable',reason='品类范围不同',version=VERSION)
+        return dict(label='not_comparable',reason='品类范围不同',version=BASELINE_VERSION)
     if left['evidence_type']!=right['evidence_type']:
-        return dict(label='not_comparable',reason='证据性质不同，需人工核对定义',version=VERSION)
+        return dict(label='not_comparable',reason='证据性质不同，需人工核对定义',version=BASELINE_VERSION)
     metric=left['metric_id']
     keys=['configuration_scope']
-    if metric=='purchase_cost':keys=['price_kind','market','seller','checkout_conditions']
-    elif left['evidence_type']=='media_report':keys=['measurement_scope','test_protocol','system_version','ambient_temperature']
     a,b=left['conditions'],right['conditions']
+    if metric=='purchase_cost':
+        keys=['quote_kind','price_kind','market','seller','checkout_conditions']
+        if left['category'] in ('phone','tablet','laptop','computer'):
+            keys.extend(('storage_gb','ram_gb','sales_region'))
+        keys.extend(k for k in (*PRICE_FIELDS,'purchase_conditions') if k in a or k in b)
+    elif left['evidence_type']=='media_report':
+        keys=['measurement_scope','test_protocol','system_version','ambient_temperature']
+        if metric=='battery_runtime_socpk_5':
+            keys.extend(('dataset_version', 'screen_brightness','workload'))
+        elif metric.startswith('charging_'):
+            keys.extend(('dataset_version','charger_power_w'))
+        elif metric.startswith('battery_runtime_anc_'):
+            keys.extend(('sound_level','codec','firmware_version','anc'))
     if any(known(a.get(k)) and known(b.get(k)) and a[k]!=b[k] for k in keys):
-        return dict(label='not_comparable',reason='已披露的关键条件存在差异',version=VERSION)
+        return dict(label='not_comparable',reason='已披露的关键条件存在差异',version=BASELINE_VERSION)
     if not known(left['category']) or not known(right['category']) or any(not known(a.get(k)) or not known(b.get(k)) for k in keys):
-        return dict(label='insufficient',reason='尚缺确定可比性所需的条件',version=VERSION)
-    return dict(label='comparable',reason='现有规则所要求的字段一致，仍需人工审核',version=VERSION)
+        return dict(label='insufficient',reason='尚缺确定可比性所需的条件',version=BASELINE_VERSION)
+    return dict(label='comparable',reason='现有规则所要求的字段一致，仍需人工审核',version=BASELINE_VERSION)
 
 
 def group_split(items):

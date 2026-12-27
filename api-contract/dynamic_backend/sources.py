@@ -3,18 +3,21 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
+import gzip
 from html.parser import HTMLParser
 import hashlib
 import http.client
 import ipaddress
+from io import BytesIO
 import json
 import re
 import socket
 import ssl
 import time
 from urllib.parse import urlsplit, urlunsplit, parse_qsl, urlencode, urljoin
+from .identification import CAPACITY, CAPACITY_FIELDS, RAM_LABEL, STORAGE_LABEL, capacity_gb, listing_identity
 
-PARSER_VERSION = 'dynamic-web-1.3.1'
+PARSER_VERSION = 'dynamic-web-1.4.0'
 
 
 @dataclass
@@ -52,6 +55,8 @@ class ParsedSource:
 # These are source policies, not product registration. Unknown product paths are accepted.
 POLICIES = {
     'electronics.sony.com': ('sony_store','retailer'),
+    'store.dji.com': ('dji_store','manufacturer'),
+    'www.ifixit.com': ('ifixit','media'),
     'jd.com': ('jd','retailer'), '3.cn': ('jd','retailer'), 'tmall.com': ('tmall','retailer'), 'taobao.com': ('taobao','retailer'),
     'tb.cn': ('taobao','retailer'), 'mi.com': ('xiaomi','manufacturer'),
     'support.apple.com': ('apple','manufacturer'), 'apple.com': ('apple','manufacturer'),
@@ -208,10 +213,24 @@ def number(value):
     except (InvalidOperation,ValueError): return None
 
 
+def public_page_bytes(raw):
+    limit = 3_000_000
+    if raw.startswith(b"\x1f\x8b"):
+        with gzip.GzipFile(fileobj=BytesIO(raw)) as stream:
+            raw = stream.read(limit + 1)
+    if len(raw) > limit:
+        raise ValueError("Public page exceeds the decoded size limit")
+    return raw
+
+
 def parse_html(url,raw,shared_title=None):
     platform,kind=policy(urlsplit(url).hostname or '') or (None,'unknown')
     parsed=ParsedSource(url,platform,kind,'missing_data','来源中尚未提取到可靠商品字段。',external_id=external_id(url),raw=raw)
-    html=raw.decode('utf-8',errors='replace')
+    try:
+        html=public_page_bytes(raw).decode('utf-8',errors='replace')
+    except (ValueError, OSError, EOFError):
+        parsed.message='未能在读取上限内解码来源页面。'
+        return parsed
     if re.search(r'cf-chl-|challenges.cloudflare.com/turnstile|<title>\s*(?:Just a moment|Access Denied|人机验证|安全验证)',html,re.I):
         parsed.status='requires_verification'; parsed.message='来源要求人工验证；未尝试绕过。'; return parsed
     doc=HtmlDocument(); doc.feed(html)
@@ -265,6 +284,15 @@ def parse_html(url,raw,shared_title=None):
         for prop in props[:50] if isinstance(props,list) else []:
             if not isinstance(prop,dict) or not prop.get('name') or 'value' not in prop: continue
             name=clean(prop['name']); n=number(prop['value']); unit=clean(prop.get('unitText') or prop.get('unitCode') or '')
+            field = next((field for field, label_pattern in (('ram_gb', RAM_LABEL), ('storage_gb', STORAGE_LABEL))
+                          if re.fullmatch(label_pattern, name, re.I)), None)
+            if field:
+                raw_value = str(prop['value']).strip()
+                match = re.fullmatch(CAPACITY, raw_value if re.search(r"[A-Za-z]", raw_value) else raw_value + " " + unit, re.I)
+                if match and 0 < (size := capacity_gb(*match.groups())) <= (64 if field == 'ram_gb' else 16384):
+                    parsed.facts.append(Fact(field, CAPACITY_FIELDS[field], dict(kind='text',value=str(size)),
+                        clean(json.dumps(prop,ensure_ascii=False))))
+                continue
             if kind == 'manufacturer' and name.lower() in ('chipset', 'processor', 'soc', '芯片', '处理器'):
                 chip = prop['value']
                 if isinstance(chip, str) and 2 <= len(clean(chip)) <= 65:
@@ -273,14 +301,25 @@ def parse_html(url,raw,shared_title=None):
                 parsed.facts.append(Fact(metric_key(name),name,dict(kind='number',value=float(n),unit=unit),clean(json.dumps(prop,ensure_ascii=False))))
         # A media site's catalogue offers are not a merchant's confirmed quote.
         if kind in ('manufacturer','retailer'):
-            from .price_data import extract_quotes,quote_conditions,validity
+            from .price_data import extract_quotes,quote_conditions,validity,price_scope,price_configuration
             from datetime import datetime,timezone
+            # The URL/pageConfig still identifies the selected JD SKU even when
+            # the Product object omits it. A nested Offer cannot override it.
+            if platform == 'jd' and parsed.external_id:
+                node = {**node, 'sku': parsed.external_id}
+            identity = listing_identity(parsed)
             parsed.price_quotes=extract_quotes(node,url,platform)
-            for quote in parsed.price_quotes:quote['selection']=validity(quote,datetime.now(timezone.utc))
+            for quote in parsed.price_quotes:
+                quote['selection']=validity(quote,datetime.now(timezone.utc))
+                quote['configuration'] = price_configuration(identity, '公开标价')
+                if quote['selection'] == 'single_offer' and (
+                    identity.status == 'ambiguous' or 'ambiguous' in identity.attributes.values()
+                ):
+                    quote['selection'] = 'ambiguous_offer'
             if len(parsed.price_quotes)==1 and parsed.price_quotes[0]['selection']=='single_offer':
                 q=parsed.price_quotes[0]
                 parsed.facts.append(Fact('purchase_cost','公开网页标价 · 非到手价',dict(kind='money',amount=q['amount'],currency=q['currency']),
-                    clean(json.dumps({k:q.get(k) for k in ('amount','currency','listing_sku','availability')},ensure_ascii=False)),quote_conditions(q)))
+                    clean(json.dumps({k:q.get(k) for k in ('amount','currency','listing_sku','availability')},ensure_ascii=False)),quote_conditions(q)+price_scope(identity)))
     elif kind=='manufacturer':
         # Page-level manufacturer adapter: any model, no known-ID lookup.
         if platform=='apple' and ('技术规格' in title or 'Technical Specifications' in title):

@@ -31,7 +31,7 @@ fun Value.numeric(): Double? = when (this) {
 data class Datum(val alternativeId: String, val value: Value, val basis: Basis)
 data class Point(val x: Double, val y: Double?)
 data class Series(val alternativeId: String, val points: List<Point>, val basis: Basis)
-data class MatrixRow(val label: String, val cells: List<Datum>)
+data class MatrixRow(val label: String, val cells: List<Datum>, val capabilityId: String = "")
 
 sealed interface ResultBlock {
     val id: String
@@ -48,7 +48,8 @@ sealed interface ResultBlock {
 }
 
 data class AnalysisResult(val id: String, val taskId: String, val revision: Int, val runId: String,
-                          val mode: String, val partial: Boolean, val alternatives: List<Alternative>, val blocks: List<ResultBlock>) {
+                          val mode: String, val partial: Boolean, val alternatives: List<Alternative>, val blocks: List<ResultBlock>,
+                          val declaredEvidence: Set<EvidenceRef> = emptySet()) {
     fun label(id: String) = alternatives.firstOrNull { it.id == id }?.label ?: id
 }
 
@@ -57,7 +58,8 @@ data class Run(val id: String, val taskId: String, val revision: Int, val state:
                val resultId: String?, val pollAfterMs: Long, val confirmations: List<Confirmation>, val issues: List<String>)
 data class SourceDocument(val id: String, val url: String?, val platform: String?, val status: String, val message: String, val sku: String?, val title: String?, val collectedAt: String?, val origin: String = "user_input", val assetId: String? = null, val ocrRevision: Int? = null)
 
-data class Task(val id: String, val revision: Int, val run: Run, val latestResultId: String?, val resultIsCurrent: Boolean, val budget: String? = null, val sources: List<SourceDocument> = emptyList(), val dataMode: String = "mock")
+data class ComparisonInput(val index: Int, val label: String)
+data class Task(val id: String, val revision: Int, val run: Run, val latestResultId: String?, val resultIsCurrent: Boolean, val budget: String? = null, val sources: List<SourceDocument> = emptyList(), val dataMode: String = "mock", val comparisonInputs: List<ComparisonInput> = emptyList())
 data class Product(val id: String, val label: String, val variantId: String?)
 data class Evidence(val id: String, val version: Int, val metric: String, val value: Value?, val description: String,
                     val conditions: List<String>, val sourceTitle: String, val sourceUrl: String?, val location: String,

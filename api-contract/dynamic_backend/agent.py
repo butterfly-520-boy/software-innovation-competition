@@ -53,7 +53,10 @@ class AgentExecutor:
                 products[pid]=dict(product_id=pid,model=p['model'],category=p['category_id'])
         # No screenshots, private OCR text, source HTML, or unbounded evidence enter the prompt.
         return dict(goal=r['goal'],products=list(products.values()),counts=audit['counts'],
-            gaps=[dict(metric=g['metric_id'],status=g['status'],missing=len(g['missing_alternative_ids'])) for g in audit['groups'][:12]],
+            gaps=[dict(metric=g['metric_id'],status=g['status'],missing=len(g['missing_alternative_ids']),
+                       fields=g['missing_conditions'][:6])
+                  for g in audit['groups'] if g['status']!='comparable' or g['missing_conditions']][:12],
+            suggested_actions=list(dict.fromkeys(a['kind'] for a in audit['actions'])),
             budget=r['limits'],usage=r['usage'])
 
     def candidate(self,r,url,pid,existing):
@@ -106,7 +109,7 @@ class AgentExecutor:
             self.checkpoint(r,owner,deadline)
             ids=[cid for url in urls[:4] if (cid:=self.candidate(r,url,pid,existing))]
             if urls and not ids:message+=' 对应来源已在当前结果中，无需重复加入。'
-            return dict(message=message,candidates=[dict(candidate_id=cid,product_id=pid) for cid in ids])
+            return dict(message=message,found=bool(urls),candidates=[dict(candidate_id=cid,product_id=pid) for cid in ids])
         if name in ('add_discovered_source','refresh_analysis'):
             if r['usage']['analysis_updates']>=1:return dict(message='本次分析更新额度已用完；请结束补查。')
             if name=='add_discovered_source':
@@ -144,9 +147,12 @@ class AgentExecutor:
         with self.repo.engine.connect() as c:owner=c.execute(select(s.task.c.guest_session_hash).where(s.task.c.task_id==r['task_id'])).scalar_one()
         elapsed=max(0,(datetime.now(timezone.utc)-datetime.fromisoformat(r['started_at'])).total_seconds())
         deadline=time.monotonic()+max(0,r['limits']['seconds']-elapsed)
-        messages=[dict(role='system',content=SYSTEM),dict(role='user',content=json.dumps(self.context(r,owner),ensure_ascii=False))]
-        definitions=tools();specs={t['function']['name']:t['function']['parameters'] for t in definitions}
         try:
+            if r.get("mode") == "purchase":
+                from .purchase_agent import run_purchase
+                return run_purchase(self, r, owner, deadline)
+            messages=[dict(role='system',content=SYSTEM),dict(role='user',content=json.dumps(self.context(r,owner),ensure_ascii=False))]
+            definitions=tools();specs={t['function']['name']:t['function']['parameters'] for t in definitions}
             while True:
                 self.checkpoint(r,owner,deadline)
                 if r['usage']['model_calls']>=r['limits']['model_calls'] or r['usage']['tool_calls']>=r['limits']['tool_calls']:

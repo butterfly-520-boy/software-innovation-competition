@@ -2,9 +2,9 @@
 from decimal import Decimal,InvalidOperation
 import re
 from .identification import identify,key
-from .price_data import condition
+from .price_data import condition,price_configuration,price_scope
 
-VERSION='screenshot-review-1.1.0'
+VERSION='screenshot-review-1.2.0'
 PRICE_KINDS={'listed':'图中标价','coupon':'图中券后价','member':'图中会员价','installment':'图中分期金额','deposit':'图中定金','unknown':'图中金额（性质未确认）'}
 MONEY_PATTERN = re.compile(
     r'(?:(USD|CNY|RMB|JPY|EUR)\s*|([¥￥$€])\s*)'
@@ -60,17 +60,24 @@ def candidates_from_lines(lines):
                          if re.search(pattern, segment, re.I)), 'unknown')
             candidates.append(dict(candidate_id='candidate_'+str(len(candidates)+1),line_id=line['line_id'],amount=amount,currency=currency,price_kind=kind,context=context,confidence=line['confidence']))
     identity=identify(full)
-    model=identity.brand+' '+identity.model if identity.status=='identified' else ''
+    model=''
+    if identity.status=='identified':
+        model = identity.model if identity.model.lower().startswith(identity.brand.lower()+' ') else identity.brand+' '+identity.model
     model_line=None
     if model:
-        match=next((l for l in lines if key(identity.model) in key(l['text'])),None)
+        match=next((l for l in lines if key(identity.model) in key(l['text'])
+                    or identify(l['text']).model_key==identity.model_key),None)
         model_line=match['line_id'] if match else None
         # Add nearby configuration text only when it does not introduce another model.
         if match:
             close=' '.join(l['text'] for l in lines if abs(l['bbox'][1]-match['bbox'][1])<.06)
             detail=identify(model+' '+close)
             if detail.status=='identified' and detail.model_key==identity.model_key:
-                if detail.attributes.get('storage_gb'):model+=' '+detail.attributes['storage_gb']+'GB'
+                if detail.attributes.get('storage_gb'):
+                    ram = detail.attributes.get('ram_gb')
+                    model += ' ' + (ram + 'GB+' if ram else '') + detail.attributes['storage_gb']+'GB'
+                elif detail.attributes.get('ram_gb'):
+                    model += ' 运行内存' + detail.attributes['ram_gb'] + 'GB'
                 if detail.attributes.get('sales_region')=='china':model+=' 国行'
     notices=['OCR结果需要核对后才参与分析；识别可信度不是报价真实性或型号关联概率。','截图拍摄时间和结算条件未核实，图中价格不代表当前到手价。']
     if any(l['confidence']<.85 for l in lines):notices.append('存在较低可信度文字，请对照框选区域核查。')
@@ -86,6 +93,8 @@ def apply_review(report,body,target_identity=None):
     if body.get('price_line_id') and selected is None:raise BackendError(422,'OCR_LINE_NOT_FOUND','所选文字区域不属于这张截图。')
     model=identify(body['model_text'])
     if model.status=='ambiguous':raise BackendError(422,'AMBIGUOUS_SCREENSHOT_MODEL','请只保留本次商品的一个明确型号。')
+    if 'ambiguous' in model.attributes.values():
+        raise BackendError(422,'AMBIGUOUS_SCREENSHOT_MODEL','请只保留与图中金额对应的一种内存、容量、地区和套装。')
     decision='user_confirmed_model';reasons=[]
     if target_identity is not None:
         from .identification import match_identity
@@ -116,11 +125,14 @@ def reviewed_source(report,asset):
         condition('capture_time','截图拍摄时间','未核实；上传时间不是拍摄时间'),condition('confirmation','核对来源','用户已核对；可能包含手工修改，不等于独立审核或结算验证'),
         condition('original_ocr_text','框选区域OCR原文',selected['text'] if selected else '未定位到文字，用户手工填写并引用全图'),
         condition('preview_sha256','坐标所对应的预览SHA256',report['preview_sha256']),condition('purchase_conditions','附加条件',body.get('conditions_text') or '未核实')]
-    eligible=body['price_kind'] in ('listed','coupon','member')
+    conditions.extend(price_scope(model))
+    eligible=(body['price_kind'] in ('listed','coupon','member') and body.get('amount') is not None
+              and Decimal(body['amount']) > 0 and 'ambiguous' not in model.attributes.values())
     if body.get('amount') is not None:
         q=dict(quote_key=asset['asset_id']+'_'+str(report['revision']),amount=body['amount'],currency=body['currency'],listing_sku=None,offer_sku=None,seller=None,
             availability=None,valid_until=None,market=None,quote_kind='screenshot_claim',selection='screenshot_confirmed' if eligible else 'not_total_price' if body['price_kind'] in ('installment','deposit') else 'unknown_terms',
-            checkout_verified=False,asset_id=asset['asset_id'],ocr_revision=report['revision'])
+            checkout_verified=False,asset_id=asset['asset_id'],ocr_revision=report['revision'],
+            configuration=price_configuration(model, PRICE_KINDS[body['price_kind']]))
         parsed.price_quotes=[q]
         if eligible:parsed.facts=[Fact('purchase_cost',PRICE_KINDS[body['price_kind']],dict(kind='money',amount=body['amount'],currency=body['currency']),selected['text'] if selected else '用户手工核对图中报价',conditions)]
     return parsed

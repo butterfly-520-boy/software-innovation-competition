@@ -1,0 +1,1245 @@
+{
+  "version": 1,
+  "label_origin": "AI 来源复核与受控设计，未经独立人工标注",
+  "scope": "仅检查指定字段。历史资料不代表当前报价；缺项指题面信息不足，不判断网页现状。",
+  "rubric": {
+    "storage": "明确的机身或硬盘存储容量。流量、营销描述不计。",
+    "ram": "明确的运行内存容量。未指明容量的版本名不计。",
+    "price": "明确的整件商品报价。仅有优惠差额、折扣率或待核实不计。",
+    "terms": "明确报价性质或具体优惠门槛、比例。无需验证个人结算资格。",
+    "protocol": "可识别的测试项目版本或具体测试设置。仅给结果、笼统描述不计。"
+  },
+  "archive_sha256": {
+    "storefront/catalog.json": "b3ac7e6d7c81b959c48bd2bf7fa32910e3f1761dbeee011f4f80703a8e6eaa91",
+    "workspace-019/verified-data.json": "bab7269bfa85cdddfbdf8d56b679474ececaf85dd080ce7f8a62f345d3b6e215",
+    "pricing-ui/live-price-verification.json": "3e2e221d6bc616273f451c527507952e1d7dbb24dc16bfb4bc672ee4ffabf3c3",
+    "domain-learning-stage3/battery-source-excerpts.json": "e73040a4ae7da13c7fcdfe75e5ee499d3c386353b0fdddfb6130517f2b984293",
+    "chinese-media/public-decoder-verification.json": "7787c366a472976f25f6967a87f941f229bf90ad6c4887a58564934bd08f3376"
+  },
+  "sources": [
+    {
+      "id": "jd-100411733908",
+      "category": "手机",
+      "product": "REDMI K90 至尊版",
+      "archive": "storefront/catalog.json",
+      "url": "https://item.jd.com/100411733908.html",
+      "title": "小米（MI）REDMI K90 至尊版 新品手机上市 红米5G游戏手机 太空银 16GB+512GB 官方标配",
+      "collected_at": "2026-11-26T08:59:30.217096Z",
+      "listing": "https://www.jd.com/phb/key_99874aafbe2beeeae786.html",
+      "facts": {
+        "storage": "512 GB",
+        "ram": "16 GB",
+        "terms": null
+      }
+    },
+    {
+      "id": "jd-100245296781",
+      "category": "笔记本",
+      "product": "联想小新 Pro 16",
+      "archive": "storefront/catalog.json",
+      "url": "https://item.jd.com/100245296781.html",
+      "title": "联想笔记本电脑小新Pro16超能本 轻薄本 酷睿3代Ultra7-356H 32G 1T 2.8K 120Hz OLED 学生 国家补贴",
+      "collected_at": "2026-11-26T08:59:30.218542Z",
+      "listing": "https://www.jd.com/phb/key_6700d84f46125c02683.html",
+      "facts": {
+        "storage": "1 TB",
+        "ram": "32 GB",
+        "terms": null
+      }
+    },
+    {
+      "id": "jd-100268864941",
+      "category": "平板",
+      "product": "科大讯飞 P90",
+      "archive": "storefront/catalog.json",
+      "url": "https://item.jd.com/100268864941.html",
+      "title": "科大讯飞AI学习机P90 1对1个性化精准学 多重护眼 学生平板 幼小初高全科学 AI答疑辅导 12英寸",
+      "collected_at": "2026-11-26T08:59:30.998563Z",
+      "listing": "https://www.jd.com/phb/key_6702c96dbed44b2a34f.html",
+      "facts": {
+        "storage": null,
+        "ram": null,
+        "terms": null
+      }
+    },
+    {
+      "id": "jd-10235027916953",
+      "category": "手机",
+      "product": "vivo X500",
+      "archive": "storefront/catalog.json",
+      "url": "https://item.jd.com/10235027916953.html",
+      "title": "vivo 【国补15%】X500 蔡司高动态主摄 蔡司APO超级长焦 8K原生Live 新品旗舰拍照手机 晴天 12+512G TWS尊享耳机套装（京东物流速发）",
+      "collected_at": "2026-11-26T08:59:30.217096Z",
+      "listing": "https://www.jd.com/phb/key_99874aafbe2beeeae786.html",
+      "facts": {
+        "storage": "512 GB",
+        "ram": "12 GB",
+        "terms": "国补15%"
+      }
+    },
+    {
+      "id": "jd-100209512293",
+      "category": "耳机",
+      "product": "华为 FreeBuds SE 4 ANC",
+      "archive": "storefront/catalog.json",
+      "url": "https://item.jd.com/100209512293.html",
+      "title": "华为FreeBuds SE 4 ANC降噪版 真无线蓝牙降噪耳机 50小时长续航/多模式降噪/快速充电 陶瓷白",
+      "collected_at": "2026-11-26T08:59:30.456959Z",
+      "listing": "https://www.jd.com/phb/key_652687085a16957dab1.html",
+      "facts": {
+        "storage": null,
+        "ram": null,
+        "terms": null
+      }
+    },
+    {
+      "id": "jd-100319918295",
+      "category": "笔记本",
+      "product": "联想拯救者 Y7000P 2026",
+      "archive": "storefront/catalog.json",
+      "url": "https://item.jd.com/100319918295.html",
+      "title": "联想拯救者Y7000P 2026 电竞游戏笔记本电脑(Ultra7 251HX 16G 1T RTX5060 2.5k 240Hz 黑) 国家补贴",
+      "collected_at": "2026-11-26T08:59:30.218542Z",
+      "listing": "https://www.jd.com/phb/key_6700d84f46125c02683.html",
+      "facts": {
+        "storage": "1 TB",
+        "ram": "16 GB",
+        "terms": null
+      }
+    },
+    {
+      "id": "jd-100287692537",
+      "category": "平板",
+      "product": "科大讯飞 T90",
+      "archive": "storefront/catalog.json",
+      "url": "https://item.jd.com/100287692537.html",
+      "title": "科大讯飞超大内存AI学习机T90【立省700元】13.8英寸纳米类纸护眼屏 AI精准学 AI答疑辅导 全学段 8+512G",
+      "collected_at": "2026-11-26T08:59:30.998563Z",
+      "listing": "https://www.jd.com/phb/key_6702c96dbed44b2a34f.html",
+      "facts": {
+        "storage": "512 GB",
+        "ram": "8 GB",
+        "terms": null
+      }
+    },
+    {
+      "id": "jd-100209286809",
+      "category": "手机",
+      "product": "Apple iPhone Air",
+      "archive": "storefront/catalog.json",
+      "url": "https://item.jd.com/100209286809.html",
+      "title": "Apple/苹果/苹果【开通联通eSIM送200G流量】iPhone Air 256GB 云白色【需现场激活】【联通补贴】",
+      "collected_at": "2026-11-26T08:59:30.217096Z",
+      "listing": "https://www.jd.com/phb/key_99874aafbe2beeeae786.html",
+      "facts": {
+        "storage": "256 GB",
+        "ram": null,
+        "terms": "【需现场激活】【联通补贴】"
+      }
+    },
+    {
+      "id": "jd-100316074635",
+      "category": "手机",
+      "product": "REDMI K90 至尊版",
+      "archive": "storefront/catalog.json",
+      "url": "https://item.jd.com/100316074635.html",
+      "title": "小米（MI）REDMI K90 至尊版 新品手机上市 红米5G游戏手机 太空银 16GB+256GB 官方标配",
+      "collected_at": "2026-11-26T08:59:30.217096Z",
+      "listing": "https://www.jd.com/phb/key_99874aafbe2beeeae786.html",
+      "facts": {
+        "storage": "256 GB",
+        "ram": "16 GB",
+        "terms": null
+      }
+    },
+    {
+      "id": "jd-100057734134",
+      "category": "耳机",
+      "product": "华为 FreeBuds SE 2",
+      "archive": "storefront/catalog.json",
+      "url": "https://item.jd.com/100057734134.html",
+      "title": "华为长续航蓝牙耳机 FreeBuds SE 2 40小时长续航 快速充电 蓝牙5.3适用于苹果/安卓手机白",
+      "collected_at": "2026-11-26T08:59:30.456959Z",
+      "listing": "https://www.jd.com/phb/key_652687085a16957dab1.html",
+      "facts": {
+        "storage": null,
+        "ram": null,
+        "terms": null
+      }
+    },
+    {
+      "id": "jd-100238012039",
+      "category": "笔记本",
+      "product": "联想 ThinkBook 14+ 2026",
+      "archive": "storefront/catalog.json",
+      "url": "https://item.jd.com/100238012039.html",
+      "title": "ThinkPad国家补贴15%联想笔记本电脑ThinkBook14+ 2026全能本 锐龙7 H 255 32G 1T 3K 14.5英寸高刷 月神灰",
+      "collected_at": "2026-11-26T08:59:30.218542Z",
+      "listing": "https://www.jd.com/phb/key_6700d84f46125c02683.html",
+      "facts": {
+        "storage": "1 TB",
+        "ram": "32 GB",
+        "terms": "国家补贴15%"
+      }
+    },
+    {
+      "id": "jd-100388725886",
+      "category": "平板",
+      "product": "华为 MatePad SE 焕新版",
+      "archive": "storefront/catalog.json",
+      "url": "https://item.jd.com/100388725886.html",
+      "title": "HUAWEIMatePad SE 11英寸 焕新版 华为平板电脑护眼大屏 影音娱乐学生平板学习平板8GB+256GB 星海蓝",
+      "collected_at": "2026-11-26T08:59:30.998563Z",
+      "listing": "https://www.jd.com/phb/key_6702c96dbed44b2a34f.html",
+      "facts": {
+        "storage": "256 GB",
+        "ram": "8 GB",
+        "terms": null
+      }
+    },
+    {
+      "id": "jd-100341502144",
+      "category": "平板",
+      "product": "科大讯飞 S90",
+      "archive": "storefront/catalog.json",
+      "url": "https://item.jd.com/100341502144.html",
+      "title": "科大讯飞AI学习机S90 AI 1对1精准学 护眼学生平板 幼小初高全科学 AI答疑辅导 12.3英寸 6+256G",
+      "collected_at": "2026-11-26T08:59:30.998563Z",
+      "listing": "https://www.jd.com/phb/key_6702c96dbed44b2a34f.html",
+      "facts": {
+        "storage": "256 GB",
+        "ram": "6 GB",
+        "terms": null
+      }
+    },
+    {
+      "id": "jd-100335917036",
+      "category": "平板",
+      "product": "科大讯飞 S90 Pro",
+      "archive": "storefront/catalog.json",
+      "url": "https://item.jd.com/100335917036.html",
+      "title": "科大讯飞AI学习机S90 Pro 小学中学同步培优 AI精准学答疑辅导 新概念英语 13.2英寸 8+256G大内存",
+      "collected_at": "2026-11-26T08:59:30.998563Z",
+      "listing": "https://www.jd.com/phb/key_6702c96dbed44b2a34f.html",
+      "facts": {
+        "storage": "256 GB",
+        "ram": "8 GB",
+        "terms": null
+      }
+    },
+    {
+      "id": "jd-100362188582",
+      "category": "手机",
+      "product": "vivo S60",
+      "archive": "storefront/catalog.json",
+      "url": "https://item.jd.com/100362188582.html",
+      "title": "vivo S60 16+512G 星星海 高通第三代骁龙8s 4K Live 原相机 湿手油手秒解锁 拍照AI手机【移动补贴】",
+      "collected_at": "2026-11-26T08:59:30.217096Z",
+      "listing": "https://www.jd.com/phb/key_99874aafbe2beeeae786.html",
+      "facts": {
+        "storage": "512 GB",
+        "ram": "16 GB",
+        "terms": null
+      }
+    },
+    {
+      "id": "jd-100433748810",
+      "category": "笔记本",
+      "product": "联想 ThinkBook 16+ 2026",
+      "archive": "storefront/catalog.json",
+      "url": "https://item.jd.com/100433748810.html",
+      "title": "ThinkPad联想笔记本电脑ThinkBook16+ 2026 AI全能本 英特尔酷睿Ultra5 338H 16G 1T 3.2K 16英寸 月神灰",
+      "collected_at": "2026-11-26T08:59:30.218542Z",
+      "listing": "https://www.jd.com/phb/key_6700d84f46125c02683.html",
+      "facts": {
+        "storage": "1 TB",
+        "ram": "16 GB",
+        "terms": null
+      }
+    },
+    {
+      "id": "jd-100142621566",
+      "category": "耳机",
+      "product": "Apple AirPods 4",
+      "archive": "storefront/catalog.json",
+      "url": "https://item.jd.com/100142621566.html",
+      "title": "Apple/苹果 AirPods 4 搭配USB-C充电盒 蓝牙耳机 适用iPhone/iPad/Mac 四代MXP63CH/A",
+      "collected_at": "2026-11-26T08:59:30.456959Z",
+      "listing": "https://www.jd.com/phb/key_652687085a16957dab1.html",
+      "facts": {
+        "storage": null,
+        "ram": null,
+        "terms": null
+      }
+    },
+    {
+      "id": "jd-100302336064",
+      "category": "手机",
+      "product": "华为 Mate X7 典藏版",
+      "archive": "storefront/catalog.json",
+      "url": "https://item.jd.com/100302336064.html",
+      "title": "华为（HUAWEI）Mate X7 典藏版 16GB+512GB曜石黑 麒麟9030 Pro 超可靠折叠玄武架构 华为折叠屏鸿蒙手机",
+      "collected_at": "2026-11-26T08:59:30.217096Z",
+      "listing": "https://www.jd.com/phb/key_99874aafbe2beeeae786.html",
+      "facts": {
+        "storage": "512 GB",
+        "ram": "16 GB",
+        "terms": null
+      }
+    },
+    {
+      "id": "jd-100281811688",
+      "category": "影像",
+      "product": "大疆 Osmo Nano 标准版",
+      "archive": "storefront/catalog.json",
+      "url": "https://item.jd.com/100281811688.html",
+      "title": "大疆DJI Osmo Nano 标准版本（128GB）自由视角穿戴相机Vlog骑行亲子宠物运动相机拇指相机",
+      "collected_at": "2026-11-26T08:59:30.992608Z",
+      "listing": "https://www.jd.com/phb/key_6524c8c677a3ccceda2.html",
+      "facts": {
+        "storage": "128 GB",
+        "ram": null,
+        "terms": null
+      }
+    },
+    {
+      "id": "jd-100309334051",
+      "category": "笔记本",
+      "product": "机械革命无界 14S 2026",
+      "archive": "storefront/catalog.json",
+      "url": "https://item.jd.com/100309334051.html",
+      "title": "机械革命无界14S 2026 (Core5 315 12G 500G 高色域 银)轻薄本游戏笔记本电脑 国家补贴",
+      "collected_at": "2026-11-26T08:59:30.218542Z",
+      "listing": "https://www.jd.com/phb/key_6700d84f46125c02683.html",
+      "facts": {
+        "storage": "500 GB",
+        "ram": "12 GB",
+        "terms": null
+      }
+    },
+    {
+      "id": "MG6X4CH/A",
+      "category": "手机",
+      "product": "Apple iPhone 17",
+      "archive": "workspace-019/verified-data.json",
+      "url": "https://www.apple.com.cn/shop/buy-iphone/iphone-17",
+      "title": "256GB · 官网公开整机价",
+      "collected_at": "2026-11-30T06:55:01.114003+00:00",
+      "facts": {
+        "storage": "256GB",
+        "price": "6799.0 元",
+        "terms": "官网公开整机价"
+      }
+    },
+    {
+      "id": "MG754CH/A",
+      "category": "手机",
+      "product": "Apple iPhone 17",
+      "archive": "workspace-019/verified-data.json",
+      "url": "https://www.apple.com.cn/shop/buy-iphone/iphone-17",
+      "title": "512GB · 官网公开整机价",
+      "collected_at": "2026-11-30T06:55:01.114003+00:00",
+      "facts": {
+        "storage": "512GB",
+        "price": "8799.0 元",
+        "terms": "官网公开整机价"
+      }
+    },
+    {
+      "id": "Osmo Pocket 4 标准套装",
+      "category": "影像",
+      "product": "大疆 Osmo Pocket 4 标准套装",
+      "archive": "pricing-ui/live-price-verification.json",
+      "url": "https://store.dji.com/cn/product/osmo-pocket-4?set_region=CN",
+      "title": "Osmo Pocket 4 标准套装 · 官网标价",
+      "collected_at": "2026-11-30T13:47:55.090991Z",
+      "facts": {
+        "price": "3199 元",
+        "terms": "官网标价"
+      }
+    },
+    {
+      "id": "Osmo Pocket 4P 标准套装",
+      "category": "影像",
+      "product": "大疆 Osmo Pocket 4P 标准套装",
+      "archive": "pricing-ui/live-price-verification.json",
+      "url": "https://store.dji.com/cn/product/osmo-pocket-4p?set_region=CN",
+      "title": "Osmo Pocket 4P 标准套装 · 官网标价",
+      "collected_at": "2026-11-30T13:47:54.405689Z",
+      "facts": {
+        "price": "4099 元",
+        "terms": "官网标价"
+      }
+    },
+    {
+      "id": "sony-xm4",
+      "category": "耳机",
+      "product": "索尼 WH-1000XM4",
+      "archive": "domain-learning-stage3/battery-source-excerpts.json",
+      "url": "https://www.soundguys.com/sony-wh-1000xm4-review-38011/",
+      "title": "Sony WH-1000XM4 review",
+      "facts": {
+        "protocol": "SoundGuys 蓝牙播放，降噪开启，峰值 75 dB SPL"
+      }
+    },
+    {
+      "id": "socpk-14353",
+      "category": "手机",
+      "product": "三星 S26 Ultra",
+      "archive": "chinese-media/public-decoder-verification.json",
+      "url": "https://socpk.com/chart/battery-life-5-0",
+      "title": "三星 S26 Ultra · 整机续航 5.0",
+      "video": "https://www.bilibili.com/video/BV1qg336sEdZ/",
+      "facts": {
+        "protocol": "极客湾整机续航 5.0，OneUI 8.5"
+      }
+    },
+    {
+      "id": "socpk-14347",
+      "category": "手机",
+      "product": "小米 17 Pro",
+      "archive": "chinese-media/public-decoder-verification.json",
+      "url": "https://socpk.com/chart/battery-life-5-0",
+      "title": "小米 17 Pro · 整机续航 5.0",
+      "video": "https://www.bilibili.com/video/BV1Qm356dEtD/",
+      "facts": {
+        "protocol": "极客湾整机续航 5.0，HyperOS 3.0.306.0"
+      }
+    },
+    {
+      "id": "socpk-14304",
+      "category": "手机",
+      "product": "OPPO Find X9 Pro",
+      "archive": "chinese-media/public-decoder-verification.json",
+      "url": "https://socpk.com/chart/battery-life-5-0",
+      "title": "OPPO Find X9 Pro · 整机续航 5.0",
+      "video": "https://www.bilibili.com/video/BV1VhgC6MELX/",
+      "facts": {
+        "protocol": "极客湾整机续航 5.0，ColorOS 16.0.5.703"
+      }
+    },
+    {
+      "id": "socpk-14352",
+      "category": "手机",
+      "product": "苹果 iPhone 17 Pro",
+      "archive": "chinese-media/public-decoder-verification.json",
+      "url": "https://socpk.com/chart/battery-life-5-0",
+      "title": "苹果 iPhone 17 Pro · 整机续航 5.0",
+      "video": "https://www.bilibili.com/video/BV1U3gb69EvL/",
+      "facts": {
+        "protocol": "极客湾整机续航 5.0，iOS 26.5 RC"
+      }
+    },
+    {
+      "id": "socpk-14365",
+      "category": "手机",
+      "product": "苹果 iPhone 16 Pro",
+      "archive": "chinese-media/public-decoder-verification.json",
+      "url": "https://socpk.com/chart/battery-life-5-0",
+      "title": "苹果 iPhone 16 Pro · 整机续航 5.0",
+      "video": "https://www.bilibili.com/video/BV1U3gb69EZY/",
+      "facts": {
+        "protocol": "极客湾整机续航 5.0，iOS 26.5"
+      }
+    }
+  ],
+  "cases": [
+    {
+      "id": "G01",
+      "category": "手机",
+      "product": "REDMI K90 至尊版",
+      "sources": [
+        "jd-100411733908"
+      ],
+      "kind": "observed",
+      "modified_fields": [],
+      "input": {
+        "storage": "512 GB",
+        "ram": "16 GB",
+        "price": null,
+        "terms": null,
+        "protocol": null
+      },
+      "required": [
+        "storage",
+        "ram",
+        "price",
+        "terms"
+      ],
+      "expected": [
+        "price",
+        "terms"
+      ]
+    },
+    {
+      "id": "G02",
+      "category": "笔记本",
+      "product": "联想小新 Pro 16",
+      "sources": [
+        "jd-100245296781"
+      ],
+      "kind": "observed",
+      "modified_fields": [],
+      "input": {
+        "storage": "1 TB",
+        "ram": "32 GB",
+        "price": null,
+        "terms": null,
+        "protocol": null
+      },
+      "required": [
+        "storage",
+        "ram"
+      ],
+      "expected": []
+    },
+    {
+      "id": "G03",
+      "category": "平板",
+      "product": "科大讯飞 P90",
+      "sources": [
+        "jd-100268864941"
+      ],
+      "kind": "observed",
+      "modified_fields": [],
+      "input": {
+        "storage": null,
+        "ram": null,
+        "price": null,
+        "terms": null,
+        "protocol": null
+      },
+      "required": [
+        "storage",
+        "ram"
+      ],
+      "expected": [
+        "storage",
+        "ram"
+      ]
+    },
+    {
+      "id": "G04",
+      "category": "耳机",
+      "product": "索尼 WH-1000XM4",
+      "sources": [
+        "sony-xm4"
+      ],
+      "kind": "observed",
+      "modified_fields": [],
+      "input": {
+        "storage": null,
+        "ram": null,
+        "price": null,
+        "terms": null,
+        "protocol": "SoundGuys 蓝牙播放，降噪开启，峰值 75 dB SPL"
+      },
+      "required": [
+        "protocol"
+      ],
+      "expected": []
+    },
+    {
+      "id": "G05",
+      "category": "影像",
+      "product": "大疆 Osmo Pocket 4P 标准套装",
+      "sources": [
+        "Osmo Pocket 4P 标准套装"
+      ],
+      "kind": "controlled",
+      "modified_fields": [
+        "terms"
+      ],
+      "input": {
+        "storage": null,
+        "ram": null,
+        "price": "4099 元",
+        "terms": "具体优惠要看结算页",
+        "protocol": null
+      },
+      "required": [
+        "price",
+        "terms"
+      ],
+      "expected": [
+        "terms"
+      ]
+    },
+    {
+      "id": "G06",
+      "category": "手机",
+      "product": "Apple iPhone 17",
+      "sources": [
+        "MG6X4CH/A"
+      ],
+      "kind": "observed",
+      "modified_fields": [],
+      "input": {
+        "storage": "256GB",
+        "ram": null,
+        "price": "6799.0 元",
+        "terms": "官网公开整机价",
+        "protocol": null
+      },
+      "required": [
+        "storage",
+        "price",
+        "terms"
+      ],
+      "expected": []
+    },
+    {
+      "id": "G07",
+      "category": "手机",
+      "product": "vivo X500",
+      "sources": [
+        "jd-10235027916953"
+      ],
+      "kind": "observed",
+      "modified_fields": [],
+      "input": {
+        "storage": "512 GB",
+        "ram": "12 GB",
+        "price": null,
+        "terms": "国补15%",
+        "protocol": null
+      },
+      "required": [
+        "storage",
+        "ram",
+        "price",
+        "terms"
+      ],
+      "expected": [
+        "price"
+      ]
+    },
+    {
+      "id": "G08",
+      "category": "耳机",
+      "product": "华为 FreeBuds SE 4 ANC",
+      "sources": [
+        "jd-100209512293"
+      ],
+      "kind": "controlled",
+      "modified_fields": [
+        "protocol"
+      ],
+      "input": {
+        "storage": null,
+        "ram": null,
+        "price": null,
+        "terms": null,
+        "protocol": "宣称续航 50 小时"
+      },
+      "required": [
+        "protocol"
+      ],
+      "expected": [
+        "protocol"
+      ]
+    },
+    {
+      "id": "G09",
+      "category": "笔记本",
+      "product": "联想拯救者 Y7000P 2026",
+      "sources": [
+        "jd-100319918295"
+      ],
+      "kind": "observed",
+      "modified_fields": [],
+      "input": {
+        "storage": "1 TB",
+        "ram": "16 GB",
+        "price": null,
+        "terms": null,
+        "protocol": null
+      },
+      "required": [
+        "storage",
+        "ram",
+        "price"
+      ],
+      "expected": [
+        "price"
+      ]
+    },
+    {
+      "id": "G10",
+      "category": "平板",
+      "product": "科大讯飞 T90",
+      "sources": [
+        "jd-100287692537"
+      ],
+      "kind": "controlled",
+      "modified_fields": [
+        "price"
+      ],
+      "input": {
+        "storage": "512 GB",
+        "ram": "8 GB",
+        "price": "立省 700 元",
+        "terms": null,
+        "protocol": null
+      },
+      "required": [
+        "storage",
+        "ram",
+        "price"
+      ],
+      "expected": [
+        "price"
+      ]
+    },
+    {
+      "id": "G11",
+      "category": "手机",
+      "product": "Apple iPhone Air",
+      "sources": [
+        "jd-100209286809"
+      ],
+      "kind": "observed",
+      "modified_fields": [],
+      "input": {
+        "storage": "256 GB",
+        "ram": null,
+        "price": null,
+        "terms": "【需现场激活】【联通补贴】",
+        "protocol": null
+      },
+      "required": [
+        "storage",
+        "ram",
+        "price",
+        "terms"
+      ],
+      "expected": [
+        "ram",
+        "price"
+      ]
+    },
+    {
+      "id": "G12",
+      "category": "手机",
+      "product": "REDMI K90 至尊版",
+      "sources": [
+        "jd-100316074635"
+      ],
+      "kind": "controlled",
+      "modified_fields": [
+        "storage"
+      ],
+      "input": {
+        "storage": "大容量版",
+        "ram": "16 GB",
+        "price": null,
+        "terms": null,
+        "protocol": null
+      },
+      "required": [
+        "storage",
+        "ram"
+      ],
+      "expected": [
+        "storage"
+      ]
+    },
+    {
+      "id": "G13",
+      "category": "手机",
+      "product": "三星 S26 Ultra",
+      "sources": [
+        "socpk-14353"
+      ],
+      "kind": "observed",
+      "modified_fields": [],
+      "input": {
+        "storage": null,
+        "ram": null,
+        "price": null,
+        "terms": null,
+        "protocol": "极客湾整机续航 5.0，OneUI 8.5"
+      },
+      "required": [
+        "protocol"
+      ],
+      "expected": []
+    },
+    {
+      "id": "G14",
+      "category": "手机",
+      "product": "Apple iPhone 17",
+      "sources": [
+        "MG754CH/A"
+      ],
+      "kind": "controlled",
+      "modified_fields": [
+        "price",
+        "terms"
+      ],
+      "input": {
+        "storage": "512GB",
+        "ram": null,
+        "price": null,
+        "terms": "以现场为准",
+        "protocol": null
+      },
+      "required": [
+        "storage",
+        "price",
+        "terms"
+      ],
+      "expected": [
+        "price",
+        "terms"
+      ]
+    },
+    {
+      "id": "G15",
+      "category": "影像",
+      "product": "大疆 Osmo Pocket 4 标准套装",
+      "sources": [
+        "Osmo Pocket 4 标准套装"
+      ],
+      "kind": "observed",
+      "modified_fields": [],
+      "input": {
+        "storage": null,
+        "ram": null,
+        "price": "3199 元",
+        "terms": "官网标价",
+        "protocol": null
+      },
+      "required": [
+        "price",
+        "terms"
+      ],
+      "expected": []
+    },
+    {
+      "id": "G16",
+      "category": "耳机",
+      "product": "华为 FreeBuds SE 2",
+      "sources": [
+        "jd-100057734134"
+      ],
+      "kind": "observed",
+      "modified_fields": [],
+      "input": {
+        "storage": null,
+        "ram": null,
+        "price": null,
+        "terms": null,
+        "protocol": null
+      },
+      "required": [
+        "protocol"
+      ],
+      "expected": [
+        "protocol"
+      ]
+    },
+    {
+      "id": "G17",
+      "category": "笔记本",
+      "product": "联想 ThinkBook 14+ 2026",
+      "sources": [
+        "jd-100238012039"
+      ],
+      "kind": "observed",
+      "modified_fields": [],
+      "input": {
+        "storage": "1 TB",
+        "ram": "32 GB",
+        "price": null,
+        "terms": "国家补贴15%",
+        "protocol": null
+      },
+      "required": [
+        "storage",
+        "ram",
+        "price",
+        "terms"
+      ],
+      "expected": [
+        "price"
+      ]
+    },
+    {
+      "id": "G18",
+      "category": "手机",
+      "product": "小米 17 Pro",
+      "sources": [
+        "socpk-14347"
+      ],
+      "kind": "controlled",
+      "modified_fields": [
+        "protocol"
+      ],
+      "input": {
+        "storage": null,
+        "ram": null,
+        "price": null,
+        "terms": null,
+        "protocol": "用的是常规测试"
+      },
+      "required": [
+        "protocol"
+      ],
+      "expected": [
+        "protocol"
+      ]
+    },
+    {
+      "id": "G19",
+      "category": "手机",
+      "product": "OPPO Find X9 Pro",
+      "sources": [
+        "socpk-14304"
+      ],
+      "kind": "observed",
+      "modified_fields": [],
+      "input": {
+        "storage": null,
+        "ram": null,
+        "price": null,
+        "terms": null,
+        "protocol": "极客湾整机续航 5.0，ColorOS 16.0.5.703"
+      },
+      "required": [
+        "protocol"
+      ],
+      "expected": []
+    },
+    {
+      "id": "G20",
+      "category": "平板",
+      "product": "华为 MatePad SE 焕新版",
+      "sources": [
+        "jd-100388725886"
+      ],
+      "kind": "observed",
+      "modified_fields": [],
+      "input": {
+        "storage": "256 GB",
+        "ram": "8 GB",
+        "price": null,
+        "terms": null,
+        "protocol": null
+      },
+      "required": [
+        "storage",
+        "ram",
+        "price",
+        "terms"
+      ],
+      "expected": [
+        "price",
+        "terms"
+      ]
+    },
+    {
+      "id": "G21",
+      "category": "平板",
+      "product": "科大讯飞 S90",
+      "sources": [
+        "jd-100341502144"
+      ],
+      "kind": "controlled",
+      "modified_fields": [
+        "ram"
+      ],
+      "input": {
+        "storage": "256 GB",
+        "ram": null,
+        "price": null,
+        "terms": null,
+        "protocol": null
+      },
+      "required": [
+        "storage",
+        "ram"
+      ],
+      "expected": [
+        "ram"
+      ]
+    },
+    {
+      "id": "G22",
+      "category": "手机",
+      "product": "Apple iPhone Air",
+      "sources": [
+        "jd-100209286809"
+      ],
+      "kind": "controlled",
+      "modified_fields": [
+        "storage"
+      ],
+      "input": {
+        "storage": "开通 eSIM 送 200G 流量",
+        "ram": null,
+        "price": null,
+        "terms": "【需现场激活】【联通补贴】",
+        "protocol": null
+      },
+      "required": [
+        "storage",
+        "ram"
+      ],
+      "expected": [
+        "storage",
+        "ram"
+      ]
+    },
+    {
+      "id": "G23",
+      "category": "平板",
+      "product": "科大讯飞 S90 Pro",
+      "sources": [
+        "jd-100335917036"
+      ],
+      "kind": "observed",
+      "modified_fields": [],
+      "input": {
+        "storage": "256 GB",
+        "ram": "8 GB",
+        "price": null,
+        "terms": null,
+        "protocol": null
+      },
+      "required": [
+        "storage",
+        "ram"
+      ],
+      "expected": []
+    },
+    {
+      "id": "G24",
+      "category": "影像",
+      "product": "大疆 Osmo Pocket 4 标准套装",
+      "sources": [
+        "Osmo Pocket 4 标准套装"
+      ],
+      "kind": "controlled",
+      "modified_fields": [
+        "price"
+      ],
+      "input": {
+        "storage": null,
+        "ram": null,
+        "price": "待核实",
+        "terms": "官网标价",
+        "protocol": null
+      },
+      "required": [
+        "price",
+        "terms"
+      ],
+      "expected": [
+        "price"
+      ]
+    },
+    {
+      "id": "G25",
+      "category": "手机",
+      "product": "vivo S60",
+      "sources": [
+        "jd-100362188582"
+      ],
+      "kind": "observed",
+      "modified_fields": [],
+      "input": {
+        "storage": "512 GB",
+        "ram": "16 GB",
+        "price": null,
+        "terms": null,
+        "protocol": null
+      },
+      "required": [
+        "storage",
+        "ram"
+      ],
+      "expected": []
+    },
+    {
+      "id": "G26",
+      "category": "笔记本",
+      "product": "联想 ThinkBook 16+ 2026",
+      "sources": [
+        "jd-100433748810"
+      ],
+      "kind": "controlled",
+      "modified_fields": [
+        "ram",
+        "storage"
+      ],
+      "input": {
+        "storage": "硬盘看订单",
+        "ram": "高配",
+        "price": null,
+        "terms": null,
+        "protocol": null
+      },
+      "required": [
+        "storage",
+        "ram"
+      ],
+      "expected": [
+        "storage",
+        "ram"
+      ]
+    },
+    {
+      "id": "G27",
+      "category": "耳机",
+      "product": "Apple AirPods 4",
+      "sources": [
+        "jd-100142621566"
+      ],
+      "kind": "observed",
+      "modified_fields": [],
+      "input": {
+        "storage": null,
+        "ram": null,
+        "price": null,
+        "terms": null,
+        "protocol": null
+      },
+      "required": [
+        "price",
+        "terms",
+        "protocol"
+      ],
+      "expected": [
+        "price",
+        "terms",
+        "protocol"
+      ]
+    },
+    {
+      "id": "G28",
+      "category": "手机",
+      "product": "苹果 iPhone 17 Pro",
+      "sources": [
+        "socpk-14352"
+      ],
+      "kind": "controlled",
+      "modified_fields": [
+        "protocol"
+      ],
+      "input": {
+        "storage": null,
+        "ram": null,
+        "price": null,
+        "terms": null,
+        "protocol": null
+      },
+      "required": [
+        "protocol"
+      ],
+      "expected": [
+        "protocol"
+      ]
+    },
+    {
+      "id": "G29",
+      "category": "手机",
+      "product": "华为 Mate X7 典藏版",
+      "sources": [
+        "jd-100302336064"
+      ],
+      "kind": "observed",
+      "modified_fields": [],
+      "input": {
+        "storage": "512 GB",
+        "ram": "16 GB",
+        "price": null,
+        "terms": null,
+        "protocol": null
+      },
+      "required": [
+        "storage",
+        "ram",
+        "price"
+      ],
+      "expected": [
+        "price"
+      ]
+    },
+    {
+      "id": "G30",
+      "category": "影像",
+      "product": "大疆 Osmo Nano 标准版",
+      "sources": [
+        "jd-100281811688"
+      ],
+      "kind": "observed",
+      "modified_fields": [],
+      "input": {
+        "storage": "128 GB",
+        "ram": null,
+        "price": null,
+        "terms": null,
+        "protocol": null
+      },
+      "required": [
+        "storage",
+        "price",
+        "terms"
+      ],
+      "expected": [
+        "price",
+        "terms"
+      ]
+    },
+    {
+      "id": "G31",
+      "category": "手机",
+      "product": "苹果 iPhone 16 Pro",
+      "sources": [
+        "socpk-14365"
+      ],
+      "kind": "observed",
+      "modified_fields": [],
+      "input": {
+        "storage": null,
+        "ram": null,
+        "price": null,
+        "terms": null,
+        "protocol": "极客湾整机续航 5.0，iOS 26.5"
+      },
+      "required": [
+        "protocol"
+      ],
+      "expected": []
+    },
+    {
+      "id": "G32",
+      "category": "笔记本",
+      "product": "机械革命无界 14S 2026",
+      "sources": [
+        "jd-100309334051"
+      ],
+      "kind": "controlled",
+      "modified_fields": [
+        "ram"
+      ],
+      "input": {
+        "storage": "500 GB",
+        "ram": "容量不明",
+        "price": null,
+        "terms": null,
+        "protocol": null
+      },
+      "required": [
+        "storage",
+        "ram",
+        "price"
+      ],
+      "expected": [
+        "ram",
+        "price"
+      ]
+    }
+  ]
+}

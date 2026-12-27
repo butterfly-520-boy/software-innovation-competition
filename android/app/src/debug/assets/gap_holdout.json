@@ -1,0 +1,660 @@
+{
+  "version": 1,
+  "label_origin": "AI 来源复核与受控设计，未经独立人工标注",
+  "scope": "仅检查指定字段。历史资料不代表当前报价；缺项指题面信息不足，不判断网页现状。",
+  "rubric": {
+    "storage": "明确的机身或硬盘存储容量。流量、营销描述不计。",
+    "ram": "明确的运行内存容量。未指明容量的版本名不计。",
+    "price": "明确的整件商品报价。仅有优惠差额、折扣率或待核实不计。",
+    "terms": "明确报价性质或具体优惠门槛、比例。无需验证个人结算资格。",
+    "protocol": "可识别的测试项目版本或具体测试设置。仅给结果、笼统描述不计。"
+  },
+  "archive_sha256": {
+    "storefront/catalog.json": "b3ac7e6d7c81b959c48bd2bf7fa32910e3f1761dbeee011f4f80703a8e6eaa91",
+    "workspace-019/verified-data.json": "bab7269bfa85cdddfbdf8d56b679474ececaf85dd080ce7f8a62f345d3b6e215",
+    "price-media/live-final/http-verification.json": "d4776934a6fccd6ee648899e2005e91ec2978ca64157e0a11edf5441dab6f3f4",
+    "chinese-media/public-decoder-verification.json": "7787c366a472976f25f6967a87f941f229bf90ad6c4887a58564934bd08f3376"
+  },
+  "sources": [
+    {
+      "id": "jd-10237072138450",
+      "category": "手机",
+      "product": "华为 Mate 90 Pro",
+      "archive": "storefront/catalog.json",
+      "url": "https://item.jd.com/10237072138450.html",
+      "title": "华为（HUAWEI）Mate 90 Pro 旗舰新品mate90pro手机 麒麟9035 睿影红枫人像 PT63 第二代灵珑屏华为手机 曜石黑 12GB+512GB",
+      "collected_at": "2026-11-26T08:59:30.217096Z",
+      "listing": "https://www.jd.com/phb/key_99874aafbe2beeeae786.html",
+      "facts": {
+        "storage": "512 GB",
+        "ram": "12 GB",
+        "terms": null
+      }
+    },
+    {
+      "id": "jd-10237061069170",
+      "category": "手机",
+      "product": "华为 Mate 90",
+      "archive": "storefront/catalog.json",
+      "url": "https://item.jd.com/10237061069170.html",
+      "title": "华为（HUAWEI）Mate 90 旗舰新品mate90手机 麒麟9030 超可靠玄武架构 PT63 睿影红枫人像 华为手机 零度白 12GB+256GB 全网通",
+      "collected_at": "2026-11-26T08:59:30.217096Z",
+      "listing": "https://www.jd.com/phb/key_99874aafbe2beeeae786.html",
+      "facts": {
+        "storage": "256 GB",
+        "ram": "12 GB",
+        "terms": null
+      }
+    },
+    {
+      "id": "jd-100430693784",
+      "category": "笔记本",
+      "product": "华硕无畏 16 锐龙版 2026",
+      "archive": "storefront/catalog.json",
+      "url": "https://item.jd.com/100430693784.html",
+      "title": "华硕无畏16 锐龙版 2026 144Hz高刷高色域AI超轻薄本便携笔记本电脑（R7 H260 16G 512G）银",
+      "collected_at": "2026-11-26T08:59:30.218542Z",
+      "listing": "https://www.jd.com/phb/key_6700d84f46125c02683.html",
+      "facts": {
+        "storage": "512 GB",
+        "ram": "16 GB",
+        "terms": null
+      }
+    },
+    {
+      "id": "jd-100214523781",
+      "category": "笔记本",
+      "product": "E人E本 X14 Lite",
+      "archive": "storefront/catalog.json",
+      "url": "https://item.jd.com/100214523781.html",
+      "title": "E人E本X14 Lite小于1kg高性能轻薄笔记本商务办公学生电脑14英寸酷睿标压i9-13900HK 16G+1T LPDDR5-国补",
+      "collected_at": "2026-11-26T08:59:30.218542Z",
+      "listing": "https://www.jd.com/phb/key_6700d84f46125c02683.html",
+      "facts": {
+        "storage": "1 TB",
+        "ram": "16 GB",
+        "terms": null
+      }
+    },
+    {
+      "id": "jd-100413479658",
+      "category": "笔记本",
+      "product": "机械革命无界 14X 斗战版",
+      "archive": "storefront/catalog.json",
+      "url": "https://item.jd.com/100413479658.html",
+      "title": "机械革命无界14X 斗战版（ R7 H 255 16G 512G 80Wh 灰) 办公笔记本电脑轻薄游戏本",
+      "collected_at": "2026-11-26T08:59:30.218542Z",
+      "listing": "https://www.jd.com/phb/key_6700d84f46125c02683.html",
+      "facts": {
+        "storage": "512 GB",
+        "ram": "16 GB",
+        "terms": null
+      }
+    },
+    {
+      "id": "jd-100244024161",
+      "category": "平板",
+      "product": "科大讯飞 T90 Lite",
+      "archive": "storefront/catalog.json",
+      "url": "https://item.jd.com/100244024161.html",
+      "title": "科大讯飞AI学习机T90 Lite 影视飓风推荐 13.2英寸纳米类纸超清护眼屏 AI个性化精准学 BBC原版动画 8+512G",
+      "collected_at": "2026-11-26T08:59:30.998563Z",
+      "listing": "https://www.jd.com/phb/key_6702c96dbed44b2a34f.html",
+      "facts": {
+        "storage": "512 GB",
+        "ram": "8 GB",
+        "terms": null
+      }
+    },
+    {
+      "id": "jd-100327459115",
+      "category": "平板",
+      "product": "iQOO Pad Pro 8.8 英寸",
+      "archive": "storefront/catalog.json",
+      "url": "https://item.jd.com/100327459115.html",
+      "title": "iQOO Pad Pro 8.8英寸 16GB+512GB 凌锋灰 冰穹四重风冷散热 第五代骁龙8至尊版 电竞游戏小平板 mini",
+      "collected_at": "2026-11-26T08:59:30.998563Z",
+      "listing": "https://www.jd.com/phb/key_6702c96dbed44b2a34f.html",
+      "facts": {
+        "storage": "512 GB",
+        "ram": "16 GB",
+        "terms": null
+      }
+    },
+    {
+      "id": "jd-100244024171",
+      "category": "平板",
+      "product": "科大讯飞 T90 Pro",
+      "archive": "storefront/catalog.json",
+      "url": "https://item.jd.com/100244024171.html",
+      "title": "科大讯飞超大内存AI学习机T90 Pro 14.8英寸有益自然光纳米类纸护眼屏 AI精准学 全学段 12+512G",
+      "collected_at": "2026-11-26T08:59:30.998563Z",
+      "listing": "https://www.jd.com/phb/key_6702c96dbed44b2a34f.html",
+      "facts": {
+        "storage": "512 GB",
+        "ram": "12 GB",
+        "terms": null
+      }
+    },
+    {
+      "id": "jd-100423126528",
+      "category": "耳机",
+      "product": "JBL CLIPS 琉璃扣",
+      "archive": "storefront/catalog.json",
+      "url": "https://item.jd.com/100423126528.html",
+      "title": "JBL【新色上市 王楚钦同款】CLIPS琉璃扣 夹耳式无线蓝牙耳机 开放式耳夹式不入耳 女生礼物 碧玺红",
+      "collected_at": "2026-11-26T08:59:30.456959Z",
+      "listing": "https://www.jd.com/phb/key_652687085a16957dab1.html",
+      "facts": {
+        "storage": null,
+        "ram": null,
+        "terms": null
+      }
+    },
+    {
+      "id": "jd-100279374489",
+      "category": "耳机",
+      "product": "漫步者 LolliClip SE",
+      "archive": "storefront/catalog.json",
+      "url": "https://item.jd.com/100279374489.html",
+      "title": "漫步者（EDIFIER）【2026年新品】LolliClip SE羽音耳夹蓝牙耳机 开放式翻译耳机 杜比音效 适用苹果华为小米 云霜金",
+      "collected_at": "2026-11-26T08:59:30.456959Z",
+      "listing": "https://www.jd.com/phb/key_652687085a16957dab1.html",
+      "facts": {
+        "storage": null,
+        "ram": null,
+        "terms": null
+      }
+    },
+    {
+      "id": "jd-100070499618",
+      "category": "影像",
+      "product": "大疆 Osmo Pocket 3 标准版",
+      "archive": "storefront/catalog.json",
+      "url": "https://item.jd.com/100070499618.html",
+      "title": "大疆DJI Osmo Pocket 3 标准版本 一英寸口袋云台相机 OP灵眸手持数码相机vlog便携美颜",
+      "collected_at": "2026-11-26T08:59:30.992608Z",
+      "listing": "https://www.jd.com/phb/key_6524c8c677a3ccceda2.html",
+      "facts": {
+        "storage": null,
+        "ram": null,
+        "terms": null
+      }
+    },
+    {
+      "id": "jd-100217251591",
+      "category": "影像",
+      "product": "大疆 Osmo Action 6",
+      "archive": "storefront/catalog.json",
+      "url": "https://item.jd.com/100217251591.html",
+      "title": "大疆 Osmo Action 6 全能旗舰级运动相机 可变光圈Vlog旅行户外拍照摩托山地骑行潜水徒步手持8K摄像机",
+      "collected_at": "2026-11-26T08:59:30.992608Z",
+      "listing": "https://www.jd.com/phb/key_6524c8c677a3ccceda2.html",
+      "facts": {
+        "storage": null,
+        "ram": null,
+        "terms": null
+      }
+    },
+    {
+      "id": "jd-100273043189",
+      "category": "影像",
+      "product": "影石 Luna Ultra",
+      "archive": "storefront/catalog.json",
+      "url": "https://item.jd.com/100273043189.html",
+      "title": "影石Insta360【赵家驹同款】Luna Ultra 8K 徕卡旗舰双摄云台相机 一英寸杜比视界AI三芯",
+      "collected_at": "2026-11-26T08:59:30.992608Z",
+      "listing": "https://www.jd.com/phb/key_6524c8c677a3ccceda2.html",
+      "facts": {
+        "storage": null,
+        "ram": null,
+        "terms": null
+      }
+    },
+    {
+      "id": "sony-xm5",
+      "category": "耳机",
+      "product": "索尼 WH-1000XM5",
+      "archive": "price-media/live-final/http-verification.json",
+      "url": "https://electronics.sony.com/audio/headphones/headband/p/wh1000xm5-b",
+      "title": "Sony Electronics · wh1000xm5-b",
+      "collected_at": "2026-11-18T10:07:39.962673Z",
+      "facts": {
+        "price": "229.99 USD",
+        "terms": "美国官网公开标价"
+      }
+    },
+    {
+      "id": "socpk-14290",
+      "category": "手机",
+      "product": "荣耀 WIN RT",
+      "archive": "chinese-media/public-decoder-verification.json",
+      "url": "https://socpk.com/chart/battery-life-5-0",
+      "title": "荣耀 WIN RT · 整机续航 5.0",
+      "video": "https://www.bilibili.com/video/BV1z83G6hEAj/",
+      "facts": {
+        "protocol": "极客湾整机续航 5.0，MagicOS 10.0.0.160"
+      }
+    },
+    {
+      "id": "socpk-14363",
+      "category": "手机",
+      "product": "谷歌 Pixel 10 Pro XL",
+      "archive": "chinese-media/public-decoder-verification.json",
+      "url": "https://socpk.com/chart/battery-life-5-0",
+      "title": "谷歌 Pixel 10 Pro XL · 整机续航 5.0",
+      "video": "https://www.bilibili.com/video/BV1pz336vEqd/",
+      "facts": {
+        "protocol": "极客湾整机续航 5.0，Android 16"
+      }
+    }
+  ],
+  "cases": [
+    {
+      "id": "H01",
+      "category": "手机",
+      "product": "华为 Mate 90 Pro",
+      "sources": [
+        "jd-10237072138450"
+      ],
+      "kind": "controlled",
+      "modified_fields": [
+        "storage"
+      ],
+      "input": {
+        "storage": "能装几张照片没细说",
+        "ram": "12 GB",
+        "price": null,
+        "terms": null,
+        "protocol": null
+      },
+      "required": [
+        "storage",
+        "ram"
+      ],
+      "expected": [
+        "storage"
+      ]
+    },
+    {
+      "id": "H02",
+      "category": "笔记本",
+      "product": "华硕无畏 16 锐龙版 2026",
+      "sources": [
+        "jd-100430693784"
+      ],
+      "kind": "controlled",
+      "modified_fields": [
+        "storage",
+        "ram"
+      ],
+      "input": {
+        "storage": "硬盘是 512G 的",
+        "ram": "十六个 G",
+        "price": null,
+        "terms": null,
+        "protocol": null
+      },
+      "required": [
+        "storage",
+        "ram"
+      ],
+      "expected": []
+    },
+    {
+      "id": "H03",
+      "category": "平板",
+      "product": "iQOO Pad Pro 8.8 英寸",
+      "sources": [
+        "jd-100327459115"
+      ],
+      "kind": "controlled",
+      "modified_fields": [
+        "ram"
+      ],
+      "input": {
+        "storage": "512 GB",
+        "ram": "只写了多开不卡",
+        "price": null,
+        "terms": null,
+        "protocol": null
+      },
+      "required": [
+        "storage",
+        "ram",
+        "price"
+      ],
+      "expected": [
+        "ram",
+        "price"
+      ]
+    },
+    {
+      "id": "H04",
+      "category": "耳机",
+      "product": "索尼 WH-1000XM5",
+      "sources": [
+        "sony-xm5"
+      ],
+      "kind": "observed",
+      "modified_fields": [],
+      "input": {
+        "storage": null,
+        "ram": null,
+        "price": "229.99 USD",
+        "terms": "美国官网公开标价",
+        "protocol": null
+      },
+      "required": [
+        "price",
+        "terms"
+      ],
+      "expected": []
+    },
+    {
+      "id": "H05",
+      "category": "影像",
+      "product": "大疆 Osmo Action 6",
+      "sources": [
+        "jd-100217251591"
+      ],
+      "kind": "controlled",
+      "modified_fields": [
+        "price",
+        "terms"
+      ],
+      "input": {
+        "storage": null,
+        "ram": null,
+        "price": "到店面议",
+        "terms": "得找客服聊",
+        "protocol": null
+      },
+      "required": [
+        "price",
+        "terms"
+      ],
+      "expected": [
+        "price",
+        "terms"
+      ]
+    },
+    {
+      "id": "H06",
+      "category": "手机",
+      "product": "荣耀 WIN RT",
+      "sources": [
+        "socpk-14290"
+      ],
+      "kind": "observed",
+      "modified_fields": [],
+      "input": {
+        "storage": null,
+        "ram": null,
+        "price": null,
+        "terms": null,
+        "protocol": "极客湾整机续航 5.0，MagicOS 10.0.0.160"
+      },
+      "required": [
+        "protocol"
+      ],
+      "expected": []
+    },
+    {
+      "id": "H07",
+      "category": "笔记本",
+      "product": "E人E本 X14 Lite",
+      "sources": [
+        "jd-100214523781"
+      ],
+      "kind": "controlled",
+      "modified_fields": [
+        "terms"
+      ],
+      "input": {
+        "storage": "1 TB",
+        "ram": "16 GB",
+        "price": null,
+        "terms": "没看出参加要什么资格",
+        "protocol": null
+      },
+      "required": [
+        "storage",
+        "ram",
+        "terms"
+      ],
+      "expected": [
+        "terms"
+      ]
+    },
+    {
+      "id": "H08",
+      "category": "耳机",
+      "product": "JBL CLIPS 琉璃扣",
+      "sources": [
+        "jd-100423126528"
+      ],
+      "kind": "observed",
+      "modified_fields": [],
+      "input": {
+        "storage": null,
+        "ram": null,
+        "price": null,
+        "terms": null,
+        "protocol": null
+      },
+      "required": [
+        "price",
+        "protocol"
+      ],
+      "expected": [
+        "price",
+        "protocol"
+      ]
+    },
+    {
+      "id": "H09",
+      "category": "影像",
+      "product": "大疆 Osmo Pocket 3 标准版",
+      "sources": [
+        "jd-100070499618"
+      ],
+      "kind": "observed",
+      "modified_fields": [],
+      "input": {
+        "storage": null,
+        "ram": null,
+        "price": null,
+        "terms": null,
+        "protocol": null
+      },
+      "required": [
+        "price",
+        "terms"
+      ],
+      "expected": [
+        "price",
+        "terms"
+      ]
+    },
+    {
+      "id": "H10",
+      "category": "平板",
+      "product": "科大讯飞 T90 Lite",
+      "sources": [
+        "jd-100244024161"
+      ],
+      "kind": "observed",
+      "modified_fields": [],
+      "input": {
+        "storage": "512 GB",
+        "ram": "8 GB",
+        "price": null,
+        "terms": null,
+        "protocol": null
+      },
+      "required": [
+        "storage",
+        "ram"
+      ],
+      "expected": []
+    },
+    {
+      "id": "H11",
+      "category": "手机",
+      "product": "华为 Mate 90",
+      "sources": [
+        "jd-10237061069170"
+      ],
+      "kind": "controlled",
+      "modified_fields": [
+        "price"
+      ],
+      "input": {
+        "storage": "256 GB",
+        "ram": "12 GB",
+        "price": "省下的钱能买个耳机",
+        "terms": null,
+        "protocol": null
+      },
+      "required": [
+        "storage",
+        "ram",
+        "price"
+      ],
+      "expected": [
+        "price"
+      ]
+    },
+    {
+      "id": "H12",
+      "category": "笔记本",
+      "product": "机械革命无界 14X 斗战版",
+      "sources": [
+        "jd-100413479658"
+      ],
+      "kind": "controlled",
+      "modified_fields": [
+        "ram",
+        "storage"
+      ],
+      "input": {
+        "storage": "可扩容",
+        "ram": "只标了双通道",
+        "price": null,
+        "terms": null,
+        "protocol": null
+      },
+      "required": [
+        "storage",
+        "ram"
+      ],
+      "expected": [
+        "storage",
+        "ram"
+      ]
+    },
+    {
+      "id": "H13",
+      "category": "影像",
+      "product": "影石 Luna Ultra",
+      "sources": [
+        "jd-100273043189"
+      ],
+      "kind": "controlled",
+      "modified_fields": [
+        "protocol"
+      ],
+      "input": {
+        "storage": null,
+        "ram": null,
+        "price": null,
+        "terms": null,
+        "protocol": "只知道能拍 8K"
+      },
+      "required": [
+        "price",
+        "protocol"
+      ],
+      "expected": [
+        "price",
+        "protocol"
+      ]
+    },
+    {
+      "id": "H14",
+      "category": "手机",
+      "product": "谷歌 Pixel 10 Pro XL",
+      "sources": [
+        "socpk-14363"
+      ],
+      "kind": "controlled",
+      "modified_fields": [
+        "protocol"
+      ],
+      "input": {
+        "storage": null,
+        "ram": null,
+        "price": null,
+        "terms": null,
+        "protocol": "按极客湾的整机续航 5.0 跑，系统用 Android 16"
+      },
+      "required": [
+        "protocol"
+      ],
+      "expected": []
+    },
+    {
+      "id": "H15",
+      "category": "耳机",
+      "product": "漫步者 LolliClip SE",
+      "sources": [
+        "jd-100279374489"
+      ],
+      "kind": "controlled",
+      "modified_fields": [
+        "protocol"
+      ],
+      "input": {
+        "storage": null,
+        "ram": null,
+        "price": null,
+        "terms": null,
+        "protocol": "没提怎么测的，视频里只报了结果"
+      },
+      "required": [
+        "protocol"
+      ],
+      "expected": [
+        "protocol"
+      ]
+    },
+    {
+      "id": "H16",
+      "category": "平板",
+      "product": "科大讯飞 T90 Pro",
+      "sources": [
+        "jd-100244024171"
+      ],
+      "kind": "observed",
+      "modified_fields": [],
+      "input": {
+        "storage": "512 GB",
+        "ram": "12 GB",
+        "price": null,
+        "terms": null,
+        "protocol": null
+      },
+      "required": [
+        "storage",
+        "ram",
+        "price",
+        "terms"
+      ],
+      "expected": [
+        "price",
+        "terms"
+      ]
+    }
+  ]
+}

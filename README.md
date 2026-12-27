@@ -8,6 +8,10 @@ An Android app and Python backend for comparing digital products and reviewing t
 | Backend | FastAPI services, OpenAPI contract and tests in [api-contract](api-contract/) |
 | Deployment | Docker Compose and local configuration templates in [deploy](deploy/) |
 
+## Current progress
+
+The development build is `0.21.0-agent` (version code 47). See the [shopping agent record](项目工程文档/42-自然语言选购与主动补查.md) for preference extraction, evidence-based trade-offs and bounded source checks. The [offline evaluation](项目工程文档/41-区域赛配置核价与同题核查.md) and the [previous K70 acceptance](项目工程文档/38-当前版本进度与真机验收.md) cover earlier builds. This build awaits device testing.
+
 ## Local development
 
 Clone with the native dependency:
@@ -18,7 +22,11 @@ git clone --recurse-submodules https://github.com/butterfly-520-boy/software-inn
 
 For an existing clone, run `git submodule update --init --recursive`. The Android CMake project uses pinned llama.cpp source for offline inference. Download model weights separately through the app if needed.
 
-From the repository root, start the mock backend:
+For the live app, start MySQL and Redis using the [deployment guide](deploy/README.md), then select **启动后端（API＋Worker＋Agent＋本地模型）** in VS Code. The debug app defaults to the local API on port 8765.
+
+### Mock backend
+
+From the repository root, start the mock backend to reproduce the example scenarios.
 
 ```powershell
 python -m venv .venv-contract

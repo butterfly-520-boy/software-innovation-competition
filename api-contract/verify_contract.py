@@ -113,7 +113,9 @@ def main():
         raise
     finally:
         (OUT / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"PASS: {report['pytest']['tests']} tests; {report['http_smoke']['request_count']} real HTTP requests. Mock server stopped.")
+    counts = report["pytest"]
+    print(f"{counts['tests'] - counts['skipped']} passed, {counts['skipped']} skipped. "
+          f"{report['http_smoke']['request_count']} loopback HTTP requests. Mock server stopped.")
 
 
 if __name__ == "__main__":

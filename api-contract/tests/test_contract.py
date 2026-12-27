@@ -50,8 +50,13 @@ def test_openapi_document_valid_and_exports_agree():
     spec = json.loads((ROOT / "openapi.json").read_text(encoding="utf-8"))
     validate(spec)
     assert yaml.safe_load((ROOT / "openapi.yaml").read_text(encoding="utf-8")) == spec
-    assert len(spec["paths"]) == 54
-    assert sum(len(v) for v in spec["paths"].values()) == 58
+    removal_path = "/v1/live/tasks/{task_id}/comparison/remove"
+    removal = spec["paths"][removal_path]["post"]
+    assert removal["operationId"] == "liveRemoveComparisonItem"
+    assert {"200", "412", "428"} <= removal["responses"].keys()
+    existing_paths = {path: methods for path, methods in spec["paths"].items() if path != removal_path}
+    assert len(existing_paths) == 54
+    assert sum(len(v) for v in existing_paths.values()) == 58
     legacy = {k: v for k, v in spec['paths'].items() if not k.startswith('/v1/live/')}
     assert len(legacy) == 12
     assert sum(len(v) for v in legacy.values()) == 13
