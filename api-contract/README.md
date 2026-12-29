@@ -2,6 +2,8 @@
 
 ## 当前接口及验收
 
+0.22.0 仍可用 `server:app` 联调真实与演示流程。只需要真实接口时可从本目录用 `uvicorn live_server:app --host 127.0.0.1 --port 8765` 启动，另启取数和 Agent 执行器。该入口不会加载演示目录。各模块职责和验收结果见[43 号记录](../项目工程文档/43-工程重构与回归.md)。
+
 选购模式复用 `POST /v1/live/tasks/{task_id}/agents`，提交 `mode="purchase"`、当前 `result_id` 与 `goal`。任务结果的 `shopping` 字段含已解析条件、各候选、引用和待补项。省略模式时仍使用通用补查。默认回归 284 项通过、83 项跳过。包含额外本机模型实验的完整回归 368 项通过、0 跳过，使用受控网页输入。详见[42 号记录](../项目工程文档/42-自然语言选购与主动补查.md)。
 
 正式服务使用 `server:app` 的 `/v1/live` 接口。当前 OpenAPI 共 55 条路径、59 项操作。商品与资料移除入口为 `POST /v1/live/tasks/{task_id}/comparison/remove`。能力接口保留 `inputs_per_task=20`，对比商品上限为 6 件。独立 Mock 服务及导出示例可用于复现旧场景。

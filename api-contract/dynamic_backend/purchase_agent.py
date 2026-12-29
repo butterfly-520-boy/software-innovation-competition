@@ -7,7 +7,7 @@ from .contracts import ShoppingDecision, ShoppingIntent
 from .discovery import INDEXES
 from .purchase_decision import LABEL, decide_purchase
 from .purchase_intent import parse_intent, has_semantic_hints, enrich_intent
-from .repository import BackendError
+from .common import BackendError
 
 LOOKUP = {"media": "discover_media_tests", "official": "discover_official_sources"}
 ACTION = {"media": "查询媒体实测", "official": "查找厂商规格", "price": "刷新公开报价"}

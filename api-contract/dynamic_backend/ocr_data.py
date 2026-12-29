@@ -87,7 +87,7 @@ def candidates_from_lines(lines):
 
 
 def apply_review(report,body,target_identity=None):
-    from .repository import BackendError
+    from .common import BackendError
     if body['expected_ocr_revision']!=report['revision']:raise BackendError(412,'OCR_REVISION_CONFLICT','截图识别记录已更新，请重新打开核对页。')
     selected=next((l for l in report['lines'] if l['line_id']==body.get('price_line_id')),None)
     if body.get('price_line_id') and selected is None:raise BackendError(422,'OCR_LINE_NOT_FOUND','所选文字区域不属于这张截图。')
@@ -108,7 +108,7 @@ def apply_review(report,body,target_identity=None):
 
 
 def reviewed_source(report,asset):
-    from .sources import ParsedSource,Fact
+    from .source_types import ParsedSource, Fact
     body=report['review'];model=identify(body['model_text']);bbox=[0.,0.,1.,1.]
     selected=next((l for l in report['lines'] if l['line_id']==body.get('price_line_id')),None)
     if selected:bbox=selected['bbox']

@@ -5,7 +5,7 @@ import models as m
 from typing import Literal
 from .config import ROOT
 from .learning import LearningStore,baseline
-from .repository import BackendError
+from .common import BackendError
 
 
 class ResearchComparison(m.Model):

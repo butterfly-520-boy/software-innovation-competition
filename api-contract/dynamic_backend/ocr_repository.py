@@ -1,6 +1,7 @@
 """Private, immutable OCR revisions and task-scoped user confirmation."""
 from sqlalchemy import select,insert,func
 from . import schema as s
+from .common import BackendError, stamp, utcnow
 from .contracts import OcrReport
 from .identification import Identity,identify,match_identity
 
@@ -12,7 +13,6 @@ class OcrRepository:
         return c.execute(query.order_by(s.asset_ocr.c.revision.desc()).limit(1)).scalar()
 
     def ocr_report(self,owner,assetid,revision=None,taskid=None,required=True):
-        from .repository import BackendError
         self.asset_for(owner,assetid)
         with self.engine.connect() as c:
             report=self._ocr_row(c,assetid,revision)
@@ -26,7 +26,6 @@ class OcrRepository:
         with self.engine.connect() as c:return self._ocr_row(c,assetid,revision)
 
     def store_ocr(self,owner,assetid,report,taskid=None):
-        from .repository import BackendError,utcnow
         with self.engine.begin() as c:
             asset=c.execute(select(s.asset).where(s.asset.c.asset_id==assetid,s.asset.c.guest_session_hash==owner).with_for_update()).mappings().first()
             if not asset:raise BackendError(404,'ASSET_NOT_FOUND','没有该截图。')
@@ -55,7 +54,6 @@ class OcrRepository:
         return OcrReport.model_validate(wire).model_dump(mode='json')
 
     def validate_asset_input(self,c,owner,source,taskid=None):
-        from .repository import BackendError
         payload=source['payload'];aid=payload['asset_id']
         if not c.execute(select(s.asset.c.asset_id).where(s.asset.c.asset_id==aid,s.asset.c.guest_session_hash==owner)).first():
             raise BackendError(404,'ASSET_NOT_FOUND','上传材料不存在或不属于当前游客。')
@@ -72,7 +70,6 @@ class OcrRepository:
                 raise BackendError(422,'OCR_TARGET_NOT_IN_TASK','截图只能关联本次分析的当前商品。')
 
     def review_asset_for_task(self,c,owner,task,body):
-        from .repository import BackendError,utcnow,stamp
         from .ocr_data import apply_review
         aid=body['asset_id'];request={k:v for k,v in body.items() if k!='asset_id'}
         asset=c.execute(select(s.asset).where(s.asset.c.asset_id==aid,s.asset.c.guest_session_hash==owner).with_for_update()).mappings().first()

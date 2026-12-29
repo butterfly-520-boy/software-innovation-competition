@@ -12,7 +12,7 @@ from fastapi.responses import HTMLResponse
 from redis import RedisError
 
 from .config import ROOT
-from .repository import BackendError
+from .common import BackendError
 
 
 AUTHORIZE = "https://open-oauth.jd.com/oauth2/to_login"

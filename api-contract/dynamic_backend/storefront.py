@@ -8,7 +8,7 @@ from urllib.parse import urlencode, urljoin, urlsplit
 
 from .agent_model import AgentModel, ModelFailure
 from .identification import identify, key
-from .sources import ParsedSource, SourceFailure
+from .source_types import ParsedSource, SourceFailure
 
 
 JD_CHANNELS = (

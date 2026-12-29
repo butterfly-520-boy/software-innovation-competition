@@ -1,9 +1,20 @@
 """Public listing quotes; never infer personalised checkout prices."""
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 import hashlib
 import json
 import re
+
+
+QUOTE_LIFETIME = timedelta(minutes=5)
+
+
+def fresh_at(collected: datetime, now: datetime) -> bool:
+    """Timestamps must be absolute. A future quote is never a current observation."""
+    if collected.utcoffset() is None or now.utcoffset() is None:
+        return False
+    elapsed = now.astimezone(timezone.utc) - collected.astimezone(timezone.utc)
+    return timedelta(0) <= elapsed <= QUOTE_LIFETIME
 
 
 def condition(key, label, value):

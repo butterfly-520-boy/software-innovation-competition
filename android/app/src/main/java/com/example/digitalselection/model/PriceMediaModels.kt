@@ -7,6 +7,14 @@ import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
+private val quoteLifetime = Duration.ofMinutes(5)
+
+/** Same inclusive window as the API. Never round down fractional seconds. */
+internal fun freshQuoteAt(timestamp: String, now: Instant): Boolean = runCatching {
+    val age = Duration.between(OffsetDateTime.parse(timestamp).toInstant(), now)
+    !age.isNegative && age <= quoteLifetime
+}.getOrDefault(false)
+
 data class PriceQuote(
     val key: String, val amount: BigDecimal, val currency: String, val productId: String?,
     val documentId: String, val sku: String?, val seller: String?, val market: String?,
@@ -14,9 +22,8 @@ data class PriceQuote(
     val collectedAt: String, val freshness: String, val sourceUrl: String?, val refs: List<EvidenceRef>, val assetId: String? = null, val ocrRevision: Int? = null, val quoteKind: String = "public_listing",
     val configuration: String? = null,
 ) {
-    fun isStale(now: Instant = Instant.now()): Boolean = freshness == "stale_snapshot" || runCatching {
-        Duration.between(OffsetDateTime.parse(collectedAt).toInstant(), now).seconds.let { it < 0 || it > 300 }
-    }.getOrDefault(true)
+    fun isStale(now: Instant = Instant.now()): Boolean =
+        freshness == "stale_snapshot" || !freshQuoteAt(collectedAt, now)
 }
 
 data class JdObservedPrice(val amount: BigDecimal, val title: String, val observedAt: String, val label: String = "页面显示价")

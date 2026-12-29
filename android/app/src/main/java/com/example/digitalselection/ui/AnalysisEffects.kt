@@ -1,0 +1,114 @@
+package com.example.digitalselection.ui
+
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalContext
+import com.example.digitalselection.model.*
+import com.example.digitalselection.offline.*
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+@Stable
+internal class AnalysisArchive(
+    val controller: OfflineController,
+    val saved: Boolean,
+    private val visible: MutableState<Boolean>,
+) {
+    val isOpen get() = visible.value
+    fun open() { visible.value = true }
+    fun close() {
+        controller.cancel()
+        visible.value = false
+    }
+}
+
+@Composable
+internal fun rememberAnalysisArchive(offlineScope: String, state: AnalysisState): AnalysisArchive {
+    val context = LocalContext.current
+    val visible = remember { mutableStateOf(false) }
+    val offlineStore = remember(offlineScope) { OfflineStore(context.filesDir, offlineScope) }
+    val scope = rememberCoroutineScope()
+    val phoneModel = remember { PhoneModel(context.applicationContext) }
+    val offline = remember(offlineStore) { OfflineController(offlineStore, phoneModel, scope) }
+    var saved by remember { mutableStateOf(false) }
+    LaunchedEffect(state.result?.id, state.audit?.resultId, state.resultIsCurrent, state.observedJdPrices) {
+        saved = false
+        val result = state.result ?: return@LaunchedEffect
+        val audit = state.audit ?: return@LaunchedEffect
+        if (state.resultIsCurrent && result.id == audit.resultId && result.mode == "live") {
+            saved = runCatching {
+                withContext(Dispatchers.IO) {
+                    offlineStore.save(result, audit, result.deviceChecks(state.observedJdPrices))
+                }
+                true
+            }.getOrDefault(false)
+        }
+    }
+    DisposableEffect(phoneModel) {
+        onDispose {
+            phoneModel.cancel()
+            CoroutineScope(Dispatchers.IO).launch { phoneModel.unload() }
+        }
+    }
+    return AnalysisArchive(offline, saved, visible)
+}
+
+@Composable
+internal fun AnalysisWorkspace.WatchAnalysis(
+    initialScenario: DemoScenario,
+    autoAnalyze: Boolean,
+) {
+    LaunchedEffect(controller) {
+        controller.checkConnection()
+        if (autoAnalyze && controller.state.value.task == null) controller.analyze(draft.query, draft.budget, initialScenario)
+        else if (live && controller.state.value.task == null) controller.restoreLatest()
+    }
+    LaunchedEffect(state.task?.id,live) { controller.agent.attach(if(live)state.task?.id else null) }
+    LaunchedEffect(result?.id, state.audit?.resultId, state.resultIsCurrent) {
+        if (live && state.resultIsCurrent && result != null && state.audit?.resultId == result.id &&
+            state.audit?.groups.orEmpty().any { it.records.map { record -> record.alternativeId }.distinct().size > 1 }) {
+            controller.loadAuditTriage()
+        }
+    }
+    LaunchedEffect(result?.id, state.resultIsCurrent) {
+        if (result != null && state.resultIsCurrent) {
+            if (nav.showNewResult) {
+                draft.showSearch = false
+                nav.toComparison(state.preferredResultTab)
+                nav.metricView = 0
+                nav.showNewResult = false
+            } else if (state.preferredResultTab != 0) {
+                nav.toComparison(state.preferredResultTab)
+            }
+        }
+    }
+    LaunchedEffect(state.run?.state) {
+        if (state.run?.state == "needs_confirmation" && !(live && nav.page == WorkspacePage.Shop) &&
+            nav.page != WorkspacePage.Compare) nav.page = if (live) WorkspacePage.Picks else WorkspacePage.Shop
+    }
+    val emptyComparison = result?.alternatives.isNullOrEmpty()
+    LaunchedEffect(nav.page, emptyComparison, nav.resultTab) {
+        if (nav.page == WorkspacePage.Compare && emptyComparison && nav.resultTab != 0) nav.resultTab = 0
+    }
+}
+
+@Composable
+internal fun AnalysisWorkspace.WatchShelfSelection(
+    selection: ShelfSelection, shelfMessages: SnackbarHostState,
+) {
+    LaunchedEffect(selection.shelfAdding, state.busy) {
+        if (selection.shelfAdding && !state.busy) {
+            val message = state.error ?: when {
+                state.run?.state == "needs_confirmation" -> "暂未识别商品，可在对比页管理已导入资料。"
+                state.result?.alternatives.orEmpty().size > selection.shelfProductCount -> "已加入对比"
+                else -> "对比商品未增加，可查看已导入资料。"
+            }
+            if (shelfMessages.showSnackbar(message, actionLabel = "查看对比", withDismissAction = true) == SnackbarResult.ActionPerformed) {
+                nav.toComparison()
+            }
+            selection.shelfAdding = false
+        }
+    }
+}

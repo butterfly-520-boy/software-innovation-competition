@@ -6,7 +6,7 @@ from pydantic import Field
 import models as m
 from .agent_model import AgentModel,ModelFailure
 from .learning import LearningStore,LearningReview,LABELS,CONTEXT_KEYS
-from .repository import BackendError
+from .common import BackendError
 
 PROMPT_VERSION='comparability-qwen-1'
 

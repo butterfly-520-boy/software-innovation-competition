@@ -15,7 +15,7 @@ import yaml
 from fastapi.testclient import TestClient
 
 import fixtures as f
-from mock_api import create_app
+from application import create_app
 
 ROOT = Path(__file__).resolve().parent
 PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aDTsAAAAASUVORK5CYII=")
@@ -43,7 +43,16 @@ def generate():
     messages = []
     counter = itertools.count(1)
 
-    with patch("mock_api.uuid4", side_effect=lambda: SimpleNamespace(hex=f"{next(counter):032x}")), patch("mock_api.stamp", return_value=f.STAMP), TestClient(app) as client:
+    def next_uuid():
+        return SimpleNamespace(hex=f"{next(counter):032x}")
+
+    with (
+        patch("mock_store.uuid4", side_effect=next_uuid),
+        patch("http_errors.uuid4", side_effect=next_uuid),
+        patch("mock_store.stamp", return_value=f.STAMP),
+        patch("mock_routes.stamp", return_value=f.STAMP),
+        TestClient(app) as client,
+    ):
         def send(label, method, path, body=None, headers=None, params=None, files=None):
             headers = headers or {}
             kwargs = {"headers": headers, "params": params}

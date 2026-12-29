@@ -10,7 +10,7 @@ An Android app and Python backend for comparing digital products and reviewing t
 
 ## Current progress
 
-The development build is `0.21.0-agent` (version code 47). See the [shopping agent record](项目工程文档/42-自然语言选购与主动补查.md) for preference extraction, evidence-based trade-offs and bounded source checks. The [offline evaluation](项目工程文档/41-区域赛配置核价与同题核查.md) and the [previous K70 acceptance](项目工程文档/38-当前版本进度与真机验收.md) cover earlier builds. This build awaits device testing.
+The development build is `0.22.0-refactor` (version code 48). See the [refactor and verification record](项目工程文档/43-工程重构与回归.md) for the module boundaries, test results and device testing limits. The [shopping agent](项目工程文档/42-自然语言选购与主动补查.md) and [offline evaluation](项目工程文档/41-区域赛配置核价与同题核查.md) records describe the underlying workflows.
 
 ## Local development
 

@@ -2,6 +2,7 @@
 from datetime import datetime,timezone
 import json
 import re
+from .source_types import ParsedSource, clean
 from urllib.parse import urlsplit,parse_qs
 
 PUBLISHERS={946974:'影视飓风',25876945:'极客湾Geekerwan',3546579269060966:'极客湾测试录像',367877:'笔吧评测室'}
@@ -34,7 +35,6 @@ def cover_url(raw):
 
 
 def parse_video(url,raw):
-    from .sources import ParsedSource,clean
     parsed=ParsedSource(url,'bilibili','media','missing_data','视频公开元数据尚未取得。',raw=raw)
     try:
         text=raw.decode('utf-8',errors='replace')

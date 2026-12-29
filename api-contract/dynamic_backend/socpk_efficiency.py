@@ -11,7 +11,7 @@ from .discovery import Discovery
 from .price_data import condition
 from .public_data import bundle_artifacts
 from .socpk_data import ROOT
-from .sources import Fact, ParsedSource, SourceFailure
+from .source_types import Fact, ParsedSource, SourceFailure
 
 CURVES = {
     "mobile-soc-spec26": "SPEC CPU 2026 单核",

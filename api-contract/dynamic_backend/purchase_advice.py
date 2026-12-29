@@ -9,7 +9,7 @@ from collections import defaultdict
 from .agent_model import AgentModel, ModelFailure
 from .evidence_audit import MEDIA_CONTEXT, UNKNOWN
 from .learning_comparison import audit_triage
-from .repository import BackendError
+from .common import BackendError
 
 
 PRIORITIES = {

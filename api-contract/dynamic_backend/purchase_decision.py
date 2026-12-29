@@ -5,7 +5,7 @@ from decimal import Decimal, InvalidOperation
 
 from .evidence_audit import UNKNOWN
 from .identification import capacity_attributes
-from .price_data import validity
+from .price_data import fresh_at, validity
 from .purchase_advice import PRIORITIES
 
 LABEL = dict(carry="重量", storage="机身存储", ram="运行内存", battery="续航", charging="充满用时", price="公开标价")
@@ -120,7 +120,7 @@ def _price(groups, aid, pid, quotes, values, declared, now):
             continue
         try:
             collected = datetime.fromisoformat(q["collected_at"])
-            if not 0 <= (now - collected).total_seconds() <= 300 or validity(q, now) != "single_offer":
+            if not fresh_at(collected, now) or validity(q, now) != "single_offer":
                 continue
         except (KeyError, ValueError, TypeError):
             continue

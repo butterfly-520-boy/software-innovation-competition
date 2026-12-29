@@ -19,7 +19,7 @@ def prepare_windows_runtime():
 
 def canonical_image(raw):
     from PIL import Image,ImageOps,UnidentifiedImageError
-    from .repository import BackendError
+    from .common import BackendError
     try:
         with Image.open(BytesIO(raw)) as opened:
             if opened.format not in ('PNG','JPEG','WEBP') or opened.width*opened.height>20_000_000 or max(opened.size)>12000:
@@ -42,7 +42,7 @@ class LocalOCR:
             return all((self.model_dir/r['file']).is_file() for r in m['models'].values())
         except (OSError,ValueError,KeyError):return False
     def _load(self):
-        from .repository import BackendError
+        from .common import BackendError
         if self._engine is not None:return
         if not self.available():raise BackendError(503,'OCR_MODELS_NOT_READY','本地OCR模型尚未准备好，请先运行setup_ocr_models.py。')
         prepare_windows_runtime()

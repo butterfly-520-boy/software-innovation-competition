@@ -8,7 +8,7 @@ from sqlalchemy import select,insert,tuple_
 from sqlalchemy.dialects.mysql import insert as mysql_insert
 import models as m
 from . import schema as s
-from .repository import BackendError,payload_hash,stamp,utcnow
+from .common import BackendError, payload_hash, stamp, utcnow
 from .evidence_audit import UNKNOWN
 
 VERSION='comparability-data-1'

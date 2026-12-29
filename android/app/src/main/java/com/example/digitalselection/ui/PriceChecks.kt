@@ -53,10 +53,7 @@ internal fun AnalysisResult.acceptsObservation(item: Alternative, title: String)
         (requested.ram == null || requested.ram == actual.ram)
 }
 
-internal fun JdObservedPrice.recent(now: Instant): Boolean = runCatching {
-    val captured = Instant.parse(observedAt)
-    !captured.isAfter(now) && !captured.isBefore(now.minusSeconds(300))
-}.getOrDefault(false)
+internal fun JdObservedPrice.recent(now: Instant): Boolean = freshQuoteAt(observedAt, now)
 
 // Keep device observations separate from server evidence. Never persist raw page text or
 // assign a server evidence ID to something that only appeared in the JD app.

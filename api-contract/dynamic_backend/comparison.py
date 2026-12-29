@@ -2,7 +2,7 @@
 from decimal import Decimal
 import json
 import models as m
-from .repository import uid,digest,issue,utcnow,stamp
+from .common import uid, digest, issue, utcnow, stamp
 from .identification import CAPACITY_FIELDS,metric_applicable,VERSION
 from .media_data import MEDIA_FIELDS
 from .evidence_audit import measurement_context,normalized,build_audit

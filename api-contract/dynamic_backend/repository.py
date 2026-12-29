@@ -1,21 +1,20 @@
 """MySQL transactions and fenced background runs; Redis is never authoritative."""
 from __future__ import annotations
 
-from datetime import datetime, timezone, timedelta
-from hashlib import sha256
-import json
-from uuid import uuid4
+from datetime import timedelta
+from .common import BackendError, digest, issue, payload_hash, stamp, uid, utcnow
 from urllib.parse import urlsplit
 
-from sqlalchemy import create_engine, select, insert, update, delete, and_, or_, inspect, text
+from sqlalchemy import create_engine, select, insert, update, delete, inspect
 from sqlalchemy.dialects.mysql import insert as mysql_insert
-from sqlalchemy.exc import IntegrityError
 
-import models as m
 from . import schema as s
-from .contracts import DynamicProduct, DynamicTask
+from .contracts import DynamicTask
+from . import evidence_reports
+from .product_catalog import ProductCatalog
+from .run_queue import RunQueue
 from .ocr_repository import OcrRepository
-from .sources import external_id, normalize_url, policy
+from .source_transport import external_id, normalize_url, policy
 
 COMPARISON_LIMIT = 6
 REMOVED_PRODUCTS = '_removed_comparison_products'
@@ -29,25 +28,13 @@ def link_key(url):
     return ('jd',identifier) if route and route[0]=='jd' and identifier else ('url',canonical)
 
 
-def utcnow(): return datetime.now(timezone.utc).replace(tzinfo=None)
-def stamp(value): return value.replace(tzinfo=timezone.utc).isoformat() if value else None
-def uid(prefix): return prefix+'_'+uuid4().hex
-def digest(value): return sha256(value.encode()).hexdigest()
-def payload_hash(value): return digest(json.dumps(value,sort_keys=True,ensure_ascii=False,separators=(',',':')))
-def issue(code,message,retryable=False): return dict(code=code,message=message[:300],retryable=retryable,evidence_refs=[])
-
-
-class BackendError(Exception):
-    def __init__(self,status,code,message,**details):
-        self.status,self.code,self.message,self.details=status,code,message,details
-        super().__init__(message)
-
-
 class Repository(OcrRepository):
     def __init__(self,settings):
         self.settings=settings
         self.engine=create_engine(settings.database_url,pool_pre_ping=True,pool_recycle=1800,pool_size=5,max_overflow=5,
             isolation_level='READ COMMITTED',connect_args={'connect_timeout':5,'read_timeout':15,'write_timeout':15})
+        self.runs = RunQueue(self.engine, settings)
+        self.catalog = ProductCatalog(self.engine)
 
     def initialize(self):
         inspector=inspect(self.engine)
@@ -280,126 +267,42 @@ class Repository(OcrRepository):
             result=self._task_wire(c,self._task(c,owner,taskid)); self._save_replay(c,sk,kk,result)
             return result
 
-    def claim(self,runid):
-        with self.engine.begin() as c:
-            initial=c.execute(select(s.run.c.task_id).where(s.run.c.run_id==runid)).scalar()
-            if initial is None: return None
-            # Every multi-row write locks task -> run, preventing mutate/claim deadlocks.
-            task=dict(c.execute(select(s.task).where(s.task.c.task_id==initial).with_for_update()).mappings().one())
-            row=c.execute(select(s.run).where(s.run.c.run_id==runid).with_for_update()).mappings().first()
-            if not row or row['state'] not in ('queued','running') or (row['state']=='running' and row['lease_until'] and row['lease_until']>utcnow()): return None
-            if task['active_run_id']!=runid: return None
-            if row['attempts']>=self.settings.max_attempts:
-                c.execute(update(s.run).where(s.run.c.run_id==runid).values(state='failed',issues=[issue('retry_limit','任务多次中断，已停止自动重试。',True)],lease_token=None,lease_until=None,updated_at=utcnow()))
-                c.execute(update(s.task).where(s.task.c.task_id==task['task_id']).values(state='failed',updated_at=utcnow()))
-                c.execute(delete(s.outbox).where(s.outbox.c.run_id==runid)); return None
-            token=uid('lease'); now=utcnow()
-            c.execute(update(s.run).where(s.run.c.run_id==runid).values(state='running',stage='acquire',lease_token=token,lease_until=now+timedelta(seconds=self.settings.lease_seconds),attempts=row['attempts']+1,updated_at=now))
-            c.execute(update(s.task).where(s.task.c.task_id==task['task_id']).values(state='running',stage='acquire',updated_at=now))
-            task['run_id']=runid; task['lease_token']=token; task['reason']=row['reason']
-            return task
+    # Existing API and workers use this facade. Only the run queue owns lease transitions.
+    def claim(self, runid):
+        return self.runs.claim(runid)
 
-    def heartbeat(self,runid,token):
-        with self.engine.begin() as c:
-            return c.execute(update(s.run).where(s.run.c.run_id==runid,s.run.c.lease_token==token,s.run.c.state=='running').values(lease_until=utcnow()+timedelta(seconds=self.settings.lease_seconds))).rowcount==1
+    def heartbeat(self, runid, token):
+        return self.runs.heartbeat(runid, token)
 
-    def dispatch(self,enqueue,limit=20):
-        count=0; now=utcnow()
-        with self.engine.begin() as c:
-            rows=c.execute(select(s.outbox).join(s.run).where(s.outbox.c.next_delivery_at<=now,
-                or_(s.run.c.state=='queued',and_(s.run.c.state=='running',or_(s.run.c.lease_until<=now,s.run.c.lease_until.is_(None))))).limit(limit).with_for_update(skip_locked=True)).mappings().all()
-            for row in rows:
-                enqueue(row['run_id'])
-                c.execute(update(s.outbox).where(s.outbox.c.run_id==row['run_id']).values(next_delivery_at=now+timedelta(seconds=self.settings.dispatch_seconds)))
-                count+=1
-        return count
+    def dispatch(self, enqueue, limit=20):
+        return self.runs.dispatch(enqueue, limit)
 
-    def retry(self,runid,token):
-        with self.engine.begin() as c:
-            initial=c.execute(select(s.run.c.task_id).where(s.run.c.run_id==runid)).scalar()
-            if initial is None: return
-            c.execute(select(s.task.c.task_id).where(s.task.c.task_id==initial).with_for_update()).first()
-            row=c.execute(select(s.run).where(s.run.c.run_id==runid,s.run.c.lease_token==token).with_for_update()).mappings().first()
-            if not row: return
-            state='failed' if row['attempts']>=self.settings.max_attempts else 'queued'
-            c.execute(update(s.run).where(s.run.c.run_id==runid).values(state=state,lease_token=None,lease_until=None,
-                issues=[issue('worker_error','后台处理暂时失败；任务已记录，可重试。',True)],updated_at=utcnow()))
-            c.execute(update(s.task).where(s.task.c.task_id==row['task_id'],s.task.c.active_run_id==runid).values(state=state,updated_at=utcnow()))
-            if state=='queued': c.execute(update(s.outbox).where(s.outbox.c.run_id==runid).values(next_delivery_at=utcnow()+timedelta(seconds=self.settings.retry_seconds)))
-            else: c.execute(delete(s.outbox).where(s.outbox.c.run_id==runid))
+    def retry(self, runid, token):
+        return self.runs.retry(runid, token)
 
-    def _product_row(self,c,pid):
-        row=c.execute(select(s.product).where(s.product.c.product_id==pid)).mappings().first()
-        if not row: raise BackendError(404,'PRODUCT_NOT_FOUND','尚未建立该产品记录。')
-        return row
+    def _product_row(self, c, pid):
+        return self.catalog.product_row(c, pid)
 
-    def _product_visible(self,c,owner,pid):
-        row=self._product_row(c,pid)
-        if row['identity_status']!='user_claimed': return row
-        private_sources=s.product_source.join(s.document,s.document.c.document_id==s.product_source.c.document_id).join(s.task,s.task.c.task_id==s.document.c.task_id)
-        own=c.execute(select(s.product_source.c.product_id).select_from(private_sources)
-            .where(s.product_source.c.product_id==pid,s.task.c.guest_session_hash==owner).limit(1)).first()
-        if own:return row
-        raise BackendError(404,'PRODUCT_NOT_FOUND','该记录不是公开索引产品。')
+    def _product_visible(self, c, owner, pid):
+        return self.catalog.visible(c, owner, pid)
 
-    def product_wire(self,c,row):
-        variants=c.execute(select(s.variant).where(s.variant.c.product_id==row['product_id'])).mappings().all()
-        metric_query=select(s.evidence.c.metric_key).join(s.document).where(s.evidence.c.product_id==row['product_id'])
-        if row['identity_status']!='user_claimed':metric_query=metric_query.where(s.document.c.source_kind!='asset')
-        metrics=c.execute(metric_query.distinct()).scalars().all()
-        identities=c.execute(select(s.identity.c.platform_key,s.identity.c.external_id,s.identity.c.identity_kind,s.identity.c.verification_status).where(s.identity.c.product_id==row['product_id'])).mappings().all()
-        profile=c.execute(select(s.profile.c.normalized_json).where(s.profile.c.product_id==row['product_id'])).scalar()
-        return DynamicProduct(product_id=row['product_id'],category_id=row['category_key'] or 'unclassified',brand=row['brand'] or '未识别',model=row['model_label'],aliases=row['aliases'],
-            variants=[dict(variant_id=v['variant_id'],product_id=row['product_id'],label='已提取配置',attributes=v['attributes']) for v in variants],available_metric_ids=metrics,identity_status=row['identity_status'],identities=[dict(i) for i in identities],normalized_identity=profile).model_dump(mode='json')
+    def product_wire(self, c, row):
+        return self.catalog.product_wire(c, row)
 
-    def get_product(self,owner,pid):
-        with self.engine.connect() as c: return self.product_wire(c,self._product_visible(c,owner,pid))
+    def get_product(self, owner, pid):
+        return self.catalog.get_product(owner, pid)
 
-    def search(self,query,limit=20,offset=0):
-        escaped=query.replace('\\','\\\\').replace('%','\\%').replace('_','\\_')
-        with self.engine.connect() as c:
-            rows=c.execute(select(s.product).where(s.product.c.identity_status!='user_claimed',s.product.c.model_label.like('%'+escaped+'%',escape='\\')).order_by(s.product.c.product_id).offset(offset).limit(limit+1)).mappings().all()
-            return dict(items=[self.product_wire(c,r) for r in rows[:limit]],next_cursor=str(offset+limit) if len(rows)>limit else None,coverage='indexed_sources')
+    def search(self, query, limit=20, offset=0):
+        return self.catalog.search(query, limit, offset)
 
-    def indexed_sources(self,product_ids,queries):
-        with self.engine.connect() as c:
-            ids=set(product_ids)
-            for query in queries:
-                exact=c.execute(select(s.product.c.product_id).where(s.product.c.model_label==query.strip(),s.product.c.identity_status!='user_claimed').limit(2)).scalars().all()
-                if len(exact)==1: ids.add(exact[0])
-            if not ids: return []
-            rows=c.execute(select(s.document.c.source_url).join(s.product_source,s.product_source.c.document_id==s.document.c.document_id).where(s.product_source.c.product_id.in_(ids),
-                s.document.c.source_kind!='asset',s.document.c.source_url.is_not(None)).order_by(s.document.c.collected_at.desc()).limit(30)).scalars().all()
-            return list(dict.fromkeys(rows))[:6]
+    def indexed_sources(self, product_ids, queries):
+        return self.catalog.indexed_sources(product_ids, queries)
 
-    def save_product(self,c,parsed):
-        # Match only a source's explicit identity or exact source URL. Never fuzzy-merge titles.
-        platform=parsed.platform or 'unknown'
-        identity_kind='platform_sku' if parsed.external_id else 'source_url'
-        external=parsed.external_id or digest(parsed.url)
-        found=c.execute(select(s.identity.c.product_id).where(s.identity.c.platform_key==platform,s.identity.c.identity_kind==identity_kind,s.identity.c.external_id==external)).scalar()
-        if found: return found
-        if parsed.source_kind=='asset':
-            pid=uid('product')
-            c.execute(insert(s.product).values(product_id=pid,brand=parsed.brand,model_label=parsed.title[:300],category_key=parsed.category,identity_status='user_claimed',aliases=[],created_at=utcnow()))
-            c.execute(insert(s.identity).values(identity_id=uid('identity'),product_id=pid,variant_id=None,platform_key=platform,external_id=external,identity_kind=identity_kind,verification_status='user_confirmed'))
-            return pid
-        url_key=digest(parsed.url)
-        # A public ranking URL identifies a collection, not any one SKU.
-        product_page = parsed.origin != 'ranked_catalog'
-        prior=c.execute(select(s.identity.c.product_id).where(s.identity.c.platform_key==platform,s.identity.c.identity_kind=='source_url',s.identity.c.external_id==url_key)).scalar() if product_page else None
-        # Learning a main SKU on the same source promotes an unresolved URL record,
-        # rather than creating duplicates when an adapter improves. Conflicting known
-        # SKUs do not automatically merge merely because a URL was reused.
-        known=c.execute(select(s.identity.c.external_id).where(s.identity.c.product_id==prior,s.identity.c.identity_kind=='platform_sku')).scalars().all() if prior else []
-        pid=prior if prior and not known else uid('product')
-        if pid!=prior:
-            c.execute(insert(s.product).values(product_id=pid,brand=parsed.brand,model_label=parsed.title[:300],category_key=parsed.category,
-                identity_status=parsed.identity_status,aliases=[],created_at=utcnow()))
-        if product_page and not prior and identity_kind!='source_url':
-            c.execute(insert(s.identity).values(identity_id=uid('identity'),product_id=pid,variant_id=None,platform_key=platform,external_id=url_key,identity_kind='source_url',verification_status='source_extracted'))
-        c.execute(insert(s.identity).values(identity_id=uid('identity'),product_id=pid,variant_id=None,platform_key=platform,external_id=external,identity_kind=identity_kind,verification_status='source_extracted'))
-        return pid
+    def save_product(self, c, parsed):
+        return self.catalog.save_product(c, parsed)
+
+    def save_profile(self, c, pid, identity):
+        return self.catalog.save_profile(c, pid, identity)
 
     def get_result(self,owner,taskid,resultid):
         with self.engine.connect() as c:
@@ -407,20 +310,6 @@ class Repository(OcrRepository):
             row=c.execute(select(s.result.c.result_json).where(s.result.c.task_id==taskid,s.result.c.result_id==resultid)).scalar()
             if row is None: raise BackendError(404,'RESULT_NOT_FOUND','没有该结果版本。')
             return row
-
-    def save_profile(self,c,pid,identity):
-        data=identity.wire()
-        statement=mysql_insert(s.profile).values(product_id=pid,normalized_json=data,normalizer_version=identity.version,updated_at=utcnow())
-        c.execute(statement.on_duplicate_key_update(normalized_json=statement.inserted.normalized_json,normalizer_version=statement.inserted.normalizer_version,updated_at=statement.inserted.updated_at))
-        if identity.status=='identified':c.execute(update(s.product).where(s.product.c.product_id==pid).values(brand=identity.brand,category_key=identity.category))
-        attrs=identity.attributes
-        if identity.status!='identified' or identity.scope=='model' or not attrs or any(v=='ambiguous' for v in attrs.values()):return None
-        h=payload_hash(attrs)
-        existing=c.execute(select(s.variant.c.variant_id).where(s.variant.c.product_id==pid,s.variant.c.attributes_hash==h)).scalar()
-        if existing:return existing
-        labels={'storage_gb':'存储容量/GB','ram_gb':'运行内存/GB','sales_region':'销售版本','model_number':'机型编号','bundle':'购买范围'}
-        values=[dict(key=k,label=labels.get(k,k),value=dict(kind='text',value=str(v))) for k,v in attrs.items()]
-        vid=uid('variant');c.execute(insert(s.variant).values(variant_id=vid,product_id=pid,attributes=values,attributes_hash=h,identity_status='extracted_unverified'));return vid
 
     def associations(self,owner,taskid):
         with self.engine.connect() as c:
@@ -449,79 +338,21 @@ class Repository(OcrRepository):
             if row is None:raise BackendError(404,'AUDIT_NOT_FOUND','该结果没有证据核对记录，请刷新分析生成新记录。')
             return row
 
-    def price_report(self,owner,taskid):
-        from datetime import timezone
-        from .price_data import validity
+    def _read_report(self, owner, taskid, project):
         with self.engine.connect() as c:
-            task=self._task(c,owner,taskid);runid=task['active_run_id'];quotes=[]
-            # Keep the price view on the same result as the comparison. Removed
-            # products and rejected discoveries can still have source documents.
-            selected=c.execute(select(s.result.c.result_json).where(s.result.c.run_id==runid,
-                s.result.c.task_revision==task['revision'],s.result.c.result_id==task['latest_result_id'])).scalar()
-            active={i['product_id'] for alt in (selected or {}).get('alternatives',[]) for i in alt['items']}
-            docs=c.execute(select(s.document,s.product_source.c.product_id)
-                .join(s.product_source,s.product_source.c.document_id==s.document.c.document_id)
-                .where(s.document.c.run_id==runid)).mappings().all()
-            references={}
-            for row in c.execute(select(s.evidence.c.document_id,s.evidence.c.evidence_id,s.evidence.c.version)
-                    .join(s.document,s.document.c.document_id==s.evidence.c.document_id)
-                    .where(s.document.c.run_id==runid,s.evidence.c.metric_key=='purchase_cost')).mappings():
-                references.setdefault(row['document_id'],[]).append(dict(evidence_id=row['evidence_id'],version=row['version']))
-            linked=c.execute(select(s.association.c.document_id,s.association.c.target_product_id)
-                .where(s.association.c.run_id==runid,s.association.c.decision.in_(('model_reference','exact_variant')))).mappings().all()
-            for doc in docs:
-                pid=doc['product_id']
-                refs=references.get(doc['document_id'],[])
-                for original in doc['metadata_json'].get('price_quotes',[]):
-                    q=dict(original);q['selection']=validity(q,utcnow().replace(tzinfo=timezone.utc))
-                    targets = ([row['target_product_id'] for row in linked if row['document_id']==doc['document_id']]
-                               if q['quote_kind']=='official_store' else []) or [pid]
-                    for target in dict.fromkeys(targets):
-                        if target not in active:continue
-                        quotes.append(dict(**q,document_id=doc['document_id'],product_id=target,source_url=doc['source_url'],collected_at=stamp(doc['collected_at']),snapshot_sha256=doc['snapshot_sha256'],
-                            freshness='image_capture_time_unknown' if doc['source_kind']=='asset' else 'fresh_snapshot' if (utcnow()-doc['collected_at']).total_seconds()<=300 else 'stale_snapshot',evidence_refs=[dict(r) for r in refs] if q['selection'] in ('single_offer','screenshot_confirmed') else []))
-            quotes.sort(key=lambda q: (q['selection'] not in ('single_offer','screenshot_confirmed'),
-                q['currency'] != 'CNY', q['quote_kind'] == 'official_store', q['freshness'] == 'stale_snapshot'))
-            return dict(task_id=taskid,run_id=runid,task_revision=task['revision'],quotes=quotes,notices=['公开网页标价并非个性化到手价；不自动换汇、计算补贴或推断最低价。','超过5分钟的报价快照标为陈旧，可刷新任务；刷新失败不会拿历史报价冒充新报价。'])
+            task = self._task(c, owner, taskid)
+            return project(c, task)
 
-    def review_report(self,owner,taskid):
-        from .media_data import MEDIA_SCALARS
-        with self.engine.connect() as c:
-            task=self._task(c,owner,taskid);runid=task['active_run_id'];measurements=[]
-            rows=c.execute(select(s.evidence,s.document.c.source_url,s.document.c.source_kind,s.document.c.platform_key,s.document.c.collected_at,s.document.c.metadata_json,s.document.c.snapshot_sha256)
-                .join(s.document).where(s.document.c.run_id==runid,s.evidence.c.metric_key.in_(MEDIA_SCALARS),s.evidence.c.evidence_type=='media_report')).mappings().all()
-            result=c.execute(select(s.result.c.result_json).where(s.result.c.run_id==runid)).scalar()
-            allowed={r['evidence_id'] for r in (result or {}).get('evidence_refs',[])}
-            primary={i['product_id'] for a in (result or {}).get('alternatives',[]) for i in a['items']}
-            links=c.execute(select(s.association).where(s.association.c.run_id==runid,s.association.c.decision.in_(['model_reference','exact_variant']))).mappings().all()
-            for row in rows:
-                if row['evidence_id'] not in allowed:continue
-                targets={row['product_id']} & primary
-                targets.update(a['target_product_id'] for a in links if a['document_id']==row['document_id'] and a['source_product_id']==row['product_id'] and a['target_product_id'] in primary)
-                measurements.append(dict(target_product_ids=sorted(targets),evidence=self.evidence_wire(row)))
-            return dict(task_id=taskid,run_id=runid,task_revision=task['revision'],measurements=measurements,notices=['只提供通过型号关联的媒体正文或公开实验表记录，视频时长、产品规格库和广告不作为实验室结果。','测试项目、系统、样机和编码按来源披露；条件未完整核实时不进行跨来源排名或平均。充电曲线在通用结果指标中返回。'])
+    def price_report(self, owner, taskid):
+        return self._read_report(owner, taskid, evidence_reports.price_report)
 
-    def video_report(self,owner,taskid):
-        with self.engine.connect() as c:
-            task=self._task(c,owner,taskid);runid=task['active_run_id'];videos=[]
-            docs=c.execute(select(s.document).where(s.document.c.run_id==runid)).mappings().all()
-            result=c.execute(select(s.result.c.result_json).where(s.result.c.run_id==runid)).scalar()
-            primary={i['product_id'] for a in (result or {}).get('alternatives',[]) for i in a['items']}
-            links=c.execute(select(s.association).where(s.association.c.run_id==runid,s.association.c.decision.in_(['model_reference','exact_variant']))).mappings().all()
-            for doc in docs:
-                metadata=doc['metadata_json'].get('video_metadata')
-                if not metadata:continue
-                pid=c.execute(select(s.product_source.c.product_id).where(s.product_source.c.document_id==doc['document_id'])).scalar()
-                targets={pid} & primary
-                targets.update(a['target_product_id'] for a in links if a['document_id']==doc['document_id'] and a['source_product_id']==pid and a['target_product_id'] in primary)
-                videos.append(dict(document_id=doc['document_id'],target_product_ids=sorted(targets),source_url=doc['source_url'],collected_at=stamp(doc['collected_at']),snapshot_sha256=doc['snapshot_sha256'],video=metadata))
-            return dict(task_id=taskid,run_id=runid,task_revision=task['revision'],videos=videos,notices=['账号ID匹配不等于平台认证；作者身份与视频型号分别核对。','目前只读取公开视频元数据；公开视频不保证匿名接口提供字幕，未将片长或分辨率作为商品测评。'])
+    def review_report(self, owner, taskid):
+        return self._read_report(owner, taskid, evidence_reports.review_report)
 
-    def evidence_wire(self,row):
-        source=dict(kind='asset',asset_id=row['metadata_json']['asset_id'],locator=row['locator_json'],collected_at=stamp(row['collected_at'])) if row['source_kind']=='asset' else dict(kind='web',source_id=row['document_id'],title=(row['metadata_json'].get('title') or '公开来源')[:300],url=row['source_url'],collected_at=stamp(row['collected_at']),locator=row['locator_json'])
-        return dict(evidence_id=row['evidence_id'],version=row['version'],product_id=row['product_id'],variant_id=row['variant_id'],metric_id=row['metric_key'],value=row['value_json'],
-            conditions=row['conditions_json'],evidence_type=row['evidence_type'],extraction_status=row['review_status'],
-            source=source)
+    def video_report(self, owner, taskid):
+        return self._read_report(owner, taskid, evidence_reports.video_report)
+
+    evidence_wire = staticmethod(evidence_reports.evidence_wire)
 
     def store_asset(self,owner,assetid,mime,size,sha,key):
         now=utcnow()

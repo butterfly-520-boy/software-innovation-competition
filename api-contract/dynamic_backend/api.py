@@ -12,7 +12,7 @@ from sqlalchemy.exc import SQLAlchemyError
 import models as m
 from . import schema as s
 from .contracts import DynamicTask, DynamicProduct, DynamicCapabilities, DynamicInputMutation, TaskPage, ProductSearch, SourceDocument, Health,SourceAssociation,DiscoveryAttempt,PriceReport,ReviewReport,VideoReport,OcrReport,OcrReview
-from .repository import BackendError, digest, uid
+from .common import BackendError, digest, uid
 from .service import Backend, meta
 from .sources import POLICIES, normalize_url, text_urls
 from .discovery import INDEXES

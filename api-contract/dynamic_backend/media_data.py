@@ -2,6 +2,7 @@
 from html.parser import HTMLParser
 import json
 import re
+from .source_types import Fact, clean
 from .price_data import condition
 
 MEDIA_SCALARS={'battery_runtime_anc_on','battery_runtime_anc_off','battery_runtime_socpk_5','charging_duration_full'}
@@ -23,7 +24,6 @@ class Sections(HTMLParser):
 
 
 def soundguys_measurements(parsed, html, doc):
-    from .sources import Fact,clean
     from .identification import identify
     # A single review heading is the identity authority, not recommendations in its body.
     heading=clean(''.join(doc.h1))
