@@ -9,7 +9,8 @@ def build(out):
     manifest=out/"candidate-manifest.json"
     if manifest.exists():raise SystemExit("Manifest already exists; choose a fresh directory")
     source=git("rev-parse","HEAD").decode().strip()
-    scopes=["android","api-contract","deploy",".gitmodules","README.md",*sorted(str(p.relative_to(ROOT).as_posix()) for p in (ROOT/"项目工程文档").glob("*.md") if p.name[:3] in {"39-","44-","45-","46-","47-","48-"})]
+    docs=git("ls-tree","-r","-z","--name-only",source,"--","项目工程文档").decode("utf8").split(chr(0))
+    scopes=["android","api-contract","deploy",".gitmodules","README.md",*sorted(n for n in docs if n and PurePosixPath(n).name[:3] in {"39-","44-","45-","46-","47-","48-"})]
     if git("status","--porcelain","--untracked-files=no","--",*scopes).strip():raise RuntimeError("Commit or reconcile source changes before archiving")
     metadata=json.loads((out/"android-acceptance.json").read_text(encoding="utf8"))
     runtime=json.loads((out/"runtime/report.json").read_text(encoding="utf8"))
