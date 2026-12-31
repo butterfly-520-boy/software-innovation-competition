@@ -10,7 +10,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.digitalselection.model.*
@@ -51,6 +51,8 @@ internal fun AgentQuoteDialog(
         while (true) {
             delay(1_000)
             now = Instant.now()
+            // Once a selection expires, a later clock adjustment must not silently restore consent.
+            selected = selected.filter { freshQuoteAt(it.observedAt, now) }.toSet()
         }
     }
     val fresh = selected.filter { freshQuoteAt(it.observedAt, now) }
@@ -66,7 +68,7 @@ internal fun AgentQuoteDialog(
                     val available = freshQuoteAt(quote.observedAt, now)
                     Surface(shape = RoundedCornerShape(12.dp),
                         color = if (checked) colors.primaryContainer else colors.surfaceContainerHighest) {
-                        Row(Modifier.fillMaxWidth().testTag("confirm_quote_${quote.alternativeId}")
+                        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("confirm_quote_${quote.alternativeId}")
                             .toggleable(checked, enabled = available, role = Role.Checkbox) {
                                 selected = if (it) selected + quote else selected - quote
                             }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -84,7 +86,10 @@ internal fun AgentQuoteDialog(
             }
         },
         confirmButton = {
-            Button({ onSubmit(fresh) }, enabled = fresh.isNotEmpty(),
+            Button({
+                val selectedNow = selected.filter { freshQuoteAt(it.observedAt, Instant.now()) }
+                if (selectedNow.isNotEmpty()) onSubmit(selectedNow) else selected = emptySet()
+            }, enabled = fresh.isNotEmpty(),
                 modifier = Modifier.testTag("send_selected_quotes")) { Text("确认使用 ${fresh.size} 条") }
         },
         dismissButton = {
@@ -96,20 +101,32 @@ internal fun AgentQuoteDialog(
 @Composable
 internal fun AgentQuoteResult(review: AgentQuoteReview, onPrice: () -> Unit) {
     val q = review.quote
-    val caption = when (review.status) {
-        "usable" -> "可用标价"
-        "conditional" -> "附带条件"
-        "expired" -> "已过期"
+    var expired by remember(q.observedAt) { mutableStateOf(!freshQuoteAt(q.observedAt, Instant.now())) }
+    LaunchedEffect(q.observedAt) {
+        while (!expired) {
+            delay(1_000)
+            expired = !freshQuoteAt(q.observedAt, Instant.now())
+        }
+    }
+    val caption = when {
+        expired && review.status == "usable" -> "本轮曾采用 · 当前已过期"
+        expired -> "当前已过期"
+        review.status == "usable" -> "本轮可用标价"
+        review.status == "conditional" -> "附带条件"
+        review.status == "expired" -> "已过期"
         else -> "待核实"
     }
     val colors = MaterialTheme.colorScheme
-    Surface(onClick = onPrice, color = if (review.status == "usable") colors.secondaryContainer else colors.tertiaryContainer,
-        shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth().testTag("agent_quote_${q.alternativeId}")) {
+    Surface(onClick = onPrice, color = if (review.status == "usable" && !expired) colors.secondaryContainer else colors.tertiaryContainer,
+        shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth().testTag("agent_quote_${q.alternativeId}")
+            .semantics { stateDescription = caption }) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("京东 · 用户确认 · $caption  ›", style = MaterialTheme.typography.labelMedium)
             Text("¥${q.amount} · ${q.kind}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text("${q.configuration} · ${localTimestamp(q.observedAt)}", style = MaterialTheme.typography.bodySmall)
             Text(review.note, style = MaterialTheme.typography.bodySmall)
+            if (expired) Text("这是本轮历史读数，不是当前可使用的价格；重新比较须重新核价。",
+                style = MaterialTheme.typography.bodySmall, color = colors.onTertiaryContainer)
         }
     }
 }

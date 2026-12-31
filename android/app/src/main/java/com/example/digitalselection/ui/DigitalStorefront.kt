@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.graphics.StrokeCap
@@ -48,6 +49,9 @@ import androidx.compose.ui.unit.dp
 import com.example.digitalselection.data.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -55,10 +59,10 @@ import java.util.concurrent.TimeUnit
 
 private val images = object : LruCache<String, Bitmap>(18 * 1024 * 1024) { override fun sizeOf(key: String, value: Bitmap) = value.allocationByteCount }
 private val imageClient = OkHttpClient.Builder().followRedirects(false).callTimeout(7, TimeUnit.SECONDS).build()
-private val validCatalogImage = Regex("https://img[0-9]{1,3}\\.360buyimg\\.com/[A-Za-z0-9_./-]{5,450}")
+
 
 private suspend fun catalogImage(url: String): Bitmap? = withContext(Dispatchers.IO) {
-    if (!validCatalogImage.matches(url)) return@withContext null
+    if (!isOfficialShelfImage(url)) return@withContext null
     images.get(url)?.let { return@withContext it }
     val detailed = url.replace("/n7/s80x80_jfs/", "/n1/s450x450_jfs/")
     fun fetch(target: String): Bitmap? = runCatching {
@@ -76,11 +80,14 @@ private suspend fun catalogImage(url: String): Bitmap? = withContext(Dispatchers
 }
 
 internal class ShelfSession {
-    var categories by mutableStateOf<List<ShelfCategory>>(emptyList())
-    var nextPage by mutableStateOf<Int?>(null)
-    var page by mutableIntStateOf(1)
-    var token by mutableIntStateOf(0)
-    var complete by mutableIntStateOf(-1)
+    var state by mutableStateOf(ShelfLoadState())
+        private set
+    fun refresh() { state = state.refresh() }
+    fun more() { state = state.more() }
+    fun retry() { state = state.retryFailed() }
+    fun accept(request: ShelfRequest, page: ShelfPage) { state = state.accept(request, page) }
+    fun fail(request: ShelfRequest) { state = state.fail(request) }
+    fun cancel(request: ShelfRequest) { state = state.cancel(request) }
 }
 
 @Composable
@@ -90,50 +97,44 @@ internal fun DigitalStorefront(
 ) {
     var categoryId by rememberSaveable { mutableStateOf("all") }
     var showInsights by rememberSaveable { mutableStateOf(false) }
-    var forceRefresh by remember { mutableStateOf(false) }
-    val categories = session.categories
-    var loading by remember { mutableStateOf(session.complete != session.token) }
-    var failed by remember { mutableStateOf(false) }
+    val load = session.state
+    val categories = load.categories
+    val loading = load.loading
+    val failed = load.failed
     var query by rememberSaveable { mutableStateOf("") }
     var previewOpen by rememberSaveable { mutableStateOf(false) }
     val focus = LocalFocusManager.current
 
-    LaunchedEffect(controller, session.page, session.token) {
-        if (session.complete == session.token) return@LaunchedEffect
-        loading = true
-        failed = false
+    LaunchedEffect(controller, load.pending) {
+        val request = load.pending ?: return@LaunchedEffect
         try {
-            val page = controller.loadStorefront(forceRefresh, session.page)
-            session.categories = if (session.page == 1) page.categories else mergeShelf(session.categories, page.categories)
-            session.nextPage = page.nextPage
-            session.complete = session.token
+            val response = controller.loadStorefront(request.refresh, request.page)
+            currentCoroutineContext().ensureActive()
+            session.accept(request, response)
         } catch (cancelled: CancellationException) {
+            session.cancel(request)
             throw cancelled
         } catch (_: Exception) {
-            failed = true
-        } finally {
-            loading = false
+            session.fail(request)
         }
+    }
+    LaunchedEffect(categories, categoryId) {
+        if (categories.isNotEmpty() && categoryId != "all" && categories.none { it.id == categoryId }) categoryId = "all"
     }
 
     val shown = categories.firstOrNull { it.id == categoryId }
-    val all = categories.flatMap { it.products }.distinctBy { it.sku }
-    val listing = shown?.products ?: categories.maxOfOrNull { it.products.size }?.let { longest ->
-        (0 until longest).flatMap { index -> categories.mapNotNull { it.products.getOrNull(index) } }.distinctBy { it.sku }
-    }.orEmpty()
-    val hits = remember(listing, query) { searchShelf(listing, query) }
+    val all = remember(categories) { categories.flatMap { it.products }.distinctBy { it.sku } }
+    val listing = remember(categories, categoryId) { shelfListing(categories, categoryId) }
+    val index = remember(listing) { ShelfSearchIndex(listing) }
+    val hits = remember(index, query) { index.search(query) }
     fun select(item: ShelfProduct) {
         previewOpen = false
         focus.clearFocus()
         onProduct(item)
     }
-    fun loadMore() {
-        val page = session.nextPage ?: return
-        forceRefresh = false
-        session.page = page
-        session.token++
-    }
-    LazyVerticalGrid(columns = GridCells.Fixed(2), modifier = modifier.testTag("live_catalog"),
+    fun loadMore() = session.more()
+    val minCard = shelfMinCardWidth(LocalDensity.current.fontScale).dp
+    LazyVerticalGrid(columns = GridCells.Adaptive(minSize = minCard), modifier = modifier.testTag("live_catalog"),
         contentPadding = PaddingValues(16.dp), horizontalArrangement = Arrangement.spacedBy(9.dp),
         verticalArrangement = Arrangement.spacedBy(13.dp)) {
         item(span = { GridItemSpan(maxLineSpan) }) {
@@ -148,16 +149,16 @@ internal fun DigitalStorefront(
                 color = MaterialTheme.colorScheme.surface,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
                 Column(Modifier.padding(horizontal = 10.dp, vertical = 7.dp)) {
-                    if (hits.isEmpty()) Text("已加载榜单中暂无匹配", Modifier.padding(10.dp), style = MaterialTheme.typography.bodySmall)
+                    if (hits.isEmpty()) Text(if (loading) "正在读取榜单" else "已加载榜单中暂无匹配", Modifier.padding(10.dp), style = MaterialTheme.typography.bodySmall)
                     hits.take(5).forEach { item ->
                         ShelfPreview(item, enabled = !busy) { select(item) }
                     }
                     if (hits.isNotEmpty()) TextButton(onClick = { previewOpen = false; focus.clearFocus() }) { Text("查看全部匹配") }
-                    if (session.nextPage != null) TextButton(onClick = { loadMore() }, enabled = !loading) { Text("继续搜索更多榜单") }
+                    if (load.canLoadMore) TextButton(onClick = { loadMore() }) { Text("继续搜索更多榜单") }
                 }
             }
         }
-        CatalogHeader(readAt, all.size)
+        CatalogHeader(readAt, all.size, loading, failed, load.stale)
         val picks = workspaceAccent(WorkspaceAccent.Candidates)
         val insights = workspaceAccent(WorkspaceAccent.Compare)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -183,16 +184,29 @@ internal fun DigitalStorefront(
             Text(if (query.isBlank()) shown?.label ?: "榜单商品" else "匹配商品", Modifier.weight(1f),
                 style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             TextButton(onClick = { onBrowse(shown?.id ?: "phone") }) { Text("京东目录") }
-            TextButton(onClick = { forceRefresh = true; session.page = 1; session.token++ }, enabled = !loading,
+            TextButton(onClick = session::refresh, enabled = !loading,
                 modifier = Modifier.testTag("refresh_catalog")) { Text("刷新") }
         }
-        if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+        if (loading) {
+            LinearProgressIndicator(Modifier.fillMaxWidth())
+            Text(if (load.stale) "刷新中 · 暂时保留上次榜单" else "读取第 ${load.pending?.page ?: 1} 页", style = MaterialTheme.typography.labelSmall)
+        }
         if (!loading && failed) {
-            Text("该页暂未读取，已加载商品仍可查看", style = MaterialTheme.typography.bodySmall)
-            TextButton(onClick = { session.token++ }) { Text("重试这页") }
+            Text(if (load.stale) "刷新失败 · 下列为上次读取的榜单" else "该页暂未读取，已加载商品仍可查看", style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error)
+            TextButton(onClick = session::retry, modifier = Modifier.testTag("catalog_retry_page")) { Text("重试这页") }
         } else if (!loading && hits.isEmpty() && !previewOpen) {
-            Text("当前已加载榜单中暂无匹配", style = MaterialTheme.typography.bodySmall)
+            Text(shelfEmptyMessage(query,shown!=null), style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.testTag("catalog_empty_notice"))
+            if (query.isBlank()) TextButton(onClick = onJdCapture, modifier = Modifier.testTag("catalog_empty_import")) {
+                Text("去候选页导入链接或截图")
+            }
             shown?.let { cat -> TextButton(onClick = { onBrowse(cat.id) }) { Text("应用内查看京东目录") } }
+        }
+        when (load.notice) {
+            ShelfNotice.DuplicatePage -> Text("下一页未带来新商品，已停止重复加载；可刷新榜单。", style = MaterialTheme.typography.labelSmall)
+            ShelfNotice.InvalidNextPage -> Text("下一页信息异常，已停止翻页；现有商品仍可使用。", style = MaterialTheme.typography.labelSmall)
+            ShelfNotice.None -> Unit
         }
             }
         }
@@ -201,10 +215,10 @@ internal fun DigitalStorefront(
         }
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column {
-                if (session.nextPage != null && (!previewOpen || query.isBlank())) {
-                    FilledTonalButton(onClick = { loadMore() }, enabled = !loading,
+                if (load.canLoadMore && (!previewOpen || query.isBlank())) {
+                    FilledTonalButton(onClick = { loadMore() },
                         modifier = Modifier.fillMaxWidth().testTag("catalog_next_page")) {
-                        Text(if (loading) "正在读取…" else "加载下一页")
+                        Text("加载下一页")
                     }
                 }
                 TextButton(onClick = onVideos) { Text("去测评发现") }
@@ -229,7 +243,7 @@ internal fun DigitalStorefront(
 }
 
 @Composable
-private fun CatalogHeader(readAt: String?, count: Int) {
+private fun CatalogHeader(readAt: String?, count: Int, loading: Boolean, failed: Boolean, stale: Boolean) {
     val theme = MaterialTheme.colorScheme
     Row(
         Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge)
@@ -240,7 +254,8 @@ private fun CatalogHeader(readAt: String?, count: Int) {
             verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Text("京东公开榜单", color = theme.primary, style = MaterialTheme.typography.labelLarge)
             Text("挑选对比商品", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-            Text(readAt?.let { "已加载 $count 件 · ${localTimestamp(it)}" } ?: "正在读取公开商品",
+            Text(readAt?.let { "${if (stale) "上次榜单" else "已加载"} $count 件 · ${localTimestamp(it)}" }
+                ?: when { loading -> "正在读取公开商品"; failed -> "未取得公开榜单"; else -> "本次尚无可用商品" },
                 style = MaterialTheme.typography.labelSmall, color = theme.onSurfaceVariant)
         }
         Image(painterResource(R.drawable.workspace_editorial), contentDescription = null,
@@ -249,56 +264,12 @@ private fun CatalogHeader(readAt: String?, count: Int) {
     }
 }
 
-private fun mergeShelf(previous: List<ShelfCategory>, page: List<ShelfCategory>): List<ShelfCategory> {
-    val ordered = previous.associateByTo(linkedMapOf()) { it.id }
-    page.forEach { incoming ->
-        val existing = ordered[incoming.id]
-        if (existing == null) ordered[incoming.id] = incoming
-        else if (incoming.products.isNotEmpty()) {
-            val timestamps = listOfNotNull(existing.collectedAt, incoming.collectedAt)
-            ordered[incoming.id] = existing.copy(products = (existing.products + incoming.products).distinctBy { it.sku },
-                collectedAt = timestamps.minOrNull())
-        }
-    }
-    return ordered.values.toList()
-}
-
-private val brandAliases = mapOf(
-    "Apple" to "苹果 iPhone Mac MacBook iPad AirPods", "小米" to "xiaomi redmi 红米",
-    "联想" to "lenovo thinkpad 小新 拯救者", "华为" to "huawei mate",
-    "索尼" to "sony", "华硕" to "asus rog", "大疆" to "dji osmo", "三星" to "samsung galaxy"
-)
-
-private fun foldQuery(value: String) = java.text.Normalizer.normalize(value, java.text.Normalizer.Form.NFKC).lowercase()
-
-internal fun searchShelf(items: List<ShelfProduct>, query: String): List<ShelfProduct> {
-    val terms = foldQuery(query).trim().split(Regex("\\s+")).filter(String::isNotBlank)
-    if (terms.isEmpty()) return items
-    data class Match(val product: ShelfProduct, val score: Int)
-    return items.mapNotNull { item ->
-        val head = foldQuery(item.title)
-        val index = foldQuery(listOfNotNull(item.title, item.brand, brandAliases[item.brand], item.sku).joinToString(" "))
-        val scores = terms.map { term ->
-            if (head.startsWith(term)) 8
-            else if (head.contains(term)) 6
-            else if (index.contains(term)) 4
-            else if (term.length >= 3 && term.all { it in 'a'..'z' || it in '0'..'9' } &&
-                index.split(Regex("[^a-z0-9]+")).any { token -> token.isNotEmpty() && isSubsequence(term, token) }) 1
-            else 0
-        }
-        if (scores.contains(0)) null else Match(item, scores.sum())
-    }.sortedByDescending { it.score }.map { it.product }
-}
-
-private fun isSubsequence(query: String, token: String): Boolean {
-    var at = 0
-    for (char in token) if (query[at] == char && ++at == query.length) return true
-    return false
-}
-
 @Composable
 internal fun ShelfPreview(item: ShelfProduct, enabled: Boolean, onOpen: () -> Unit) {
-    val image by produceState<Bitmap?>(null, item.image) { value = item.image?.let { catalogImage(it) } }
+    val image by produceState<Bitmap?>(null, item.image) {
+        value = null
+        value = item.image?.let { catalogImage(it) }
+    }
     Surface(onClick = onOpen, enabled = enabled, color = MaterialTheme.colorScheme.surfaceContainerLow,
         shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth().testTag("preview_${item.sku}")) {
         Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -362,7 +333,10 @@ private fun CatalogChartIcon() {
 
 @Composable
 private fun CatalogTile(item: ShelfProduct, enabled: Boolean, modifier: Modifier, open: () -> Unit) {
-    val image by produceState<Bitmap?>(null, item.image) { value = item.image?.let { catalogImage(it) } }
+    val image by produceState<Bitmap?>(null, item.image) {
+        value = null
+        value = item.image?.let { catalogImage(it) }
+    }
     Card(onClick = open, enabled = enabled, modifier = modifier.testTag("catalog_item_${item.sku}"),
         shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .65f))) {
@@ -373,7 +347,8 @@ private fun CatalogTile(item: ShelfProduct, enabled: Boolean, modifier: Modifier
         }
         Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             item.brand?.let { Text(it, color = MaterialTheme.colorScheme.secondary, style = MaterialTheme.typography.labelSmall) }
-            Text(item.title, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelLarge)
+            Text(item.title, minLines = 2, maxLines = if (LocalDensity.current.fontScale > 1.25f) 4 else 3,
+                overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelLarge)
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Text("加入对比  +", Modifier.padding(top = 3.dp), color = MaterialTheme.colorScheme.primary,
                 style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
@@ -388,26 +363,33 @@ internal fun PublicClip.toReviewClip() = ReviewClip(bvid, title, author, seconds
 @Composable
 internal fun PublicReviewShelf(controller: AnalysisCoordinator, keywords: List<String>, start: (ReviewClip, List<ReviewClip>) -> Unit) {
     val known = keywords.filter(String::isNotBlank).distinct()
-    val categories = listOf("手机", "笔记本", "平板", "耳机", "数码相机")
+    val categories = reviewDiscoveryCategories
     var productsScope by rememberSaveable(known) { mutableStateOf(known.isNotEmpty()) }
     val topics = if (productsScope && known.isNotEmpty()) known else categories
     var index by rememberSaveable(topics) { mutableIntStateOf(0) }
-    var refresh by remember { mutableIntStateOf(0) }
     var rank by rememberSaveable(topics) { mutableStateOf(false) }
-    var data by remember(controller, topics) { mutableStateOf<PublicVideoShelf?>(null) }
-    var loading by remember { mutableStateOf(true) }
-    var failed by remember { mutableStateOf(false) }
     val keyword = topics.getOrElse(index) { topics.first() }.take(65)
+    var refresh by remember(controller, keyword, rank) { mutableIntStateOf(0) }
+    var data by remember(controller, keyword, rank) { mutableStateOf<PublicVideoShelf?>(null) }
+    var loading by remember(controller, keyword, rank) { mutableStateOf(true) }
+    var failed by remember(controller, keyword, rank) { mutableStateOf(false) }
     val link = LocalUriHandler.current
     LaunchedEffect(controller, keyword, rank, refresh) {
         loading = true
         failed = false
-        try { data = controller.publicVideoShelf(keyword, rank, refresh > 0) }
+        try {
+            val result = controller.publicVideoShelf(keyword, rank, refresh > 0)
+            currentCoroutineContext().ensureActive()
+            if (result.status != "ready") {
+                failed = true
+                if (data == null) data = result
+            } else data = result
+        }
         catch (cancelled: CancellationException) { throw cancelled }
         catch (_: Exception) { failed = true }
-        finally { loading = false }
+        finally { if (currentCoroutineContext().isActive) loading = false }
     }
-    val rows = data?.clips.orEmpty().map { it.toReviewClip() }
+    val rows = remember(data) { data?.clips.orEmpty().map { it.toReviewClip() } }
     Column(verticalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.testTag("live_video_shelf")) {
         WorkspaceLead("测评发现", data?.collectedAt?.let { "搜索采集  ${localTimestamp(it)}" } ?: "B 站公开搜索")
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -421,15 +403,21 @@ internal fun PublicReviewShelf(controller: AnalysisCoordinator, keywords: List<S
         }
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             topics.forEachIndexed { i, name ->
-                FilterChip(selected = i == index, label = { Text(name, maxLines = 1) }, onClick = { data = null; index = i })
+                FilterChip(selected = i == index, label = { Text(name, maxLines = 1) }, onClick = { if (index != i) index = i })
             }
         }
         if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
-        if (data?.rankMode == "llm") Text("首条由本地模型从来源列表中推荐", style = MaterialTheme.typography.labelMedium)
-        else if (!loading && rank && rows.size > 1) Text("当前沿用来源顺序", style = MaterialTheme.typography.labelMedium)
-        if (!loading && (failed || rows.isEmpty())) Text("本次未读到可用的视频条目", style = MaterialTheme.typography.bodySmall)
+        if (loading && rows.isNotEmpty()) Text("正在刷新 · 暂显示同一搜索的旧记录", style = MaterialTheme.typography.labelSmall)
+        if (failed && rows.isNotEmpty()) Text("刷新失败 · 下列为上次读取的同一搜索结果", style = MaterialTheme.typography.labelSmall)
+        if (!loading && !failed && data?.rankMode == "llm") Text("首条由本地模型从来源列表中推荐", style = MaterialTheme.typography.labelMedium)
+        else if (!loading && !failed && rank && rows.size > 1) Text("当前沿用来源顺序", style = MaterialTheme.typography.labelMedium)
+        if (!loading && rows.isEmpty()) Text(if (failed) "本次未读到可用的视频条目，可刷新重试" else "这一搜索没有可用测评条目", style = MaterialTheme.typography.bodySmall)
         rows.firstOrNull()?.let { featured ->
-            val cover by produceState<Bitmap?>(null, featured.cover) { value = featured.cover?.let { catalogImage(it) } }
+            // Reuse the official Bilibili-only cover loader, never the JD catalog host policy.
+            val cover by produceState<Bitmap?>(null, featured.cover) {
+                value = null
+                value = featured.cover?.let { loadCover(it) }
+            }
             Card(onClick = { start(featured, rows) }, modifier = Modifier.fillMaxWidth().testTag("featured_review"),
                 shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                 cover?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxWidth().aspectRatio(16f / 9f), contentScale = ContentScale.Crop) }

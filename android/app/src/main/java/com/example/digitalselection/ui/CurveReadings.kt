@@ -7,13 +7,19 @@ import kotlin.math.abs
 internal fun readCurve(points: List<Point>, at: Double, estimateAllowed: Boolean): Pair<Double?, Boolean> {
     if (!at.isFinite()) return null to false
     val pos = points.binarySearchBy(at) { it.x }
-    if (pos >= 0) return points[pos].y to false
+    if (pos >= 0) return points[pos].y?.takeIf { it.isFinite() } to false
     val right = -pos - 1
     if (!estimateAllowed || points.size < 4 || right !in 1 until points.size) return null to false
     val l = points[right-1]; val r = points[right]
-    val a = l.y ?: return null to false
-    val b = r.y ?: return null to false
-    return (a + (b-a) * (at-l.x)/(r.x-l.x)) to true
+    val a = l.y?.takeIf { it.isFinite() } ?: return null to false
+    val b = r.y?.takeIf { it.isFinite() } ?: return null to false
+    val ratio = (at-l.x)/(r.x-l.x)
+    if (!ratio.isFinite() || ratio !in 0.0..1.0) return null to false
+    // Keep the normal arithmetic order; a weighted fallback avoids overflowing
+    // a difference between very large finite endpoints. Never output inf/NaN.
+    val estimate = a + (b-a) * (at-l.x)/(r.x-l.x)
+    val finite = estimate.takeIf { it.isFinite() } ?: (a * (1-ratio) + b * ratio)
+    return if (finite.isFinite()) finite to true else null to false
 }
 
 internal fun nearestCurveX(xs: List<Double>, x: Double): Double? {

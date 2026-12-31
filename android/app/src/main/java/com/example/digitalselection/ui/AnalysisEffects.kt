@@ -89,8 +89,11 @@ internal fun AnalysisWorkspace.WatchAnalysis(
             nav.page != WorkspacePage.Compare) nav.page = if (live) WorkspacePage.Picks else WorkspacePage.Shop
     }
     val emptyComparison = result?.alternatives.isNullOrEmpty()
-    LaunchedEffect(nav.page, emptyComparison, nav.resultTab) {
-        if (nav.page == WorkspacePage.Compare && emptyComparison && nav.resultTab != 0) nav.resultTab = 0
+    LaunchedEffect(nav.page, emptyComparison, nav.resultTab, live) {
+        if (nav.page == WorkspacePage.Compare) {
+            val normalized = normalizedResultTab(live,nav.resultTab,!emptyComparison)
+            if (nav.resultTab != normalized) nav.resultTab = normalized
+        }
     }
 }
 
@@ -98,17 +101,33 @@ internal fun AnalysisWorkspace.WatchAnalysis(
 internal fun AnalysisWorkspace.WatchShelfSelection(
     selection: ShelfSelection, shelfMessages: SnackbarHostState,
 ) {
-    LaunchedEffect(selection.shelfAdding, state.busy) {
-        if (selection.shelfAdding && !state.busy) {
-            val message = state.error ?: when {
-                state.run?.state == "needs_confirmation" -> "暂未识别商品，可在对比页管理已导入资料。"
-                state.result?.alternatives.orEmpty().size > selection.shelfProductCount -> "已加入对比"
-                else -> "对比商品未增加，可查看已导入资料。"
-            }
-            if (shelfMessages.showSnackbar(message, actionLabel = "查看对比", withDismissAction = true) == SnackbarResult.ActionPerformed) {
+    val messages = rememberCoroutineScope()
+    LaunchedEffect(selection.pending, state.busy, state.result?.id, state.resultIsCurrent, state.error) {
+        val before = selection.pending ?: return@LaunchedEffect
+        val task = state.task
+        val currentResult = state.result
+        val bound = state.resultIsCurrent && task != null && currentResult != null &&
+            currentResult.taskId == task.id && currentResult.revision == task.revision &&
+            currentResult.runId == task.run.id && task.latestResultId == currentResult.id
+        val outcome = shelfImportOutcome(before,state.busy,task?.id,currentResult?.id,bound,
+            state.run?.state,state.error,currentResult?.alternatives.orEmpty().map { it.id }.toSet())
+        if (outcome == ShelfImportOutcome.Pending) return@LaunchedEffect
+        val message = when (outcome) {
+            ShelfImportOutcome.Error -> state.error ?: "资料尚未导入，请重试"
+            ShelfImportOutcome.NeedsConfirmation -> "需要确认商品型号；请先核对已导入资料。"
+            ShelfImportOutcome.ContextChanged -> "任务已切换，未将本次导入标为成功。"
+            ShelfImportOutcome.Unverified -> "尚未取得当前任务的新结果；可继续查看资料。"
+            ShelfImportOutcome.Added -> "已加入当前对比 · ${currentResult!!.alternatives.size} 个方案"
+            ShelfImportOutcome.Unchanged -> "当前对比没有新增方案；可管理本次资料。"
+            ShelfImportOutcome.Pending -> return@LaunchedEffect
+        }
+        val target = task?.id
+        selection.pending = null
+        messages.launch {
+            shelfMessages.currentSnackbarData?.dismiss()
+            val clicked = shelfMessages.showSnackbar(message,actionLabel="查看对比",withDismissAction=true)
+            if (clicked == SnackbarResult.ActionPerformed && target != null && controller.state.value.task?.id == target)
                 nav.toComparison()
-            }
-            selection.shelfAdding = false
         }
     }
 }

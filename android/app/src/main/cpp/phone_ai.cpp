@@ -6,8 +6,10 @@
 #include <string>
 #include <vector>
 #include <algorithm>
+#if defined(__aarch64__)
 #include <sys/auxv.h>
 #include <asm/hwcap.h>
+#endif
 
 namespace {
 std::mutex guard;
@@ -27,7 +29,12 @@ void release(){if(ctx)llama_free(ctx);if(model)llama_model_free(model);ctx=nullp
 extern "C" JNIEXPORT jstring JNICALL Java_com_example_digitalselection_offline_PhoneNative_load(JNIEnv *env,jobject,jstring path){
     std::lock_guard<std::mutex> lock(guard);
     try{
+#if defined(__aarch64__)
         if(!(getauxval(AT_HWCAP)&HWCAP_ASIMDDP))return env->NewStringUTF("This native runtime requires an ARM64 dot-product CPU");
+#else
+        // The x86_64 UI instrumentation artifact intentionally cannot run the phone model.
+        return env->NewStringUTF("Phone model requires ARM64 dot-product CPU; this is an emulator UI test build");
+#endif
         release();cancelled=false;std::call_once(initialized,[]{llama_backend_init();});
         auto params=llama_model_default_params();params.n_gpu_layers=0;params.load_mode=LLAMA_LOAD_MODE_MMAP;
         model=llama_model_load_from_file(text(env,path).c_str(),params);

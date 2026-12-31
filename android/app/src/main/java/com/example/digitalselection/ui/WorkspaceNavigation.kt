@@ -3,6 +3,7 @@ package com.example.digitalselection.ui
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
@@ -22,10 +23,12 @@ import kotlin.math.cos
 import kotlin.math.sin
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.digitalselection.model.AnalysisResult
 import com.example.digitalselection.ui.theme.WorkspaceAccent
@@ -60,7 +63,7 @@ internal fun WorkspaceAppBar(page: WorkspacePage, onSettings: () -> Unit) {
             )
         },
         actions = {
-            FilledTonalIconButton(onClick = onSettings, modifier = Modifier.testTag("workspace_settings"),
+            FilledTonalIconButton(onClick = onSettings, modifier = Modifier.testTag("workspace_settings").semantics { contentDescription = "打开工作台设置" },
                 colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = accent.panel, contentColor = accent.ink)) {
                 SettingsMark()
             }
@@ -75,19 +78,19 @@ internal fun WorkspaceNavBar(page: WorkspacePage, onChange: (WorkspacePage) -> U
     Surface(color = colors.surface) {
         Column(Modifier.navigationBarsPadding()) {
             HorizontalDivider(color = colors.outlineVariant)
-            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+            Row(Modifier.fillMaxWidth().selectableGroup().padding(horizontal = 6.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 WorkspacePage.entries.forEach { target ->
                     val selected = page == target
                     val accent = workspaceAccent(target.accent)
-                    Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
+                    Column(Modifier.weight(1f).heightIn(min = 56.dp).clip(RoundedCornerShape(12.dp))
                         .background(if (selected) accent.panel else colors.surface)
                         .selectable(selected, role = Role.Tab) { onChange(target) }
                         .padding(vertical = 8.dp).testTag("workspace_${target.key}"),
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         CompositionLocalProvider(LocalContentColor provides if (selected) accent.ink else colors.onSurfaceVariant) {
                             WorkspaceIcon(target)
-                            Text(target.label, maxLines = 1, style = MaterialTheme.typography.labelMedium,
+                            Text(target.label, maxLines = 2, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
                         }
                     }
@@ -100,7 +103,7 @@ internal fun WorkspaceNavBar(page: WorkspacePage, onChange: (WorkspacePage) -> U
 @Composable
 private fun SettingsMark() {
     val color = LocalContentColor.current
-    Canvas(Modifier.size(21.dp).semantics { contentDescription = "设置" }) {
+    Canvas(Modifier.size(21.dp)) {
         val radius = size.minDimension * .33f
         val stroke = 1.65.dp.toPx()
         drawCircle(color, radius, center, style = Stroke(stroke))
@@ -162,17 +165,23 @@ private fun WorkspaceIcon(page: WorkspacePage) {
 @Composable
 internal fun WorkspaceResultTabs(live: Boolean, selected: Int, onSelect: (Int) -> Unit) {
     val accent = workspaceAccent(WorkspaceAccent.Compare)
-    val tabs = if (live) listOf(0 to "总览", 3 to "价格", 4 to "测评", 1 to "指标", 2 to "证据")
-    else listOf(0 to "结论", 1 to "指标", 2 to "证据")
-    PrimaryTabRow(
-        selectedTabIndex = tabs.indexOfFirst { it.first == selected }.coerceAtLeast(0),
-        modifier = Modifier.testTag("workspace_result_tabs"),
-        containerColor = MaterialTheme.colorScheme.surface
-    ) {
+    val tabs = resultTabsFor(live)
+    val current = normalizedResultTab(live,selected,true)
+    val currentIndex = tabs.indexOfFirst { it.first == current }
+    val drawTabs: @Composable () -> Unit = {
         tabs.forEach { (id, title) ->
-            Tab(selected == id, onClick = { onSelect(id) }, modifier = Modifier.testTag("result_tab_$id"),
+            Tab(current == id, onClick = { onSelect(id) }, modifier = Modifier.testTag("result_tab_$id"),
                 selectedContentColor = accent.ink, unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                text = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) })
+                text = { Text(title, maxLines = 2, textAlign = TextAlign.Center) })
+        }
+    }
+    val scale = LocalDensity.current.fontScale
+    BoxWithConstraints(Modifier.fillMaxWidth().testTag("workspace_result_tabs")) {
+        if (useScrollingResultTabs(maxWidth.value,scale)) {
+            PrimaryScrollableTabRow(selectedTabIndex=currentIndex,containerColor=MaterialTheme.colorScheme.surface,
+                edgePadding=4.dp,tabs=drawTabs)
+        } else {
+            PrimaryTabRow(selectedTabIndex=currentIndex,containerColor=MaterialTheme.colorScheme.surface,tabs=drawTabs)
         }
     }
 }
@@ -197,12 +206,15 @@ internal fun ResultOverview(state: AnalysisState, live: Boolean, onSelect: (Int)
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold
             )
-            result.alternatives.forEach { alternative ->
-                Text(alternative.label, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            }
             if (!state.resultIsCurrent) {
-                Text("正在更新 · 当前显示上一版", style = MaterialTheme.typography.bodySmall)
-            } else {
+                Text("上次结果 · 当前资料尚未核验完成", color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.testTag("overview_previous_result"))
+            }
+            result.alternatives.forEach { alternative ->
+                Text(alternative.label, style = MaterialTheme.typography.titleMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            }
+            if (state.resultIsCurrent) {
                 Text(
                     when {
                         result.mode == "mock" -> "模拟数据"
@@ -217,13 +229,23 @@ internal fun ResultOverview(state: AnalysisState, live: Boolean, onSelect: (Int)
     if (live && state.resultIsCurrent) {
         Spacer(Modifier.height(12.dp))
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                val quoteCount = (state.prices?.quotes?.size ?: 0) + state.observedJdPrices.size
-                OverviewLink("价格", if (quoteCount > 0) "$quoteCount 条报价" else
-                    overviewValue(state.prices?.quotes?.size, state.pricesLoading, state.pricesError, "条报价"),
-                    Modifier.weight(1f), "overview_prices", WorkspaceAccent.Candidates) { onSelect(3) }
-                OverviewLink("测评", overviewValue(state.reviews?.measurements?.size, state.reviewsLoading, state.reviewsError, "条实测"),
-                    Modifier.weight(1f), "overview_reviews", WorkspaceAccent.Reviews) { onSelect(4) }
+            val quoteCount = (state.prices?.quotes?.size ?: 0) + state.observedJdPrices.size
+            val priceDetail = if (quoteCount > 0) "$quoteCount 条报价" else
+                overviewValue(state.prices?.quotes?.size,state.pricesLoading,state.pricesError,"条报价")
+            val reviewDetail = overviewValue(state.reviews?.measurements?.size,state.reviewsLoading,state.reviewsError,"条实测")
+            val scale = LocalDensity.current.fontScale
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                if (useScrollingResultTabs(maxWidth.value,scale)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OverviewLink("价格",priceDetail,Modifier.fillMaxWidth(),"overview_prices",WorkspaceAccent.Candidates) { onSelect(3) }
+                        OverviewLink("测评",reviewDetail,Modifier.fillMaxWidth(),"overview_reviews",WorkspaceAccent.Reviews) { onSelect(4) }
+                    }
+                } else {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OverviewLink("价格",priceDetail,Modifier.weight(1f),"overview_prices",WorkspaceAccent.Candidates) { onSelect(3) }
+                        OverviewLink("测评",reviewDetail,Modifier.weight(1f),"overview_reviews",WorkspaceAccent.Reviews) { onSelect(4) }
+                    }
+                }
             }
             OverviewLink(
                 "证据核对",

@@ -14,6 +14,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.digitalselection.model.Alternative
@@ -21,6 +23,17 @@ import com.example.digitalselection.model.EvidenceRef
 import com.example.digitalselection.model.PurchaseDimension
 import com.example.digitalselection.model.Value
 import com.example.digitalselection.model.measuredDuration
+
+internal fun purchaseGapText(chart: PurchaseDimension): String {
+    val gap=chart.gap.trim()
+    val unit=gap.substringAfter(' ',"").trim()
+    val amount=gap.substringBefore(' ').toBigDecimalOrNull()
+    if(amount==null || amount.signum()<0 || unit!=chart.unit) return "记录差值待核对"
+    val text="${amount.stripTrailingZeros().toPlainString()} $unit"
+    if(chart.displayMode=="benchmark") return "记录相差 $text"
+    if(chart.winnerId==null && amount.signum()==0 && chart.points.size>=2) return "前两名并列"
+    return if(chart.points.size>2) "前两名相差 $text" else "相差 $text"
+}
 
 @Composable
 internal fun PurchaseComparison(
@@ -37,13 +50,18 @@ internal fun PurchaseComparison(
     val chart = dimensions.first { it.id == chosen }
     val benchmark = chart.displayMode == "benchmark"
     if (chart.points.isEmpty()) return
+    if (chart.points.any { !it.value.isFinite() }) {
+        Text("记录数值格式尚未核实，未绘制比较图。")
+        return
+    }
+    val compact = LocalDensity.current.fontScale>=1.3f || LocalConfiguration.current.screenWidthDp in 1..340
     val minimum = chart.points.minOf { it.value }
     val maximum = chart.points.maxOf { it.value }
     val margin = (maximum - minimum) * .15
-    val scale = plotScale(
+    val scale = remember(chart.points) { plotScale(
         if (minimum >= 0.0) (minimum - margin).coerceAtLeast(0.0) else minimum - margin,
         maximum + margin,
-    )
+    ) }
     val light = colors.surface.luminance() > .45f
     val palette = if (light) listOf(Color(0xff136956), Color(0xff98501e), Color(0xff4b5d99), Color(0xff9c4267))
         else listOf(Color(0xff67d7af), Color(0xffffba7b), Color(0xffaebdff), Color(0xffef9fc5))
@@ -55,35 +73,26 @@ internal fun PurchaseComparison(
         border = androidx.compose.foundation.BorderStroke(1.dp, colors.outlineVariant),
     ) {
         Column(Modifier.padding(16.dp).animateContentSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(if (benchmark) "整机实测" else "${focusLabel}对照",
-                        style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    Text(chart.metric, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                }
+            Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(5.dp)) {
+                Text(if (benchmark) "样机测试记录" else "${focusLabel}对照",
+                    style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text(chart.metric, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                 if (dimensions.size > 1) {
                     var open by remember { mutableStateOf(false) }
                     Box {
-                        TextButton(onClick = { open = true }) { Text("切换指标 ▾") }
-                        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                        TextButton(onClick={open=true}) { Text("切换指标 ▾") }
+                        DropdownMenu(expanded=open,onDismissRequest={open=false}) {
                             dimensions.forEach { axis ->
-                                DropdownMenuItem(text = { Text(axis.metric) }, onClick = { chosen = axis.id; open = false })
+                                DropdownMenuItem(text={Text(axis.metric)},onClick={chosen=axis.id;open=false})
                             }
                         }
                     }
                 }
             }
-            if (benchmark) {
-                Text("记录相差 " + measuredDuration(Value.Number(chart.gap.substringBefore(' ').toDoubleOrNull() ?: 0.0, "min")),
-                    color = colors.primary, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            } else {
-                Text(if (chart.winnerId == null) "前两名并列"
-                    else if (chart.points.size > 2) "前两名相差 ${chart.gap}" else "相差 ${chart.gap}",
-                    color = colors.primary, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            }
+            Text(purchaseGapText(chart),color=colors.primary,style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold)
             val axisPadding = 12.dp
             Text(if (benchmark) "样机记录 · ${chart.unit}" else
-                (if (chart.largerIsBetter) "越高越好" else "越低越好") + " · ${chart.unit}",
+                (if (chart.largerIsBetter) "本指标较高值有利" else "本指标较低值有利") + " · ${chart.unit}",
                 style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
             chart.points.forEachIndexed { index, point ->
                 val ordinal = alternatives.indexOfFirst { it.id == point.alternativeId }.takeIf { it >= 0 } ?: index
@@ -91,11 +100,16 @@ internal fun PurchaseComparison(
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(7.dp))
                     .clickable(onClickLabel = "查看${point.label}的证据") { showEvidence(listOf(point.ref)) }
                     .heightIn(min = 48.dp).padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                        Text(point.label, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
-                        Text(if (benchmark) measuredDuration(Value.Number(point.value, "min")) else point.display,
-                            style = MaterialTheme.typography.titleSmall, color = tint, fontWeight = FontWeight.Bold)
-                        Text("›", color = colors.onSurfaceVariant)
+                    val valueText=if(benchmark && chart.unit=="min") measuredDuration(Value.Number(point.value,"min"))
+                        else point.display
+                    if(compact) {
+                        Text(point.label, style=MaterialTheme.typography.labelLarge)
+                        Text(valueText,style=MaterialTheme.typography.titleSmall,color=tint,fontWeight=FontWeight.Bold)
+                        Text("查看该项依据 ›",color=colors.onSurfaceVariant,style=MaterialTheme.typography.labelSmall)
+                    } else Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(7.dp)) {
+                        Text(point.label,Modifier.weight(1f),style=MaterialTheme.typography.labelLarge)
+                        Text(valueText,style=MaterialTheme.typography.titleSmall,color=tint,fontWeight=FontWeight.Bold)
+                        Text("›",color=colors.onSurfaceVariant)
                     }
                     Canvas(Modifier.fillMaxWidth().padding(horizontal = axisPadding).height(19.dp)) {
                         val y = size.height / 2

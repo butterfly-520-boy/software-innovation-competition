@@ -7,6 +7,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.digitalselection.model.*
@@ -17,7 +19,7 @@ internal fun AnalysisSection(title: String, content: @Composable ColumnScope.() 
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(title, modifier=Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             content()
         }
     }
@@ -37,6 +39,7 @@ internal fun AnalysisSourceCard(source: SourceDocument, darkTheme: Boolean, onRe
         source.assetId?.let { aid -> TextButton(onClick={onReview(aid)},modifier=Modifier.testTag("review_screenshot_$aid")) { Text("核对截图 / 修改识别结果") } }
         if (source.status == "metadata_only") Text("已取得的标题和身份信息不等于完整测评或实际成交价。", style = MaterialTheme.typography.bodySmall)
         source.collectedAt?.let { Text("资料取得时间：$it", style = MaterialTheme.typography.bodySmall) }
+            ?: Text("来源采集时间尚未核验", style = MaterialTheme.typography.bodySmall)
         source.url?.let { url ->
             Text(url, maxLines = 2, style = MaterialTheme.typography.bodySmall)
             TextButton(onClick = { showShoppingSource(context, url, darkTheme) }) { Text("查看原始页面") }

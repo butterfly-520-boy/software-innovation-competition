@@ -111,6 +111,55 @@ class AgentModuleTest {
         val c=AgentCoordinator(api,this){_,_->};c.attach(api.result.taskId);advanceUntilIdle()
         assertNull(c.state.value.job);assertTrue(c.state.value.error!!.contains("不属于"))
     }
+    @Test fun attachRestorationFencesImmediateTapAndUncertainPostRequiresReconnect()=runTest {
+        val api=object:AgentApi() {
+            var posts=0
+            override suspend fun startAgent(taskId:String,resultId:String,goal:String,quick:Boolean,key:String):AgentJob {
+                posts++
+                current=current.copy(state="completed")
+                throw java.io.IOException("connection lost after accepted request")
+            }
+            override suspend fun agent(taskId:String,jobId:String?):AgentJob {
+                if(posts==0)throw ApiException(404,"NOT_FOUND","none")
+                return current
+            }
+        }
+        val c=AgentCoordinator(api,this){_,_->}
+        c.attach(api.result.taskId)
+        c.start(api.result,"test",true)
+        assertEquals(0,api.posts)
+        advanceUntilIdle()
+        c.start(api.result,"test",true)
+        advanceUntilIdle()
+        assertTrue(c.state.value.recoveryRequired)
+        c.start(api.result,"test",true)
+        advanceUntilIdle()
+        assertEquals(1,api.posts)
+        c.reconnect()
+        advanceUntilIdle()
+        assertFalse(c.state.value.recoveryRequired)
+        assertEquals("completed",c.state.value.job?.state)
+    }
+
+    @Test fun stoppingStatePreventsDuplicateStopAndLateCrossTaskAdoption()=runTest {
+        val api=object:AgentApi() {
+            var cancels=0
+            override suspend fun agent(taskId:String,jobId:String?):AgentJob {
+                if(jobId==null)throw ApiException(404,"NOT_FOUND","none")
+                return current
+            }
+            override suspend fun cancelAgent(taskId:String,jobId:String):AgentJob {
+                cancels++;delay(600);return current.copy(state="cancelled")
+            }
+        }
+        val c=AgentCoordinator(api,this){_,_->}
+        c.attach(api.result.taskId);advanceUntilIdle();c.start(api.result,"test",true);runCurrent()
+        c.cancel();c.cancel();runCurrent()
+        assertTrue(c.state.value.stopping);assertEquals(1,api.cancels)
+        advanceUntilIdle()
+        assertFalse(c.state.value.stopping);assertEquals("cancelled",c.state.value.job?.state)
+    }
+
     @Test fun quickBudgetAndGoalAreEncodedAsJson() {
         val d=com.google.gson.JsonParser.parseString(AgentJson.startBody("result_test","check \"camera\"",true)).asJsonObject
         assertEquals("check \"camera\"",d.get("goal").asString);assertEquals(90,d.getAsJsonObject("limits").get("seconds").asInt)

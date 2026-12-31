@@ -1,0 +1,86 @@
+{
+  "captured_at": "2026-12-31T02:52:55.505928+00:00",
+  "records": [
+    {
+      "url": "https://www.jd.com/phb/key_99874aafbe2beeeae786.html",
+      "final_url": "https://www.jd.com/phb/key_99874aafbe2beeeae786.html",
+      "status": "parsed",
+      "sha256": "b6ab48ee1e856347138433ceba0bc63fe71644adb51914864068258457a59dd2",
+      "rows": 10,
+      "file": "b6ab48ee1e856347138433ceba0bc63fe71644adb51914864068258457a59dd2.bin"
+    },
+    {
+      "url": "https://www.jd.com/phb/key_6700d84f46125c02683.html",
+      "final_url": "https://www.jd.com/phb/key_6700d84f46125c02683.html",
+      "status": "parsed",
+      "sha256": "7a98dd700ad0748b5ee7a6c7f5d10d4d46b449272c5fa23711ccae5c4f95a93d",
+      "rows": 10,
+      "file": "7a98dd700ad0748b5ee7a6c7f5d10d4d46b449272c5fa23711ccae5c4f95a93d.bin"
+    },
+    {
+      "url": "https://www.jd.com/phb/key_6702c96dbed44b2a34f.html",
+      "final_url": "https://www.jd.com/phb/key_6702c96dbed44b2a34f.html",
+      "status": "parsed",
+      "sha256": "99414d41e5ee79904e4111239bbcb2f43f9cf9b8512ae8cfa9401fe9b5e07635",
+      "rows": 10,
+      "file": "99414d41e5ee79904e4111239bbcb2f43f9cf9b8512ae8cfa9401fe9b5e07635.bin"
+    },
+    {
+      "url": "https://www.jd.com/phb/key_652687085a16957dab1.html",
+      "final_url": "https://www.jd.com/phb/key_652687085a16957dab1.html",
+      "status": "parsed",
+      "sha256": "5fb456a4f80be4dd7277a8787a574fd3e2c8bad8d8b02b34c70ba441c9b4b07d",
+      "rows": 10,
+      "file": "5fb456a4f80be4dd7277a8787a574fd3e2c8bad8d8b02b34c70ba441c9b4b07d.bin"
+    },
+    {
+      "url": "https://www.jd.com/phb/key_6524c8c677a3ccceda2.html",
+      "final_url": "https://www.jd.com/phb/key_6524c8c677a3ccceda2.html",
+      "status": "parsed",
+      "sha256": "4325585b1d77952dacd489db3c380783b3b737a92b5fd32fda982c5ecf694980",
+      "rows": 10,
+      "file": "4325585b1d77952dacd489db3c380783b3b737a92b5fd32fda982c5ecf694980.bin"
+    },
+    {
+      "url": "https://www.jd.com/phb/key_9987a7cd56023c9093fb.html",
+      "final_url": "https://www.jd.com/phb/key_9987a7cd56023c9093fb.html",
+      "status": "parsed",
+      "sha256": "5da1c2faec938da558ca70afd65738b16d09aaf7600aaddf78802b10cfc1b624",
+      "rows": 10,
+      "file": "5da1c2faec938da558ca70afd65738b16d09aaf7600aaddf78802b10cfc1b624.bin"
+    },
+    {
+      "url": "https://www.jd.com/phb/key_99876fd6b6d082d5bdae.html",
+      "final_url": "https://www.jd.com/phb/key_99876fd6b6d082d5bdae.html",
+      "status": "parsed",
+      "sha256": "c581fcb8b3e1fa9d207f4c16377e80cdbb1ed2b823441e11ff25844bb3b0aec8",
+      "rows": 10,
+      "file": "c581fcb8b3e1fa9d207f4c16377e80cdbb1ed2b823441e11ff25844bb3b0aec8.bin"
+    },
+    {
+      "url": "https://www.jd.com/phb/key_6701fbf2b66f4a34faa.html",
+      "final_url": "https://www.jd.com/phb/key_6701fbf2b66f4a34faa.html",
+      "status": "parsed",
+      "sha256": "e1145b3fb949457aba359262721be52f9af7d683551874056f985eb5aaac70ee",
+      "rows": 10,
+      "file": "e1145b3fb949457aba359262721be52f9af7d683551874056f985eb5aaac70ee.bin"
+    },
+    {
+      "url": "https://www.jd.com/phb/key_670f4b1db178da0551a.html",
+      "final_url": "https://www.jd.com/phb/key_670f4b1db178da0551a.html",
+      "status": "parsed",
+      "sha256": "028b4bfb64c2aa873fc19f5401f236362ea71693c3beb27c39a47faf2f9da609",
+      "rows": 10,
+      "file": "028b4bfb64c2aa873fc19f5401f236362ea71693c3beb27c39a47faf2f9da609.bin"
+    },
+    {
+      "url": "https://www.jd.com/phb/key_6703bad4288c3f9e205.html",
+      "final_url": "https://www.jd.com/phb/key_6703bad4288c3f9e205.html",
+      "status": "parsed",
+      "sha256": "084ad280f087b68c9d49517467387306c208258d1d7fe73e6f9d8a5f60922e5e",
+      "rows": 10,
+      "file": "084ad280f087b68c9d49517467387306c208258d1d7fe73e6f9d8a5f60922e5e.bin"
+    }
+  ],
+  "scope": "Public original ranking response receipts, not actual basket or personalized price; raw bytes retained locally."
+}

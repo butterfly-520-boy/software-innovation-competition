@@ -34,11 +34,11 @@ internal class AnalysisNavigation(
 
 @Composable
 internal fun rememberAnalysisNavigation(controller: AnalysisCoordinator, autoAnalyze: Boolean, result: AnalysisResult?) = AnalysisNavigation(
-    resultTab = rememberSaveable { mutableIntStateOf(0) },
-    metricView = rememberSaveable { mutableIntStateOf(0) },
+    resultTab = rememberSaveable(controller) { mutableIntStateOf(0) },
+    metricView = rememberSaveable(controller) { mutableIntStateOf(0) },
     page = rememberSaveable(controller) { mutableStateOf(WorkspacePage.Shop) },
     showNewResult = rememberSaveable(controller) { mutableStateOf(autoAnalyze) },
-    showAgent = rememberSaveable { mutableStateOf(false) },
+    showAgent = rememberSaveable(controller) { mutableStateOf(false) },
     expandedSummary = rememberSaveable(result?.id) { mutableStateOf(false) },
 )
 
@@ -68,11 +68,11 @@ internal fun rememberCandidateDraft(
 ) = CandidateDraft(
     query = rememberSaveable(controller) { mutableStateOf(incoming?.query ?: if (live) "" else "旅行拍摄，关注预算、便携和使用体验") },
     budget = rememberSaveable(controller) { mutableStateOf(if (live) "" else "6000") },
-    scenarioName = rememberSaveable { mutableStateOf(initialScenario.name) },
+    scenarioName = rememberSaveable(controller) { mutableStateOf(initialScenario.name) },
     showSearch = rememberSaveable(controller) { mutableStateOf(!live) },
-    showManualImports = rememberSaveable { mutableStateOf(false) },
-    supplementaryName = rememberSaveable { mutableStateOf("") },
-    importError = remember { mutableStateOf<String?>(null) },
+    showManualImports = rememberSaveable(controller) { mutableStateOf(false) },
+    supplementaryName = rememberSaveable(controller) { mutableStateOf("") },
+    importError = remember(controller) { mutableStateOf<String?>(null) },
 )
 
 @Stable
@@ -101,20 +101,20 @@ internal fun rememberAnalysisDialogs(state: AnalysisState) = AnalysisDialogs(
 
 @Stable
 internal class ShelfSelection(
-    shelfAdding: MutableState<Boolean>,
-    shelfProductCount: MutableState<Int>,
-    lastShelfTitle: MutableState<String?>,
+    pending: MutableState<ShelfImportBaseline?>,
 ) {
-    var shelfAdding by shelfAdding
-    var shelfProductCount by shelfProductCount
-    var lastShelfTitle by lastShelfTitle
+    var pending by pending
+
+    fun begin(state: AnalysisState) {
+        pending = ShelfImportBaseline(state.task?.id,state.result?.id,state.result?.alternatives.orEmpty().map { it.id }.toSet())
+    }
 }
 
 @Composable
 internal fun rememberShelfSelection(controller: AnalysisCoordinator) = ShelfSelection(
-    shelfAdding = rememberSaveable(controller) { mutableStateOf(false) },
-    shelfProductCount = rememberSaveable(controller) { mutableIntStateOf(0) },
-    lastShelfTitle = rememberSaveable { mutableStateOf<String?>(null) },
+    // A pending click is not durable task state. Do not restore a false success
+    // after recreation; the real task and result are restored by the coordinator.
+    pending = remember(controller) { mutableStateOf<ShelfImportBaseline?>(null) },
 )
 
 /** Scoped to this composition. Android resources and the result are never stored in saved state. */

@@ -40,14 +40,14 @@ fun AnalysisScreen(
     val draft = rememberCandidateDraft(controller, live, incoming, initialScenario)
     val dialogs = rememberAnalysisDialogs(state)
     val selection = rememberShelfSelection(controller)
-    val shelfMessages = remember { SnackbarHostState() }
+    val shelfMessages = remember(controller) { SnackbarHostState() }
     val shelf = remember(controller) { ShelfSession() }
     val purchaseAdviceCache = remember(controller, state.result?.id) {
         mutableStateMapOf<BuyingPriority, AgentPurchaseAdvice>()
     }
     val lookup = rememberJdPriceLookup(state, controller) { nav.page = WorkspacePage.Picks }
     val archive = rememberAnalysisArchive(offlineScope, state)
-    val routeState = rememberSaveableStateHolder()
+    val routeState = key(controller) { rememberSaveableStateHolder() }
     BackHandler(enabled = archive.isOpen || nav.page != WorkspacePage.Shop) {
         if (archive.isOpen) archive.close() else nav.page = WorkspacePage.Shop
     }
@@ -65,8 +65,10 @@ fun AnalysisScreen(
     )
     workspace.WatchAnalysis(initialScenario, autoAnalyze)
     workspace.WatchShelfSelection(selection, shelfMessages)
-    val showTabs = nav.page == WorkspacePage.Compare && !state.result?.alternatives.isNullOrEmpty()
-    val listKey = if (showTabs) "compare_${nav.resultTab}" else nav.page.key
+    val hasComparison = !state.result?.alternatives.isNullOrEmpty()
+    val showTabs = nav.page == WorkspacePage.Compare && hasComparison
+    val resultTab = normalizedResultTab(live,nav.resultTab,hasComparison)
+    val listKey = if (showTabs) "compare_$resultTab" else nav.page.key
     AnalysisScaffold(workspace, showTabs, shelfMessages) { padding ->
         routeState.SaveableStateProvider(listKey) {
             val modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()
@@ -80,7 +82,7 @@ fun AnalysisScreen(
                 ) {
                     when (nav.page) {
                         WorkspacePage.Shop, WorkspacePage.Picks -> candidateItems(workspace, onMode, onImport)
-                        WorkspacePage.Reviews -> reviewItems(workspace, selection)
+                        WorkspacePage.Reviews -> reviewItems(workspace)
                         WorkspacePage.Tools -> toolItems(workspace, archive, onThemeToggle)
                         WorkspacePage.Compare -> comparisonItems(workspace, archive, lookup, purchaseAdviceCache)
                     }
@@ -121,10 +123,11 @@ private fun AnalysisWorkspace.Storefront(shelf: ShelfSession, selection: ShelfSe
     DigitalStorefront(
         controller, shelf, state.busy || state.screenshotBusy,
         onProduct = { item ->
-            selection.lastShelfTitle = item.title
-            selection.shelfProductCount = state.result?.alternatives.orEmpty().size
-            selection.shelfAdding = true
-            controller.importShared(IncomingShare(item.title, item.url, "catalog"), append = state.task != null)
+            val latest = controller.state.value
+            if (!latest.busy && !latest.screenshotBusy) {
+                selection.begin(latest)
+                controller.importShared(IncomingShare(item.title,item.url,"catalog"),append=latest.task != null)
+            }
         },
         onVideos = { nav.page = WorkspacePage.Reviews },
         onJdCapture = { nav.page = WorkspacePage.Picks },

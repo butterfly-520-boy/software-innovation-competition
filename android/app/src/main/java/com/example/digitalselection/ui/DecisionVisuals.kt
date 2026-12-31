@@ -7,7 +7,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -15,6 +16,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import java.math.MathContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -90,30 +96,59 @@ internal fun PhoneMemoryComparison(state: AnalysisState, onEvidence: (List<Evide
 private fun storageLabel(gb: Int, storage: Boolean): String =
     if (storage && gb >= 1024 && gb % 1024 == 0) "${gb / 1024} TB" else "$gb GB"
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ConfigurationGrid(block: ResultBlock.Matrix, result: AnalysisResult, onEvidence: (List<EvidenceRef>) -> Unit) {
-    val cellsWidth = 128.dp
-    // Left-hand labels stay fixed while the user scrolls across product columns.
+    val compact = LocalDensity.current.fontScale >= 1.3f || LocalConfiguration.current.screenWidthDp in 1..340
+    var cardsOverride by rememberSaveable(block.id,result.id) { mutableStateOf<Boolean?>(null) }
+    val cards = cardsOverride ?: compact
+    val cellsWidth = 144.dp
     val scheme = MaterialTheme.colorScheme
+    val byRow = remember(block.rows) { block.rows.map { row -> row.cells.associateBy { it.alternativeId } } }
     Card(colors = CardDefaults.cardColors(containerColor = scheme.surface), modifier = Modifier.testTag("configuration_grid")) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(block.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            Row {
+            FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                FilterChip(selected=!cards,onClick={cardsOverride=false},label={Text("对照表")},modifier=Modifier.testTag("configuration_table_${block.id}"))
+                FilterChip(selected=cards,onClick={cardsOverride=true},label={Text("逐项阅读")},modifier=Modifier.testTag("configuration_read_${block.id}"))
+            }
+            if (cards) {
+                // No fixed cell height or truncation: values, conditions and
+                // missing reasons remain visible at large font sizes.
+                block.rows.forEachIndexed { index,row ->
+                    HorizontalDivider()
+                    Text(row.label, fontWeight=FontWeight.SemiBold, style=MaterialTheme.typography.titleSmall,
+                        modifier=Modifier.semantics { heading() })
+                    result.alternatives.forEach { alternative ->
+                        val datum=byRow[index][alternative.id]
+                        val refs=datum?.basis?.refs.orEmpty()
+                        val (text,detail)=configurationReading(row,datum)
+                        Column(Modifier.fillMaxWidth().testTag("configuration_read_${block.id}_${row.capabilityId}_${alternative.id}")
+                            .heightIn(min=48.dp).padding(vertical=5.dp),verticalArrangement=Arrangement.spacedBy(3.dp)) {
+                            Text(alternative.label,style=MaterialTheme.typography.labelLarge)
+                            Text(text,style=MaterialTheme.typography.bodyMedium,fontWeight=FontWeight.SemiBold)
+                            detail?.let { Text(it,style=MaterialTheme.typography.bodySmall) }
+                            if(refs.isNotEmpty()) TextButton(onClick={onEvidence(refs)}) { Text("查看该项依据") }
+                        }
+                    }
+                }
+            } else Row {
+                // Left-hand labels stay fixed across the scrollable product columns.
                 Column(Modifier.width(94.dp)) {
-                    GridCell(if (block.id == "professional_evidence_coverage") "证据类型" else "配置项", scheme.surfaceContainer, 52)
-                    block.rows.forEach { GridCell(it.label, scheme.surfaceContainerLow, 58) }
+                    GridCell(if (block.id == "professional_evidence_coverage") "证据类型" else "配置项", scheme.surfaceContainer, 58)
+                    block.rows.forEach { GridCell(it.label, scheme.surfaceContainerLow, 64) }
                 }
                 Column(Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
                     Row {
                         result.alternatives.forEach { alternative ->
-                            Box(Modifier.width(cellsWidth)) { GridCell(alternative.label, scheme.primaryContainer, 52) }
+                            Box(Modifier.width(cellsWidth)) { GridCell(alternative.label, scheme.primaryContainer, 58) }
                         }
                     }
-                    block.rows.forEach { row ->
+                    block.rows.forEachIndexed { index,row ->
                         val differs = row.cells.map { it.value }.filterNot { it is Value.Missing }.distinct().size > 1
                         Row {
                             result.alternatives.forEach { alternative ->
-                                val datum = row.cells.firstOrNull { it.alternativeId == alternative.id }
+                                val datum = byRow[index][alternative.id]
                                 val value = datum?.value
                                 val refs = datum?.basis?.refs.orEmpty()
                                 val color = when {
@@ -121,12 +156,11 @@ internal fun ConfigurationGrid(block: ResultBlock.Matrix, result: AnalysisResult
                                     differs -> scheme.secondaryContainer
                                     else -> scheme.surface
                                 }
+                                val (text,detail)=configurationReading(row,datum)
                                 Box(Modifier.width(cellsWidth)) {
-                                    val capacity = if (row.capabilityId in setOf("ram_gb", "storage_gb"))
-                                        (value as? Value.Text)?.text?.toIntOrNull() else null
-                                    GridCell(capacity?.let { storageLabel(it, row.capabilityId == "storage_gb") } ?: value?.display() ?: "暂无资料", color, 58,
-                                        detail = if (datum?.basis?.method == "ifixit_model_ram") "iFixit 机型参考" else (value as? Value.Missing)?.reason,
-                                        onOpen = if (refs.isEmpty()) null else {{ onEvidence(refs) }})
+                                    GridCell(text,color,64,detail,
+                                        spoken="${row.label}，${alternative.label}，$text"+(detail?.let { "，$it" } ?: ""),
+                                        onOpen=if (refs.isEmpty()) null else {{onEvidence(refs)}})
                                 }
                             }
                         }
@@ -135,15 +169,25 @@ internal fun ConfigurationGrid(block: ResultBlock.Matrix, result: AnalysisResult
             }
             Text(if (block.id == "professional_evidence_coverage") "按已核实的不同指标计数，不是产品得分。缺少独立实测不会用厂商标称补齐；点单元格可看原文。"
                 else if (block.id == "phone_memory_comparison") "运行内存与机身存储是两项规格。点有来源的数字可核查。"
-                else "对比色标出不同配置。点有来源的单元格可核查原文。", style = MaterialTheme.typography.bodySmall,
+                else "对比色标出不同配置，并不代表优劣。点有来源的单元格可核查原文；逐项阅读可显示完整信息。", style = MaterialTheme.typography.bodySmall,
                 color = scheme.onSurfaceVariant)
         }
     }
 }
 
+internal fun configurationReading(row:MatrixRow,datum:Datum?):Pair<String,String?> {
+    val value=datum?.value
+    val capacity=if(row.capabilityId in setOf("ram_gb","storage_gb"))
+        (value as? Value.Text)?.text?.toIntOrNull() else null
+    val text=capacity?.let { storageLabel(it,row.capabilityId=="storage_gb") } ?: value?.display() ?: "暂无资料"
+    val detail=if(datum?.basis?.method=="ifixit_model_ram") "iFixit 机型参考" else (value as? Value.Missing)?.reason
+    return text to detail
+}
+
 @Composable
-private fun GridCell(text: String, color: androidx.compose.ui.graphics.Color, height: Int, detail: String? = null, onOpen: (() -> Unit)? = null) {
+private fun GridCell(text: String, color: androidx.compose.ui.graphics.Color, height: Int, detail: String? = null, spoken: String? = null, onOpen: (() -> Unit)? = null) {
     val modifier = Modifier.fillMaxWidth().height(height.dp).padding(end = 3.dp, bottom = 3.dp)
+        .then(if(spoken!=null) Modifier.semantics { contentDescription=spoken } else Modifier)
     val content: @Composable () -> Unit = {
         Column(Modifier.padding(horizontal = 8.dp), verticalArrangement = Arrangement.Center) {
             Text(text, style = MaterialTheme.typography.labelMedium, maxLines = if (detail == null) 2 else 1, overflow = TextOverflow.Ellipsis)
@@ -155,27 +199,33 @@ private fun GridCell(text: String, color: androidx.compose.ui.graphics.Color, he
     else Surface(onClick = onOpen, modifier = modifier, shape = shape, color = color, content = content)
 }
 
+internal fun budgetPlotRows(quotes:List<PriceQuote>,result:AnalysisResult,now:java.time.Instant):List<Pair<PriceQuote,Alternative>> {
+    return quotes.mapNotNull { quote ->
+        if (quote.currency!="CNY" || quote.quoteKind!="public_listing" || quote.blockReason(now)!=null ||
+            quote.refs.isEmpty() || !result.declaredEvidence.containsAll(quote.refs)) return@mapNotNull null
+        val matches=result.alternatives.filter { it.productId==quote.productId && !quote.conflictsWith(result,it) }
+        if(matches.size!=1) null else quote to matches.single()
+    }
+}
+
 @Composable
 internal fun BudgetPositionChart(quotes: List<PriceQuote>, budget: String?, result: AnalysisResult,
                                  now: java.time.Instant, onEvidence: (List<EvidenceRef>) -> Unit) {
     val limit = budget?.toBigDecimalOrNull()?.takeIf { it.signum() > 0 } ?: return
-    val rows = quotes.filter {
-        it.currency == "CNY" && it.quoteKind == "public_listing" && it.blockReason(now) == null &&
-            result.alternatives.any { option -> option.productId == it.productId && !it.conflictsWith(result, option) }
-    }.take(6)
+    val eligible=budgetPlotRows(quotes,result,now)
+    val rows = eligible.take(6)
     if (rows.isEmpty()) return
-    val scale = maxOf(limit, rows.maxOf { it.amount })
+    val scale = maxOf(limit, rows.maxOf { it.first.amount })
     val colors = MaterialTheme.colorScheme
     Card(Modifier.fillMaxWidth().testTag("budget_position_chart")) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("网页标价距预算", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Text("预算 ¥${limit.stripTrailingZeros().toPlainString()} · 蓝线为预算上限",
                 style = MaterialTheme.typography.bodySmall)
-            rows.forEach { quote ->
+            rows.forEach { (quote,alternative) ->
                 val difference = quote.amount.subtract(limit)
                 val delta = difference.abs().stripTrailingZeros().toPlainString()
-                val label = result.alternatives.firstOrNull { it.productId == quote.productId }?.label
-                    ?: quote.sku ?: quote.seller ?: "网页标价"
+                val label = alternative.label + (quote.configuration?.let { " · $it" } ?: "")
                 val color = if (difference.signum() > 0) colors.tertiary else colors.primary
                 val value = quote.amount.stripTrailingZeros().toPlainString()
                 val compare = when (difference.signum()) {
@@ -199,7 +249,8 @@ internal fun BudgetPositionChart(quotes: List<PriceQuote>, budget: String?, resu
                     Text(compare, color = color, style = MaterialTheme.typography.bodySmall)
                 }
             }
-            Text("仅显示近期人民币网页标价，结算条件按原页核对。", style = MaterialTheme.typography.bodySmall)
+            if(eligible.size>rows.size) Text("图中仅列前 ${rows.size} 条符合显示条件的标价，其余在上方报价清单核对。",style=MaterialTheme.typography.bodySmall)
+            Text("仅显示近期人民币网页标价，结算条件按原页核对；预算余量不是优惠。", style = MaterialTheme.typography.bodySmall)
         }
     }
 }

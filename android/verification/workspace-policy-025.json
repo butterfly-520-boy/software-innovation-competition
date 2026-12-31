@@ -1,0 +1,51 @@
+{
+  "scope": "0.25 工作台、货架、导入与导航线的桌面JVM策略回归；不是手机整体帧率或人群测试。",
+  "baseline_commit": "641178e",
+  "checked_at_utc": "2026-12-31T02:45:37.191356+00:00",
+  "test_execution": {
+    "method": "使用本机已有Kotlin 2.2.10和JUnit 4.13.2独立编译纯策略源码，复用上版本已编译ShelfProduct/ShelfCategory/ShelfPage数据模型；不运行Gradle、Android系统、网络或数据库。",
+    "tests": 12,
+    "failures": 0,
+    "junit_log_sha256": "df33348f1db2971504bb87f8f944276835c2fb86209ba3b05dbd746431bbe619",
+    "source_classes": [
+      "ShelfLoadPolicy.kt",
+      "PreviewPolicy.kt",
+      "WorkspacePolicy.kt"
+    ],
+    "tests_classes": [
+      "WorkspacePolicyTest.kt",
+      "WorkspaceSearchBenchmarkTest.kt"
+    ]
+  },
+  "search_comparison": {
+    "fixture_products": 480,
+    "distinct_queries": 38,
+    "warmup_pairs": 3,
+    "interleaved_pairs": 9,
+    "baseline_median_ms_per_full_query_set": 20.8181,
+    "indexed_median_ms_per_full_query_set": 4.1713,
+    "one_time_index_build_ms": 6.1,
+    "checksum": 70584,
+    "equality": "38条全部返回相同SKU及排序；基线是641178e逐查询建立字符串/拆分匹配路径，测试夹具为程序构造型号，不代表真实市场样本。",
+    "limits": "中位数单位是整个38条查询批次；建索引单列，设备系统、输入法、图片、网络、Compose绘制不在测量范围。"
+  },
+  "acceptance_boundaries": [
+    "分页状态采用请求编号、页号、刷新标记绑定；刷新的旧页游标失效、重复页或异常连续页停止，不拼接虚假数据。",
+    "缺省货架与测评按六个品类及现有安全B站封面加载器工作；外部图片地址只按原有官方范围接受，不新增任意URL。",
+    "截图预览异步按像素和长边预算解码，源ByteArray保持原样；OCR归一坐标可复验，不新增裁剪Bitmap。",
+    "只有同一任务的当前已完成结果增加真实方案时才能显示已加入。",
+    "Android窄屏与两倍字体仪器用例已添加；本收据不宣称它已构建或运行，待整体验收另行记录。"
+  ],
+  "final_empty_state_retest": {
+    "tests": 13,
+    "failures": 0,
+    "change": "模拟器首屏真实榜单空且未输入查询时提示没有可用商品，并单列去候选页导入入口；保留有查询时的无匹配语义和旧记录/失败分支。",
+    "raw_junit_log_sha256": "48847ba1d54f1ecf7c2c70f49cd15fff495ec12bc83d1059e97016bb4738f37d",
+    "search_repeat": {
+      "baseline_median_ms_per_full_query_set": 34.0614,
+      "indexed_median_ms_per_full_query_set": 6.1733,
+      "one_time_index_build_ms": 17.4343,
+      "environment_note": "本轮同机同时正在执行独立模拟器验收；计时另存，不替换初轮。相同38项查询和九组、校验和一致。"
+    }
+  }
+}

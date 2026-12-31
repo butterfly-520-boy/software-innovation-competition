@@ -1,7 +1,5 @@
 package com.example.digitalselection.ui
 
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -26,52 +24,45 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.example.digitalselection.model.*
-import kotlin.math.min
-
-private fun List<Double>.validBox() =
-    size == 4 && all { it.isFinite() && it in 0.0..1.0 } && this[0] < this[2] && this[1] < this[3]
 
 @Composable
 fun ScreenshotPreview(bytes: ByteArray?,bbox: List<Double>?=null,lines: List<OcrLine> = emptyList(),onLine: ((String)->Unit)?=null,crop: Boolean=false) {
-    val bitmap=remember(bytes) { bytes?.let { raw ->
-        val bounds=BitmapFactory.Options().apply { inJustDecodeBounds=true };BitmapFactory.decodeByteArray(raw,0,raw.size,bounds)
-        if(bounds.outWidth>0 && bounds.outHeight>0 && bounds.outWidth.toLong()*bounds.outHeight<=20_000_000) BitmapFactory.decodeByteArray(raw,0,raw.size) else null
-    } }
-    if(bitmap==null) { Text("截图预览尚未加载。",style=MaterialTheme.typography.bodySmall);return }
-    val rect=if(crop && bbox?.validBox()==true) listOf((bbox[0]-.03).coerceAtLeast(0.0),(bbox[1]-.02).coerceAtLeast(0.0),(bbox[2]+.03).coerceAtMost(1.0),(bbox[3]+.02).coerceAtMost(1.0)) else listOf(0.0,0.0,1.0,1.0)
-    val cropped=remember(bitmap,rect) {
-        if (rect == listOf(0.0,0.0,1.0,1.0)) bitmap else {
-            val x = (rect[0]*bitmap.width).toInt().coerceIn(0, bitmap.width-1)
-            val y = (rect[1]*bitmap.height).toInt().coerceIn(0, bitmap.height-1)
-            val w = ((rect[2]-rect[0])*bitmap.width).toInt().coerceIn(1, bitmap.width-x)
-            val h = ((rect[3]-rect[1])*bitmap.height).toInt().coerceIn(1, bitmap.height-y)
-            Bitmap.createBitmap(bitmap, x, y, w, h)
-        }
+    val preview = rememberBoundedPreview(bytes)
+    val bitmap = preview.bitmap
+    if (bitmap == null) {
+        Text(
+            when { preview.loading -> "正在生成有界截图预览…"; bytes == null -> "截图预览尚未加载。"
+                else -> "无法生成安全预览；已保存的原始资料不受影响。" },
+            modifier = Modifier.testTag("screenshot_preview_status"),
+            style = MaterialTheme.typography.bodySmall
+        )
+        return
     }
-    val image=cropped.asImageBitmap();val accent=MaterialTheme.colorScheme.primary;val outline=MaterialTheme.colorScheme.tertiary
+    val region = remember(bitmap,bbox,crop) { previewCrop(bitmap.width,bitmap.height,bbox,crop) }
+    val image = remember(bitmap) { bitmap.asImageBitmap() }
+    val accent=MaterialTheme.colorScheme.primary;val outline=MaterialTheme.colorScheme.tertiary
     val onLineTap by rememberUpdatedState(onLine)
     Canvas(Modifier.fillMaxWidth().height(if(crop) 140.dp else 270.dp)
         .clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow)
-        .testTag("screenshot_preview").pointerInput(lines,rect) {
-        if(onLineTap!=null) detectTapGestures { p ->
-            val scale=min(size.width.toFloat()/cropped.width,size.height.toFloat()/cropped.height)
-            val left=(size.width-cropped.width*scale)/2;val top=(size.height-cropped.height*scale)/2
-            val x=rect[0]+((p.x-left)/(cropped.width*scale))*(rect[2]-rect[0]);val y=rect[1]+((p.y-top)/(cropped.height*scale))*(rect[3]-rect[1])
-            lines.filter { it.bbox.validBox() && x>=it.bbox[0] && x<=it.bbox[2] && y>=it.bbox[1] && y<=it.bbox[3] }
-                .minByOrNull { (it.bbox[2] - it.bbox[0]) * (it.bbox[3] - it.bbox[1]) }
-                ?.let { onLineTap?.invoke(it.id) }
-        }
-    }) {
-        val scale=min(size.width/cropped.width,size.height/cropped.height);val width=cropped.width*scale;val height=cropped.height*scale
-        val left=(size.width-width)/2;val top=(size.height-height)/2
-        drawImage(image,dstOffset=IntOffset(left.toInt(),top.toInt()),dstSize=IntSize(width.toInt(),height.toInt()))
+        .testTag("screenshot_preview").pointerInput(lines,region,onLine!=null) {
+            if (onLineTap!=null) detectTapGestures { p ->
+                val layout=fittedPreview(size.width,size.height,region) ?: return@detectTapGestures
+                val point=layout.mapTap(p.x,p.y) ?: return@detectTapGestures
+                smallestPreviewHit(lines,point) { it.bbox }?.let { onLineTap?.invoke(it.id) }
+            }
+        }) {
+        val layout=fittedPreview(size.width.toInt(),size.height.toInt(),region) ?: return@Canvas
+        // Draw the source subrectangle directly, avoiding a second cropped Bitmap.
+        drawImage(image,srcOffset=IntOffset(region.left,region.top),srcSize=IntSize(region.width,region.height),
+            dstOffset=IntOffset(layout.left,layout.top),dstSize=IntSize(layout.width,layout.height))
         fun highlight(b: List<Double>,selected: Boolean) {
-            val x=left+((b[0]-rect[0])/(rect[2]-rect[0])*width).toFloat();val y=top+((b[1]-rect[1])/(rect[3]-rect[1])*height).toFloat()
-            val w=((b[2]-b[0])/(rect[2]-rect[0])*width).toFloat();val h=((b[3]-b[1])/(rect[3]-rect[1])*height).toFloat()
-            drawRect(if(selected) accent else outline.copy(alpha=.35f),Offset(x,y),Size(w,h),style=Stroke(if(selected) 3.dp.toPx() else 1.dp.toPx()))
+            val projected=layout.project(b) ?: return
+            drawRect(if(selected) accent else outline.copy(alpha=.35f),
+                Offset(projected[0],projected[1]),Size(projected[2],projected[3]),
+                style=Stroke(if(selected) 3.dp.toPx() else 1.dp.toPx()))
         }
-        if (!crop) lines.filter { it.bbox.validBox() && it.bbox != bbox }.forEach { highlight(it.bbox,false) }
-        if (bbox?.validBox() == true) highlight(bbox,true)
+        if (!crop) lines.filter { it.bbox.validPreviewBox() && it.bbox != bbox }.forEach { highlight(it.bbox,false) }
+        if (bbox?.validPreviewBox() == true) highlight(bbox,true)
     }
 }
 

@@ -9,11 +9,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.example.digitalselection.ui.theme.WorkspaceLead
 
-internal fun LazyListScope.reviewItems(workspace: AnalysisWorkspace, selection: ShelfSelection): Unit = with(workspace) {
+internal fun LazyListScope.reviewItems(workspace: AnalysisWorkspace): Unit = with(workspace) {
     if (live) item(key = "public_videos") {
         val context = LocalContext.current
         val keywords = if (state.resultIsCurrent) result?.alternatives.orEmpty().map { it.label }
-            else listOfNotNull(selection.lastShelfTitle)
+            else emptyList()
+        // A retailer title from an in-flight import is not yet a verified analysis target.
         PublicReviewShelf(controller, keywords) { clip, related ->
             ReviewPlaybackActivity.launch(context, clip, darkTheme, related)
         }
@@ -47,7 +48,7 @@ internal fun LazyListScope.toolItems(
     onThemeToggle: () -> Unit,
 ): Unit = with(workspace) {
     item(key = "tools_lead") {
-        WorkspaceLead("资料与工具", if (state.connected) "资料服务已连接" else "资料服务待连接")
+        WorkspaceLead("资料与工具", if (state.connected) "资料服务已连接 · 管理来源与智能补查" else "资料服务待连接 · 可先使用离线档案")
     }
     item(key = "settings") {
         WorkspaceSettings(darkTheme, state.connected, onThemeToggle,

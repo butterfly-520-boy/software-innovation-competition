@@ -42,7 +42,10 @@ internal fun LazyListScope.candidateItems(
         }
     } else item { Text("模拟演示 · 使用虚构资料", style = MaterialTheme.typography.labelMedium) }
     if (result != null && !draft.showSearch) item {
-        RecentComparison(result.alternatives.map { it.label }, state.restored) { nav.page = WorkspacePage.Compare }
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (!state.resultIsCurrent) Text("上次分析 · 本次资料尚未更新", color = MaterialTheme.colorScheme.tertiary, style = MaterialTheme.typography.labelMedium)
+            RecentComparison(result.alternatives.map { it.label }, state.restored) { nav.page = WorkspacePage.Compare }
+        }
     }
     if (live && state.run?.state == "needs_confirmation") {
         items(state.task?.sources.orEmpty(), key = { "attention_${it.id}" }) { source -> AnalysisSourceCard(source, darkTheme, controller::reviewScreenshot) }
@@ -83,9 +86,12 @@ private fun CandidateForm(workspace: AnalysisWorkspace, onMode: (Boolean) -> Uni
         if (state.task != null) OutlinedButton(onClick = { nav.showNewResult = true; controller.updateBudget(draft.query, draft.budget) }, enabled = !state.busy,
             modifier = Modifier.fillMaxWidth().testTag("recalculate_budget")) { Text("应用预算并重新分析") }
         if (live && state.task != null) OutlinedButton(onClick = { nav.showNewResult = true; controller.append(draft.query) }, enabled = !state.busy && draft.query.isNotBlank(), modifier = Modifier.fillMaxWidth().testTag("append_information")) { Text("补充资料并继续") }
-        Button(onClick = { nav.showNewResult = true; controller.analyze(draft.query, draft.budget, draft.scenario) }, modifier = Modifier.fillMaxWidth().testTag("start_analysis")) {
-            Text(if (state.busy) "重新开始分析" else "开始分析")
+        Button(onClick = { nav.showNewResult = true; controller.analyze(draft.query, draft.budget, draft.scenario) },
+            enabled = !state.busy && !state.screenshotBusy,
+            modifier = Modifier.fillMaxWidth().testTag("start_analysis")) {
+            Text(if (state.busy) "分析进行中" else if (state.task != null) "开始新的分析" else "开始分析")
         }
+        if (state.task != null) Text("修改当前预算或补资料请使用上方入口；新分析不会把上一任务的资料冒充当前证据。", style = MaterialTheme.typography.bodySmall)
     }
 }
 

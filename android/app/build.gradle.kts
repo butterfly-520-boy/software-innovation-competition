@@ -3,17 +3,32 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+// Explicit, separate test-only APK. The normal/release build remains ARM64.
+val qaEmulator = providers.gradleProperty("dsQaEmulator").orNull == "true"
+if (qaEmulator) {
+    val allowed = setOf("assembleDebug","assembleDebugAndroidTest","testDebugUnitTest")
+    require(gradle.startParameter.taskNames.isNotEmpty() &&
+        gradle.startParameter.taskNames.all { it.substringAfterLast(':') in allowed }) {
+        "dsQaEmulator is restricted to explicit local debug and instrumentation builds"
+    }
+    layout.buildDirectory.set(layout.projectDirectory.dir("build-qa-emulator"))
+}
+
 android {
     namespace = "com.example.digitalselection"
     ndkVersion = "30.0.16248370"
-    externalNativeBuild { cmake { path("src/main/cpp/CMakeLists.txt"); version = "3.31.6" } }
+    externalNativeBuild { cmake {
+        path("src/main/cpp/CMakeLists.txt")
+        version = "3.31.6"
+        if (qaEmulator) buildStagingDirectory = file(".cxx/qa-emulator")
+    } }
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
         applicationId = "com.example.digitalselection"
-        ndk { abiFilters += "arm64-v8a" }
+        ndk { abiFilters += if (qaEmulator) "x86_64" else "arm64-v8a" }
         externalNativeBuild { cmake { arguments += "-DCMAKE_BUILD_TYPE=Release"; cppFlags += "-O3" } }
         minSdk = 26
         targetSdk = 37
@@ -43,6 +58,8 @@ android {
         compose = true
         buildConfig = true
     }
+    // Contract responses are public test fixtures, packaged only into instrumentation.
+    sourceSets.getByName("androidTest").assets.srcDir("src/test/resources/contracts")
 }
 
 dependencies {

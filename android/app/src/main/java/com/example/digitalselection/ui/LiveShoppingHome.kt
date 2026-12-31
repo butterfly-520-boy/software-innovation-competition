@@ -1,7 +1,6 @@
 package com.example.digitalselection.ui
 
 import android.content.Intent
-import android.graphics.BitmapFactory
 import android.provider.Settings
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -46,7 +45,7 @@ internal fun LiveShoppingHome(
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
             .background(accent.panel).padding(18.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
             Text("从京东带入候选", style = MaterialTheme.typography.headlineSmall, color = colors.onPrimaryContainer, fontWeight = FontWeight.ExtraBold)
-            Text(if (reader.monitoring) "正在识别京东商品页" else "浏览商品时自动识别，回来选择要比较的商品",
+            Text(if (reader.monitoring) "正在识别京东商品页；选择商品后才提交分析" else "按需开启识别，返回本应用选择想比较的商品",
                 color = colors.onPrimaryContainer, style = MaterialTheme.typography.bodyMedium)
             Button(onClick = {
                 openError = null
@@ -73,7 +72,7 @@ internal fun LiveShoppingHome(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("浏览候选", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
             if (reader.monitoring) TextButton(onClick = { JdReader.setMonitoring(false) }, modifier = Modifier.testTag("stop_jd_reader")) { Text("停止识别") }
-            if (reader.products.isNotEmpty()) TextButton(onClick = { JdReader.clear() }) { Text("清空") }
+            if (reader.products.isNotEmpty()) TextButton(onClick = { JdReader.clear() }) { Text("清空浏览记录") }
         }
         if (reader.products.isEmpty()) {
             Surface(color = colors.surface, shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
@@ -87,13 +86,13 @@ internal fun LiveShoppingHome(
             LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.testTag("jd_product_carousel")) {
                 items(reader.products, key = { it.key }) { product ->
                     ElevatedCard(Modifier.width(216.dp)) {
-                        val bitmap = remember(product.frame) {
-                            product.frame?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() }
-                        }
+                        val thumbnail = rememberBoundedPreview(product.frame,maxEdge=900,maxPixels=700_000)
+                        val bitmap = thumbnail.bitmap?.asImageBitmap()
                         if (bitmap != null) Surface(onClick = { preview = product }, modifier = Modifier.fillMaxWidth().height(190.dp),
                             color = colors.surfaceContainer) {
                             Image(bitmap, "京东商品页原画面，点击放大", Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
                         }
+                        if (thumbnail.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
                         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(product.title ?: "京东商品 · 截图识别", minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis,
                                 style = MaterialTheme.typography.titleSmall)
@@ -109,13 +108,18 @@ internal fun LiveShoppingHome(
                 }
             }
         }
-        TextButton(onClick = onOther, modifier = Modifier.testTag("open_manual_sources")) { Text("其他导入方式") }
+        OutlinedButton(onClick = onOther, modifier = Modifier.fillMaxWidth().testTag("open_manual_sources")) {
+            Text("粘贴链接 / 导入截图 / 按型号查询")
+        }
     }
     preview?.let { product ->
         AlertDialog(onDismissRequest = { preview = null }, title = { Text("京东原画面") },
             text = {
-                val bitmap = remember(product.frame) { product.frame?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
+                val full = rememberBoundedPreview(product.frame)
+                val bitmap = full.bitmap?.asImageBitmap()
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (full.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+                    if (!full.loading && bitmap == null) Text("预览暂不可用，仍可将原始画面交给资料服务核对。")
                     bitmap?.let { Image(it, "京东商品页", Modifier.fillMaxWidth().height(380.dp), contentScale = ContentScale.Fit) }
                     product.frame?.let { frame ->
                         TextButton(onClick = { preview = null; onFrameEvidence(frame) }, enabled = !busy,

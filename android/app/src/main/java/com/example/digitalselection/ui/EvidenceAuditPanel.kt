@@ -3,11 +3,44 @@ package com.example.digitalselection.ui
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.digitalselection.model.*
 
+internal const val AUDIT_PAGE_SIZE = 5
+
+internal fun auditMatchesResult(report: EvidenceAuditReport, result: AnalysisResult): Boolean =
+    report.taskId == result.taskId && report.runId == result.runId &&
+        report.revision == result.revision && report.resultId == result.id
+
+internal fun filterAuditGroups(groups: List<AuditGroupView>, filter: String): List<AuditGroupView> =
+    if (filter == "all") groups else groups.filter { it.status == filter }
+
+internal fun <T> auditPage(items: List<T>, page: Int, size: Int = AUDIT_PAGE_SIZE): List<T> {
+    require(size>0)
+    if(items.isEmpty()) return emptyList()
+    val from=page.coerceIn(0,(items.size-1)/size)*size
+    return items.subList(from,from+minOf(size,items.size-from))
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AuditPager(total:Int,page:Int,size:Int,tag:String,onPage:(Int)->Unit) {
+    if(total<=size) return
+    val last=(total-1)/size
+    val current=page.coerceIn(0,last)
+    FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+        TextButton({onPage(current-1)},enabled=current>0,modifier=Modifier.testTag(tag+"_prev")) { Text("上一批") }
+        Text("第 ${current+1} / ${last+1} 批")
+        TextButton({onPage(current+1)},enabled=current<last,modifier=Modifier.testTag(tag+"_next")) { Text("下一批") }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun EvidenceAuditPanel(state: AnalysisState,onEvidence:(List<EvidenceRef>)->Unit,onRefresh:()->Unit,onScreenshot:()->Unit,onLink:()->Unit) {
     val result=state.result ?: return
@@ -16,30 +49,53 @@ fun EvidenceAuditPanel(state: AnalysisState,onEvidence:(List<EvidenceRef>)->Unit
         if(state.auditLoading) LinearProgressIndicator(Modifier.fillMaxWidth())
         state.auditError?.let { Text(it,color=MaterialTheme.colorScheme.tertiary) }
         if(!state.resultIsCurrent) { Text("等待当前版本完成后更新核对记录。");return@Column }
-        state.audit?.let { report ->
+        val report=state.audit
+        if(report!=null && !auditMatchesResult(report,result)) {
+            Text("核对记录不属于当前结果，等待重新核对。",modifier=Modifier.testTag("audit_version_mismatch"))
+        } else if(report!=null) {
+            var filter by rememberSaveable(result.id) { mutableStateOf("all") }
+            var page by rememberSaveable(result.id,filter) { mutableIntStateOf(0) }
+            var actionPage by rememberSaveable(result.id) { mutableIntStateOf(0) }
+            val filtered=remember(report.groups,filter) { filterAuditGroups(report.groups,filter) }
+            val visible=remember(filtered,page) { auditPage(filtered,page) }
             Text("可比较 ${report.counts["comparable"] ?: 0} · 仅参考 ${report.counts["reference_only"] ?: 0} · 冲突 ${report.counts["conflict"] ?: 0} · 有缺口 ${report.counts["missing"] ?: 0}")
-            report.groups.forEach { group ->
+            FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                listOf("all" to "全部","comparable" to "可比","reference_only" to "仅参考","conflict" to "冲突","missing" to "缺口").forEach { (key,label) ->
+                    val count=if(key=="all") report.groups.size else report.groups.count { it.status==key }
+                    FilterChip(selected=filter==key,onClick={filter=key;page=0},label={Text("$label $count")},
+                        modifier=Modifier.testTag("audit_filter_$key"))
+                }
+            }
+            Text("显示 ${visible.size} / ${filtered.size} 组，可按证据口径逐批核查。",modifier=Modifier.testTag("audit_page_count"))
+            if(filtered.isEmpty()) Text("这一类没有当前记录。")
+            visible.forEach { group ->
                 Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                    Text(group.title,style=MaterialTheme.typography.titleMedium)
+                    Text(group.title,style=MaterialTheme.typography.titleMedium,modifier=Modifier.semantics { heading() })
                     Text(when(group.status) { "comparable"->"可按标注范围比较";"conflict"->"同口径数值存在冲突";"missing"->"部分商品缺少这一口径";else->"保留记录，暂作参考" },color=MaterialTheme.colorScheme.primary)
                     group.reasons.forEach { Text(it,style=MaterialTheme.typography.bodySmall) }
-                    group.context.forEach { Text(it,style=MaterialTheme.typography.labelSmall) }
+                    group.context.forEach { Text(it,style=MaterialTheme.typography.bodySmall) }
                     group.records.forEach { record ->
-                        TextButton(onClick={onEvidence(listOf(record.ref))}) { Text("${result.label(record.alternativeId)} · ${record.display}"+(if(record.converted) "（已换算单位）" else "")) }
+                        val declared=result.declaredEvidence.contains(record.ref)
+                        TextButton(onClick={onEvidence(listOf(record.ref))},enabled=declared) {
+                            Text("${result.label(record.alternativeId)} · ${record.display}"+(if(record.converted) "（已换算单位）" else "")+
+                                if(declared) " · 查看依据" else " · 引用待核对")
+                        }
                     }
                     if(group.missing.isNotEmpty()) Text("待补充："+group.missing.joinToString { result.label(it) },style=MaterialTheme.typography.bodySmall)
                 } }
             }
+            AuditPager(filtered.size,page,AUDIT_PAGE_SIZE,"audit_page") { page=it }
             Text("补充资料建议",style=MaterialTheme.typography.titleMedium)
-            report.actions.forEach { action ->
+            auditPage(report.actions,actionPage).forEach { action ->
                 Text(action.message,style=MaterialTheme.typography.bodySmall)
                 OutlinedButton(onClick={when(action.kind){"add_screenshot"->onScreenshot();"refresh_sources"->onRefresh();else->onLink()}},enabled=!state.busy) {
                     Text(when(action.kind){"add_screenshot"->"补充报价截图";"refresh_sources"->"重新读取来源";else->"补充测评链接"})
                 }
             }
+            AuditPager(report.actions.size,actionPage,AUDIT_PAGE_SIZE,"audit_action_page") { actionPage=it }
             Text("核对记录对应当前结果版本。补充资料由你确认后执行。",style=MaterialTheme.typography.bodySmall)
         }
-        if(state.auditError!=null) TextButton(onClick=onRefresh,enabled=!state.busy){Text("刷新分析生成核对记录")}
+        if(state.auditError!=null || (report!=null && !auditMatchesResult(report,result))) TextButton(onClick=onRefresh,enabled=!state.busy){Text("刷新分析生成核对记录")}
     }
 }
 
@@ -87,7 +143,7 @@ internal fun ModelTriageCard(
                     pair.refs.forEachIndexed { refIndex, ref ->
                         TextButton(onClick = { onEvidence(listOf(ref)) },
                             modifier = Modifier.testTag("triage_ref_${index}_$refIndex")) {
-                            Text("查看证据 ${refIndex + 1} · ${pair.products[refIndex]}")
+                            Text("查看证据 ${refIndex + 1} · ${pair.products.getOrNull(refIndex) ?: "记录"}")
                         }
                     }
                 }

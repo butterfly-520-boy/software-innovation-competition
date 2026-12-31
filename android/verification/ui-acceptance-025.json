@@ -1,0 +1,619 @@
+{
+  "stage": "0.25 original roadmap optimization; inherited 1.0.0-rc.1 / 52; no release",
+  "baseline_commit": "641178e67983a8a063df954f8ee3e40ab4e04532",
+  "backend": {
+    "tests": 752,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "duration_seconds": 202.09,
+    "warning": "existing Starlette httpx deprecation",
+    "xml": {
+      "path": "output/roadmap-025-resume/backend-final.xml",
+      "bytes": 112978,
+      "sha256": "9c9ecdba7cb477736e0ce8a874dcdda8f2583f6464de04b6a9939b5dd5e52cf4"
+    }
+  },
+  "android": {
+    "tests": 154,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "suites": 32,
+    "final_gradle": "BUILD SUCCESSFUL in 15s; same default ARM project; temporary init script maps same actual project files through pre-existing ASCII junction, no change to release/global config.",
+    "direct_junit": "same 32 freshly compiled classes, 177 Gradle classpath entries, same Java25, 154/154, 3.505s",
+    "diagnosis": "Java launch via original Gradle @argfile fails loading Chinese path; direct Unicode and same underlying ASCII junction argfile both pass. Previously normal Gradle passed before x86 build switch. Failed logs retained.",
+    "local_init_script": {
+      "path": "output/roadmap-025-resume/qa-ascii-test-classpath.init.gradle",
+      "bytes": 980,
+      "sha256": "b24a5fca9b65010007ea6aeb99f0c6cf788cbc530120189045168f84d16cbcb8"
+    },
+    "xml": [
+      {
+        "path": "output/roadmap-025-resume/android-junit-final/TEST-com.example.digitalselection.ActualProfessionalAgentTest.xml",
+        "bytes": 517,
+        "sha256": "0ea9e0c67b9a97dcadb0eb58b7cc477fc9eb98f6c0a5954520aaa10d311ae2d6"
+      },
+      {
+        "path": "output/roadmap-025-resume/android-junit-final/TEST-com.example.digitalselection.AgentModuleTest.xml",
+        "bytes": 1848,
+        "sha256": "cb29acb8edf1371212d450cfb184e03ebe7580ec46dbdac0cc72a57e91e66531"
+      },
+      {
+        "path": "output/roadmap-025-resume/android-junit-final/TEST-com.example.digitalselection.AgentPresentationTest.xml",
+        "bytes": 805,
+        "sha256": "9179b1c790b99048325edfd5ec366d35e95f6c8f42222b1b245678a5875cfed9"
+      },
+      {
+        "path": "output/roadmap-025-resume/android-junit-final/TEST-com.example.digitalselection.AgentQuoteTest.xml",
+        "bytes": 912,
+        "sha256": "95e07bc64980ed3d52267ed23a4fbe8aff7400632950480077c3329216f9b72f"
+      },
+      {
+        "path": "output/roadmap-025-resume/android-junit-final/TEST-com.example.digitalselection.AnalysisCoordinatorTest.xml",
+        "bytes": 1341,
+        "sha256": "a0a7745510f635532a4f2642f7feee075c7aee72bce4a7b34df63d3fcd40fff8"
+      },
+      {
+        "path": "output/roadmap-025-resume/android-junit-final/TEST-com.example.digitalselection.AssociatedComparisonParserTest.xml",
+        "bytes": 684,
+        "sha256": "718150327a8b7a878d5066d64c4b1076d1159f9c72c8d728eb543dd5ef1bd438"
+      },
+      {
+        "path": "output/roadmap-025-resume/android-junit-final/TEST-com.example.digitalselection.ChartEvidenceUiRulesTest.xml",
+        "bytes": 1137,
+        "sha256": "8586f08937e24fb479f9f7d04f5a18902135e6e91d42c7ac7142efbe94c174de"
+      },
+      {
+        "path": "output/roadmap-025-resume/android-junit-final/TEST-com.example.digitalselection.ChineseMediaParserTest.xml",
+        "bytes": 1212,
+        "sha256": "74c20c274c0863311958a25d0d607af737b24f841f9b99f08a7c7c1bce13ebe3"
+      },
+      {
+        "path": "output/roadmap-025-resume/android-junit-final/TEST-com.example.digitalselection.ContractJsonTest.xml",
+        "bytes": 1274,
+        "sha256": "4caf9d25320fd3f38fca9dc3e9d94496312908573c8c7cb693f132e18760c7ba"
+      },
+      {
+        "path": "output/roadmap-025-resume/android-junit-final/TEST-com.example.digitalselection.CurveReadingsTest.xml",
+        "bytes": 2176,
+        "sha256": "55d78f878fa689e2da4bb947bded6d0fec598149cea3b048189d0be71d59dfa3"
+      },
+      {
+        "path": "output/roadmap-025-resume/android-junit-final/TEST-com.example.digitalselection.EditorialUiTest.xml",
+        "bytes": 1171,
+        "sha256": "c889adca3656fae1f5365dcf146c8f66ec4a7fa41e6b5cf87b111a3520b98440"
+      },
+      {
+        "path": "output/roadmap-025-resume/android-junit-final/TEST-com.example.digitalselection.EvidenceAuditParserTest.xml",
+        "bytes": 630,
+        "sha256": "2f08a28e7d85b4dfa764a1e66f5bf8bb130be22a7df1dba374ab07827e8d39da"
+      },
+      {
+        "path": "output/roadmap-025-resume/android-junit-final/TEST-com.example.digitalselection.ExampleUnitTest.xml",
+        "bytes": 444,
+        "sha256": "6476c2348db1b83feb0a4b1af652b8e58faf0b6bd0542da28ffe8224e185c7bb"
+      },
+      {
+        "path": "output/roadmap-025-resume/android-junit-final/TEST-com.example.digitalselection.GapCheckTest.xml",
+        "bytes": 1282,
+        "sha256": "307d48eef00b12c0d64fddfbd476c88884cdc280379f4c8e87b5916fb9aba599"
+      },
+      {
+        "path": "output/roadmap-025-resume/android-junit-final/TEST-com.example.digitalselection.HttpShoppingApiTest.xml",
+        "bytes": 904,
+        "sha256": "c2fd80923015d173464553a6f34cb3093d601fb93c48ab4a3d758b80a5c9c173"
+      },
+      {
+        "path": "output/roadmap-025-resume/android-junit-final/TEST-com.example.digitalselection.IncomingShareTest.xml",
+        "bytes": 1003,
+        "sha256": "e3e00a94ef59a0f6ecb8d9f4daccf74fc4a0675cbcea980af36f9d55e475ca20"
+      },
+      {
+        "path": "output/roadmap-025-resume/android-junit-final/TEST-com.example.digitalselection.JdAuthorizationLinksTest.xml",
+        "bytes": 641,
+        "sha256": "b490d591e66f9cc686dca99b975570f7708ddb86d6963c50df44a9e32aace479"
+      },
+      {
+        "path": "output/roadmap-025-resume/android-junit-final/TEST-com.example.digitalselection.JdCatalogRoutesTest.xml",
+        "bytes": 800,
+        "sha256": "b2c5043b5c461cc0c0b4449f9158f8435e55e3244c8625bb35f0eb2f45337b49"
+      },
+      {
+        "path": "output/roadmap-025-resume/android-junit-final/TEST-com.example.digitalselection.JdPriceCaptureTest.xml",
+        "bytes": 805,
+        "sha256": "7b583b12475a97f9b8bfc4bf2c7ac9412f905675ab7a2401261a96ae8e26c0c8"
+      },
+      {
+        "path": "output/roadmap-025-resume/android-junit-final/TEST-com.example.digitalselection.OfflineModuleTest.xml",
+        "bytes": 1442,
+        "sha256": "7fa523486e44c7fb6d23dd58a569061628168cd4e765dcd1dc604bd89dcbf9e4"
+      },
+      {
+        "path": "output/roadmap-025-resume/android-junit-final/TEST-com.example.digitalselection.PriceChecksTest.xml",
+        "bytes": 1809,
+        "sha256": "1060a2537305abd100ccee9e8e8176459ab78097cf505d485ffb588144e220a0"
+      },
+      {
+        "path": "output/roadmap-025-resume/android-junit-final/TEST-com.example.digitalselection.PriceMediaIntegrationTest.xml",
+        "bytes": 1579,
+        "sha256": "321b1e9ad0f65aa60145f696ff629b4a6ec636435be0362445b1af9bbfc4a58a"
+      },
+      {
+        "path": "output/roadmap-025-resume/android-junit-final/TEST-com.example.digitalselection.ProfessionalEvidenceParserTest.xml",
+        "bytes": 683,
+        "sha256": "4af6d1524bd0d6fee63552aeb857a2e6e4fc34449d50e46daf51a042765b5970"
+      },
+      {
+        "path": "output/roadmap-025-resume/android-junit-final/TEST-com.example.digitalselection.QuoteWindowTest.xml",
+        "bytes": 466,
+        "sha256": "4bae92ae47003910c6590877a9b7853ff4b4db98472eb97370a8a3954bf8fbf7"
+      },
+      {
+        "path": "output/roadmap-025-resume/android-junit-final/TEST-com.example.digitalselection.RealResultParserTest.xml",
+        "bytes": 490,
+        "sha256": "92044e37d0be7a8ffb2ff60daeecc6d6a4705dc56198fe5f0a611f8c4adedafd"
+      },
+      {
+        "path": "output/roadmap-025-resume/android-junit-final/TEST-com.example.digitalselection.ScreenshotCoordinatorTest.xml",
+        "bytes": 818,
+        "sha256": "74904ef22ee275a3a6100d0912c17b8580d3a0c8725031e08b064725f179d581"
+      },
+      {
+        "path": "output/roadmap-025-resume/android-junit-final/TEST-com.example.digitalselection.ScreenshotInputTest.xml",
+        "bytes": 605,
+        "sha256": "862f5a820bc8f688cb53539c8c962b7d1b1bb1b2ff50b17798a42b7248027ba8"
+      },
+      {
+        "path": "output/roadmap-025-resume/android-junit-final/TEST-com.example.digitalselection.ScreenshotParserTest.xml",
+        "bytes": 1232,
+        "sha256": "885299bcbbee56116a1a9cf6c3c13ce512b96bc8aa35ef53fa16f6afe93c3619"
+      },
+      {
+        "path": "output/roadmap-025-resume/android-junit-final/TEST-com.example.digitalselection.ShoppingAgentTest.xml",
+        "bytes": 1193,
+        "sha256": "d07c55b402541703fa478d8a348727d92652c647b31b0d2cae49e2a04d5c49bd"
+      },
+      {
+        "path": "output/roadmap-025-resume/android-junit-final/TEST-com.example.digitalselection.ShoppingSourcesTest.xml",
+        "bytes": 932,
+        "sha256": "a1df4ec9442c96857f330db5975fa09ef1008bda71d27c05eacc7a7099ab2383"
+      },
+      {
+        "path": "output/roadmap-025-resume/android-junit-final/TEST-com.example.digitalselection.WorkspacePolicyTest.xml",
+        "bytes": 2123,
+        "sha256": "4fd3364f143bf708d95707af0f73d0b2005d95b0fd93bab749883e446b7d1cba"
+      },
+      {
+        "path": "output/roadmap-025-resume/android-junit-final/TEST-com.example.digitalselection.WorkspaceSearchBenchmarkTest.xml",
+        "bytes": 665,
+        "sha256": "6b427c46f9115601ff4680e6ec77c791bb364d11c92badc8f152932999a6021e"
+      }
+    ]
+  },
+  "apks": {
+    "arm_debug": {
+      "path": "output/roadmap-025-resume/verified-arm-debug.apk",
+      "bytes": 22021335,
+      "sha256": "dcb16e395f11a7f0ffb2bf26cd1c0fc31841cad307b5317c63c89496d1707967",
+      "abis": [
+        "arm64-v8a"
+      ],
+      "signature": "apksigner 36.0.0 verify succeeded; v2, one signer (debug only)"
+    },
+    "arm_instrumentation": {
+      "path": "output/roadmap-025-resume/verified-arm-androidTest.apk",
+      "bytes": 1363181,
+      "sha256": "8611b07b60f1580bbc5c2a4d3033f19661c90524ee4e564cbda21b6da6501506",
+      "abis": [],
+      "signature": "apksigner 36.0.0 verify succeeded; v2, one signer (debug only)"
+    },
+    "tested_x86_debug": {
+      "path": "output/roadmap-025-resume/emulator/tested-x86-debug.apk",
+      "bytes": 15757865,
+      "sha256": "4c02f11518af38ff49aca1c464a81c9667ad57c8042fb03d36f2f2d9c0feb3d4",
+      "abis": [
+        "x86_64"
+      ],
+      "signature": "apksigner 36.0.0 verify succeeded; v2, one signer (debug only)"
+    },
+    "tested_x86_instrumentation": {
+      "path": "output/roadmap-025-resume/emulator/tested-x86-androidTest.apk",
+      "bytes": 1482752,
+      "sha256": "be916640baf980f216cd2cbcd0ffccc87485544ed6694169af9095c5e1d86f6a",
+      "abis": [],
+      "signature": "apksigner 36.0.0 verify succeeded; v2, one signer (debug only)"
+    }
+  },
+  "tested_x86_identity_note": "Retrieved actual installed base APKs from isolated test VM after Gradle changed output directory; not a public release.",
+  "emulator": {
+    "official_image": {
+      "index": "https://dl.google.com/android/repository/sys-img/android/sys-img2-1.xml",
+      "url": "https://dl.google.com/android/repository/sys-img/android/x86_64-31_r05.zip",
+      "size": 657246510,
+      "sha1": "58bff3cb182c79bbfe3980fe77b87b51b9f7ad71",
+      "verified": true
+    },
+    "api": 31,
+    "abi": "x86_64",
+    "physical_device": false,
+    "boot_seconds": 44.733,
+    "adb_port": 5038,
+    "model_calls_in_ui": 0,
+    "real_workers": true,
+    "public_snapshot_hash_verified": true,
+    "transport_limit": "ADB reverse idle pooled socket failures recorded; final isolated test listener Connection: close, not production fix; re-test default keep-alive during 1.0."
+  },
+  "instrumentation": [
+    {
+      "case": "AgentChartAdaptiveDeviceTest, WorkspaceAdaptiveDeviceTest",
+      "passed": 3,
+      "log": {
+        "path": "output/roadmap-025-resume/instrumented-second.log",
+        "bytes": 5139,
+        "sha256": "4fbdf0665358d017c3ff7fff981e225a54072872c38ab978ec29e75841204692"
+      },
+      "note": "3 passed test status codes; then unsplit journey in same run failed but later split tests passed"
+    },
+    {
+      "case": "PublicEvidenceWorkspaceDeviceTest",
+      "passed": 2,
+      "duration_seconds": 48.381,
+      "log": {
+        "path": "output/roadmap-025-resume/emulator/instrumented-journey-04.log",
+        "bytes": 1688,
+        "sha256": "1e76d91a6b9ebac08c9f99bf123fc5d9f34901e825ba3cbaa24140ee3212456d"
+      },
+      "journey": {
+        "method": "actual isolated AOSP emulator, actual API/worker/queue, receipt-verified public snapshot replay",
+        "task_id": "task_2d5be0c56bc54fdf9d899801ce01a88a",
+        "result_id": "result_9af6ca268f7a47a188243bfff83d8c14",
+        "alternatives": 2,
+        "agent_parent_matched": true,
+        "curve_evidence_opened": true,
+        "real_model_invocation": false,
+        "physical_device": false
+      },
+      "shelf": {
+        "public_rank_pages_loaded": 2,
+        "page_two_search_sku": "100342425157",
+        "selected_url": "https://item.jd.com/100342425157.html",
+        "task_id": "task_2d5be0c56bc54fdf9d899801ce01a88a",
+        "source_receipt_verified": true,
+        "physical_device": false
+      }
+    },
+    {
+      "case": "ScreenshotPreviewIsolationDeviceTest",
+      "passed": 1,
+      "duration_seconds": 24.691,
+      "log": {
+        "path": "output/roadmap-025-resume/emulator/instrumented-screenshot-01.log",
+        "bytes": 1055,
+        "sha256": "1bfd965899ad1dd4ab872710760885c4ce6042b900f1c8ade2fa8d6427f002bd"
+      },
+      "ocr": {
+        "asset_id": "asset_6d293f6c38a042a2a7b595314733a1b5",
+        "task_id": "task_a0028151704b493e95f56e6389ad2b89",
+        "input": "controlled fixture",
+        "preview_displayed": true,
+        "ocr_lines": 6,
+        "price_confirmation_sent": false
+      }
+    },
+    {
+      "case": "WorkspaceSystemScaleDeviceTest",
+      "passed": 1,
+      "duration_seconds": 11.168,
+      "font_scale": 2.0,
+      "width_dp": 300,
+      "log": {
+        "path": "output/roadmap-025-resume/emulator/instrumented-system-scale-01.log",
+        "bytes": 1001,
+        "sha256": "d02987fb2c200e800d9f900aa98c10edf09724a498364885336a9f6edbbc5f9c"
+      }
+    }
+  ],
+  "performance": {
+    "geometry": {
+      "scope": "Android host native Gradle JVM tests; controlled geometry reuse benchmark and numerical lookup; no physical device frame-time claim",
+      "records": [
+        {
+          "suite": "CurveReadingsTest",
+          "tests": "11",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "sha256": "a649b6af015d8eba3258602851f66ad171a52a3a2e5a0b7cfc03a21717854856",
+          "stdout": "CURVE_STATIC_GEOMETRY lines=4 points_per_line=120 queries=1000 repeats=9 geometry_builds=9009 median_before_ns=6378800 median_after_ns=342700 sink=1.283568E7\nCURVE_LOOKUP points=120 queries=1000 repeats=9 median_before_ns=3242100 median_after_ns=159300 sink=2718144.0\n"
+        },
+        {
+          "suite": "ChartEvidenceUiRulesTest",
+          "tests": "5",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "sha256": "9af531b22a688a53b7e79310518fe5e1273bdbc0df964704cf9533d31cf531da",
+          "stdout": ""
+        }
+      ]
+    },
+    "search": {
+      "fixture_products": 480,
+      "distinct_queries": 38,
+      "warmup_pairs": 3,
+      "interleaved_pairs": 9,
+      "baseline_median_ms_per_full_query_set": 20.8181,
+      "indexed_median_ms_per_full_query_set": 4.1713,
+      "one_time_index_build_ms": 6.1,
+      "checksum": 70584,
+      "equality": "38条全部返回相同SKU及排序；基线是641178e逐查询建立字符串/拆分匹配路径，测试夹具为程序构造型号，不代表真实市场样本。",
+      "limits": "中位数单位是整个38条查询批次；建索引单列，设备系统、输入法、图片、网络、Compose绘制不在测量范围。"
+    },
+    "scope": "desktop JVM fixed inputs; no phone frame rate or power inference"
+  },
+  "raw_screens_and_trees": [
+    {
+      "path": "output/roadmap-025-resume/emulator/screens-final/qa025-adaptive/agent-fact.png",
+      "bytes": 203982,
+      "sha256": "de81671be7cb2b400420a3a4eceb13896488d35ed4601cb32975d76464b4319c"
+    },
+    {
+      "path": "output/roadmap-025-resume/emulator/screens-final/qa025-adaptive/agent-large.png",
+      "bytes": 151182,
+      "sha256": "5633902af20784d41733692eded752099bca98d5578c855cbff4f77b90651994"
+    },
+    {
+      "path": "output/roadmap-025-resume/emulator/screens-final/qa025-adaptive/agent-stale.png",
+      "bytes": 191610,
+      "sha256": "70be60b9b38a04989c37ff416590bb1d34e425b36c212f9c60752b2b33c46125"
+    },
+    {
+      "path": "output/roadmap-025-resume/emulator/screens-final/qa025-adaptive/curve-plot-large.png",
+      "bytes": 101258,
+      "sha256": "fb79215733eb9c0b297eb61b01f94a3ba62ee5d9f1fa11a7589ae4a1229f2fd2"
+    },
+    {
+      "path": "output/roadmap-025-resume/emulator/screens-final/qa025-adaptive/curve-table-large.png",
+      "bytes": 125902,
+      "sha256": "1da7844f767d1fc166460659f610fc2c658343ed7a297e0e74d63c561236812f"
+    },
+    {
+      "path": "output/roadmap-025-resume/emulator/screens-final/qa025-app/01-home.png",
+      "bytes": 277300,
+      "sha256": "09bed6f744114ac08b19d1353a5b9287b348f775209dbfb35df47d3f70ed6050"
+    },
+    {
+      "path": "output/roadmap-025-resume/emulator/screens-final/qa025-app/01b-page-two-search.png",
+      "bytes": 212840,
+      "sha256": "ec69730ddbadbb86dd9ebf09e904e692262fbdc2232d72f5818d3e8c136a019d"
+    },
+    {
+      "path": "output/roadmap-025-resume/emulator/screens-final/qa025-app/02-two-products.png",
+      "bytes": 108601,
+      "sha256": "bd37f0bf711fa2c1b41b24366bb3d39435e2360e2d4336db95319796c3f9acee"
+    },
+    {
+      "path": "output/roadmap-025-resume/emulator/screens-final/qa025-app/03-agent.png",
+      "bytes": 151096,
+      "sha256": "c5f6e0a9cf047cf38bcb202578382624db0c9c4a0399c610e62b2a5abd02cc6e"
+    },
+    {
+      "path": "output/roadmap-025-resume/emulator/screens-final/qa025-app/04-agent-turn.png",
+      "bytes": 163768,
+      "sha256": "0d20d7687536f7bab7a63efd05d49a090debd6067b4735cb58d0a5099be45c74"
+    },
+    {
+      "path": "output/roadmap-025-resume/emulator/screens-final/qa025-app/05-curve-table.png",
+      "bytes": 133160,
+      "sha256": "1a8e9415fee48e87d8022c7ed4c8c8798de33e8c7c40939c671c0abccc57088f"
+    },
+    {
+      "path": "output/roadmap-025-resume/emulator/screens-final/qa025-app/05b-evidence-button.png",
+      "bytes": 112711,
+      "sha256": "e39ca0eac3ec2998b9eea2dae87fe30796e863a5392c972bb1e73bb603044b24"
+    },
+    {
+      "path": "output/roadmap-025-resume/emulator/screens-final/qa025-app/06-original-evidence.png",
+      "bytes": 168857,
+      "sha256": "f444f8771ba482d1bc84b3e4bb6573c6e7db0c6bde22fdcd5da02e943a53d60d"
+    },
+    {
+      "path": "output/roadmap-025-resume/emulator/screens-final/qa025-app/07-curve-point.png",
+      "bytes": 83220,
+      "sha256": "7f57ab535d20fdc0c746c9dc0d581a082f296ce5544131abda8c56836c09796c"
+    },
+    {
+      "path": "output/roadmap-025-resume/emulator/screens-final/qa025-app/08-sources.png",
+      "bytes": 79515,
+      "sha256": "6f1a4bfa20d5c3345e712237e85734a5f38f9b0f53fa95ae19bfb3ba48bdb997"
+    },
+    {
+      "path": "output/roadmap-025-resume/emulator/screens-final/qa025-app/09-prices.png",
+      "bytes": 104559,
+      "sha256": "667f74a35faf188300a5207325580f64fe0df04d006a65d872c9803c5bb21db0"
+    },
+    {
+      "path": "output/roadmap-025-resume/emulator/screens-final/qa025-app/10-reviews.png",
+      "bytes": 120420,
+      "sha256": "500ab9b7de898c43eed0cf8549626f638a9e747ed94bd90ab433e6b4d58b7ce8"
+    },
+    {
+      "path": "output/roadmap-025-resume/emulator/screens-final/qa025-app/11-review-evidence.png",
+      "bytes": 152296,
+      "sha256": "914b101422130b61fdf736e8fcf4c6c03af2bf97f3f18313ba2db83496403537"
+    },
+    {
+      "path": "output/roadmap-025-resume/emulator/screens-final/qa025-app/12-shelf-selected.png",
+      "bytes": 220349,
+      "sha256": "a4063d0b1bc8df398859311ce66049d444a011415a05c8ab81652ece7480d1a2"
+    },
+    {
+      "path": "output/roadmap-025-resume/emulator/screens-final/qa025-app/journey.json",
+      "bytes": 340,
+      "sha256": "775b9b3c90cb85ecfbfed4676a82701e60ced977ea573cbd8d81b02521269590"
+    },
+    {
+      "path": "output/roadmap-025-resume/emulator/screens-final/qa025-app/shelf-failure-tree.txt",
+      "bytes": 15715,
+      "sha256": "57f980ed491782f996d46b4d0184cb27362074203bdd52a15081b762aa82d7f6"
+    },
+    {
+      "path": "output/roadmap-025-resume/emulator/screens-final/qa025-app/shelf-journey.json",
+      "bytes": 227,
+      "sha256": "e4bd6f5d220f48217bd2ac3eae7e90f9803bc76bf6374e4a6cb8fb48d1891dff"
+    },
+    {
+      "path": "output/roadmap-025-resume/emulator/screens-final/qa025-app/shelf-page-two-failure.png",
+      "bytes": 193058,
+      "sha256": "c6ca768eddfd4c9a128371a69d6dd3c0eef3be5b1385252d2590d0602b60fb3f"
+    },
+    {
+      "path": "output/roadmap-025-resume/emulator/screens-final/qa025-screenshot/receipt.json",
+      "bytes": 203,
+      "sha256": "b508f9d25238e6ffb95967373f94860685d51c5a437b584ec003c9a59243107f"
+    },
+    {
+      "path": "output/roadmap-025-resume/emulator/screens-final/qa025-screenshot/screenshot-preview.png",
+      "bytes": 104013,
+      "sha256": "70db7573140487c7d560c192c95c21c1fb1d9ebd707ee51f0097aef961b44476"
+    },
+    {
+      "path": "output/roadmap-025-resume/emulator/screens-final/qa025-system-scale/accessibility-tree.json",
+      "bytes": 6718,
+      "sha256": "a73fd7a50eb2f1de76e7f1e79a41d26a708c00780ab15f030b86821e68f05b8c"
+    },
+    {
+      "path": "output/roadmap-025-resume/emulator/screens-final/qa025-system-scale/workspace_compare.png",
+      "bytes": 132579,
+      "sha256": "c53dcbf20de33bbd355c33c8b06db8e67d152f4610ba17de29045bff4dd36549"
+    },
+    {
+      "path": "output/roadmap-025-resume/emulator/screens-final/qa025-system-scale/workspace_picks.png",
+      "bytes": 107980,
+      "sha256": "4259293c86244c0634e658d3d64e58307a8ca05bb847b13be13e2baa47404f6b"
+    },
+    {
+      "path": "output/roadmap-025-resume/emulator/screens-final/qa025-system-scale/workspace_reviews.png",
+      "bytes": 110316,
+      "sha256": "ab6d27fc53974863417b2ac183206d50358d53ddf84bf9d596f95686ca02e109"
+    },
+    {
+      "path": "output/roadmap-025-resume/emulator/screens-final/qa025-system-scale/workspace_shop.png",
+      "bytes": 227907,
+      "sha256": "d172646caed09c80438a21d96d0df007c000dbda408d9f670fe826c7dbe7effa"
+    },
+    {
+      "path": "output/roadmap-025-resume/emulator/screens-final/qa025-system-scale/workspace_tools.png",
+      "bytes": 119130,
+      "sha256": "cc0f83a7539d01cf8c82a4cb46693b0872c3c84cd0b6701d5d5ac12f78c7554b"
+    }
+  ],
+  "logs": [
+    {
+      "path": "output/roadmap-025-resume/android-arm-final.log",
+      "bytes": 5325,
+      "sha256": "ddc315ff4a002c5f9336e05d110c4bafb9fbe403cf14346d188706f238ac89cc"
+    },
+    {
+      "path": "output/roadmap-025-resume/android-arm-final-02.log",
+      "bytes": 10992,
+      "sha256": "5230c39bb924f60408c110607885f554909ea7cee22206066b49f2ae83aa399b"
+    },
+    {
+      "path": "output/roadmap-025-resume/android-arm-final-03.log",
+      "bytes": 128859,
+      "sha256": "2a58a3a2bffd9942adbe6d0b07cd0149290833b7385790bd60c3688974ed313a"
+    },
+    {
+      "path": "output/roadmap-025-resume/android-arm-jvm-fresh.log",
+      "bytes": 7895,
+      "sha256": "1758e4bdf710d5472be6c640906077a5dbdef44bc3aff04de3a950d70283b0de"
+    },
+    {
+      "path": "output/roadmap-025-resume/android-arm-jvm-dedicated.log",
+      "bytes": 37477,
+      "sha256": "5245ab5691a4667cf9741e058414210ef0a62e85865ba48d92c1aa34be7a6ba5"
+    },
+    {
+      "path": "output/roadmap-025-resume/android-jvm-direct.log",
+      "bytes": 693,
+      "sha256": "36024add1a7e032d998de8daa85c7d7ac63a9ff26f91492d943c085156f2e0d2"
+    },
+    {
+      "path": "output/roadmap-025-resume/android-jvm-argfile-ablation.log",
+      "bytes": 1471,
+      "sha256": "7217d30ff3ebdbcb3d0ed5286d0da594022e41ebb496f51c83c5e974ee227af1"
+    },
+    {
+      "path": "output/roadmap-025-resume/android-jvm-ascii-argfile.log",
+      "bytes": 127,
+      "sha256": "12b6e39bccb8b86b2953a72f5b8bb5aa716b9dcc45aa459fcc5be3b34a3a27bc"
+    },
+    {
+      "path": "output/roadmap-025-resume/android-arm-final-ascii.log",
+      "bytes": 5478,
+      "sha256": "445b7016f5904a623aefa00ca320ce8a0548bad18cce3645ffe8604c85eb0c8b"
+    },
+    {
+      "path": "output/roadmap-025-resume/instrumented-first.log",
+      "bytes": 6918,
+      "sha256": "f80be5aeb3868102a66fcd2feceb225493343ec562ecb986cab5beb61369b1bb"
+    },
+    {
+      "path": "output/roadmap-025-resume/instrumented-second.log",
+      "bytes": 5139,
+      "sha256": "4fbdf0665358d017c3ff7fff981e225a54072872c38ab978ec29e75841204692"
+    },
+    {
+      "path": "output/roadmap-025-resume/instrumented-journey-03.log",
+      "bytes": 5220,
+      "sha256": "921fad22d620d68fc17a00b1598a87e6c2fdc71b1639a17bd26f6fcf30487813"
+    },
+    {
+      "path": "output/roadmap-025-resume/ui-service-final.log",
+      "bytes": 13321,
+      "sha256": "201869a25fabd3fded1bbe15c185743ab158b6fafb76be7bab41b899ff7be785"
+    },
+    {
+      "path": "output/roadmap-025-resume/ui-service-close.log",
+      "bytes": 12676,
+      "sha256": "4e2ab1249a7eb5a0964d3f65dfe9c9b9766bf3a5efbb194b7880d8c074975407"
+    },
+    {
+      "path": "output/roadmap-025-resume/emulator-build-isolated.log",
+      "bytes": 4059,
+      "sha256": "99ea14ded49b8b93c73e1d0ec6400a55ec54b753c50c8736f9a51bc3182eca82"
+    },
+    {
+      "path": "output/roadmap-025-resume/emulator-build-journey04c.log",
+      "bytes": 3803,
+      "sha256": "f7e36209d05f3f14c01e36c76d22341587b0a4867753a66fbf0c16dc6ef0cd86"
+    },
+    {
+      "path": "output/roadmap-025-resume/backend-final.log",
+      "bytes": 1418,
+      "sha256": "dd57e93d6aecafb7d43df4cbcf1d50462a38d333b693de56f2fbee5619150c28"
+    },
+    {
+      "path": "output/roadmap-025-resume/emulator/instrumented-journey-04.log",
+      "bytes": 1688,
+      "sha256": "1e76d91a6b9ebac08c9f99bf123fc5d9f34901e825ba3cbaa24140ee3212456d"
+    },
+    {
+      "path": "output/roadmap-025-resume/emulator/instrumented-screenshot-01.log",
+      "bytes": 1055,
+      "sha256": "1bfd965899ad1dd4ab872710760885c4ce6042b900f1c8ade2fa8d6427f002bd"
+    },
+    {
+      "path": "output/roadmap-025-resume/emulator/instrumented-system-scale-01.log",
+      "bytes": 1001,
+      "sha256": "d02987fb2c200e800d9f900aa98c10edf09724a498364885336a9f6edbbc5f9c"
+    }
+  ],
+  "limits": [
+    "No physical ARM device, TalkBack service, native ARM model on x86, independent user trial or actual payment.",
+    "Original receipt verified public snapshots replayed; no internet data generated to fill gaps.",
+    "0.25 is not 1.0 release/freeze."
+  ]
+}
