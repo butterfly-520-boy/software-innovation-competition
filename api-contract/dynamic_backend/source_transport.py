@@ -1,4 +1,6 @@
 """Public-source allowlist, canonical identities, and bounded HTTPS transport."""
+import gzip
+from io import BytesIO
 import http.client
 import ipaddress
 import re
@@ -17,6 +19,8 @@ POLICIES = {
     'www.ifixit.com': ('ifixit','media'),
     'jd.com': ('jd','retailer'), '3.cn': ('jd','retailer'), 'tmall.com': ('tmall','retailer'), 'taobao.com': ('taobao','retailer'),
     'tb.cn': ('taobao','retailer'), 'mi.com': ('xiaomi','manufacturer'),
+    'www.oppo.com': ('oppo', 'manufacturer'), 'www.honor.com': ('honor', 'manufacturer'),
+    'www.vivo.com.cn': ('vivo', 'manufacturer'), 'm.vivo.com.cn': ('vivo', 'manufacturer'),
     'support.apple.com': ('apple','manufacturer'), 'apple.com': ('apple','manufacturer'),
     'www.apple.com.cn': ('apple','manufacturer'),
     'sony.com': ('sony','manufacturer'), 'sony.co.in': ('sony','manufacturer'),
@@ -24,6 +28,16 @@ POLICIES = {
     'b23.tv': ('bilibili','media'), 'socpk.com': ('socpk','media'), 'gsmarena.com': ('gsmarena','media'),
     'soundguys.com': ('soundguys','media'), 'ysjf.com': ('mediastorm','media'),
 }
+
+
+def public_page_bytes(raw):
+    limit = 3_000_000
+    if raw.startswith(b"\x1f\x8b"):
+        with gzip.GzipFile(fileobj=BytesIO(raw)) as stream:
+            raw = stream.read(limit + 1)
+    if len(raw) > limit:
+        raise ValueError("Public page exceeds the decoded size limit")
+    return raw
 
 
 def policy(host):

@@ -255,6 +255,8 @@ def create_router(backend=None):
         if not model['ready'] and body.mode == 'audit':
             raise BackendError(503,'AGENT_MODEL_UNAVAILABLE','本地模型尚未就绪，请先启动模型服务并下载模型。')
         data=body.model_dump(mode='json')
+        if not data['jd_quotes']:
+            data.pop('jd_quotes')  # Keep older clients' idempotency fingerprints stable.
         if body.mode == 'audit':
             data.pop('mode')  # preserve the fingerprint of existing audit idempotency keys
         report=AgentStore(get().repo).create(digest(session),task_id,key,data,model)

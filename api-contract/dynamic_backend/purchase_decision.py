@@ -7,9 +7,13 @@ from .evidence_audit import UNKNOWN
 from .identification import capacity_attributes
 from .price_data import fresh_at, validity
 from .purchase_advice import PRIORITIES
+from .jd_observations import check_observation, validate_bindings
+from .professional_metrics import SUITES, chip_readings
 
-LABEL = dict(carry="重量", storage="机身存储", ram="运行内存", battery="续航", charging="充满用时", price="公开标价")
-UNIT = dict(carry="g", storage="GB", ram="GB", battery="分钟", charging="分钟", price="元")
+LABEL = dict(carry="重量", storage="机身存储", ram="运行内存", battery="续航", charging="充满用时", price="公开标价",
+             cpu_efficiency="CPU 能效", gpu_efficiency="GPU 能效")
+UNIT = dict(carry="g", storage="GB", ram="GB", battery="分钟", charging="分钟", price="元",
+            cpu_efficiency="分", gpu_efficiency="分")
 LOWER = {"price", "carry", "charging"}
 # Waiting for a specific SKU cannot be resolved by looking up its generic model specs.
 NEXT = {
@@ -19,6 +23,8 @@ NEXT = {
     "price": ("price", "核对同配置的近期人民币整件标价"),
     "battery": ("media", "补查同一测试条件的续航记录"),
     "charging": ("media", "补查相同协议和充电功率的充满用时"),
+    "cpu_efficiency": ("official", "核对厂商公布的 CPU 型号和对应的极客湾采样记录"),
+    "gpu_efficiency": ("official", "核对厂商公布的芯片型号和对应的极客湾 GPU 采样记录"),
 }
 
 
@@ -167,6 +173,27 @@ def _price(groups, aid, pid, quotes, values, declared, now):
     return next(iter(available.values())) if len(available) == 1 else None
 
 
+def _apply_device_reading(alt, quote, data, now):
+    """A device reading carries its own job-scoped proof. Never mint a server evidence ID."""
+    checked = check_observation(alt, quote, data, now)
+    if checked["status"] not in ("usable", "conditional"):
+        return checked
+    for field in ("storage", "ram"):
+        size = checked[field + "_gb"]
+        if size is not None and (not data[field] or not data[field].threshold_ok):
+            data[field] = Reading(Decimal(size), [], ("sku", field))
+    if checked["status"] == "conditional":
+        # A list price over budget cannot rule out a conditional offer.
+        data["price"] = None
+    else:
+        data["price"] = Reading(Decimal(checked["amount"]), [], None)
+    return checked
+
+
+def _field_label(field, item):
+    return "京东页面价" if field == "price" and not item.refs else LABEL[field]
+
+
 def _screen(alt, fields, limits, values):
     reasons, facts = [], []
     for field in fields:
@@ -174,12 +201,13 @@ def _screen(alt, fields, limits, values):
         if not item:
             continue
         display = item.display(field)
-        facts.append(dict(field=field, display=display, evidence_refs=item.refs))
+        if item.refs:
+            facts.append(dict(field=field, display=display, evidence_refs=item.refs))
         if field in limits and item.threshold_ok:
             limit = limits[field]
             if (item.amount > limit if field in LOWER else item.amount < limit):
                 direction = "超过上限" if field in LOWER else "低于下限"
-                reasons.append(f"{LABEL[field]}为 {item.amount.normalize():f} {UNIT[field]}，{direction} {limit:f} {UNIT[field]}。")
+                reasons.append(f"{_field_label(field, item)}为 {item.amount.normalize():f} {UNIT[field]}，{direction} {limit:f} {UNIT[field]}。")
     return dict(alternative_id=alt["alternative_id"], label=alt["label"], reasons=reasons,
                 facts=facts, state="excluded" if reasons else "eligible")
 
@@ -194,7 +222,7 @@ def _compare(rows, values, priorities):
     leaders, notes = [], []
     ids = {row["alternative_id"] for row in rows}
     for field in priorities:
-        readings = [values[aid][field] for aid in ids]
+        readings = [values[aid].get(field) for aid in ids]
         if not all(readings) or None in (keys := {x.context for x in readings}) or len(keys) != 1:
             continue
         amounts = {aid: values[aid][field].amount for aid in ids}
@@ -204,10 +232,17 @@ def _compare(rows, values, priorities):
         if winners == ids:
             continue
         margin = min(abs(v - best) for v in amounts.values() if v != best)
-        direction = dict(price="低", carry="轻", charging="短", battery="长", ram="大", storage="大")[field]
+        direction = dict(price="低", carry="轻", charging="短", battery="长", ram="大", storage="大",
+                         cpu_efficiency="高", gpu_efficiency="高")[field]
         title = _winning_names(rows, winners)
         next_ids = {aid for aid, value in amounts.items() if abs(value - best) == margin}
-        notes.append(f"{LABEL[field]}方面，{title}比{_winning_names(rows, next_ids)}{direction} {margin.normalize():f} {UNIT[field]}。")
+        subject = LABEL[field] + "方面"
+        if field in SUITES:
+            (_, protocol, _, _), watts = readings[0].context
+            subject = f"{protocol[:60]} 在样机主板功耗 {watts.normalize():f} W 下"
+        elif field in ("battery", "charging"):
+            subject = "同条件样机" + LABEL[field]
+        notes.append(f"{subject}，{title}比{_winning_names(rows, next_ids)}{direction} {margin.normalize():f} {UNIT[field]}。")
         for row in rows:
             if row["alternative_id"] in winners:
                 row["reasons"].append(f"{LABEL[field]}{'并列' if len(winners)>1 else ''}占优。")
@@ -222,7 +257,7 @@ def _winning_names(rows, ids):
 def _single_candidate(row, rows, values, fields, limits, priorities):
     """Explain the actual decision boundary using only readings already attached to row facts."""
     readings = values[row["alternative_id"]]
-    support = "，".join(f"{LABEL[field]} {readings[field].amount.normalize():f} {UNIT[field]}"
+    support = "，".join(f"{_field_label(field, readings[field])} {readings[field].amount.normalize():f} {UNIT[field]}"
                        for field in fields if field in limits or field in priorities[:1])
     detail = f"这款的{support}。" if support else ""
     others = [r for r in rows if r["state"] == "excluded"]
@@ -235,6 +270,8 @@ def _single_candidate(row, rows, values, fields, limits, priorities):
 
 
 _CHECK_BEFORE_BUYING = {
+    "cpu_efficiency": "同功耗跑分只反映测试样机表现，不能据此推断整机续航或持续性能。",
+    "gpu_efficiency": "图形跑分不等于游戏帧率，长时间游玩还需核对实机散热与帧率记录。",
     "ram": "如果你常在多个应用间切换，建议用常用应用试一次后台切换，仅凭运存大小无法保证应用不重载。",
     "storage": "如果经常拍视频，先看旧设备已用空间，再预留拍摄和更新所需的余量。",
     "carry": "如果经常单手使用，建议带上常用保护壳试握，先确认重量差是否值得加价。",
@@ -244,7 +281,7 @@ _CHECK_BEFORE_BUYING = {
 }
 
 
-def decide_purchase(result, audit, quotes, intent, now=None):
+def decide_purchase(result, audit, quotes, intent, now=None, *, jd_quotes=()):
     """Produce a read-only recommendation. Inputs are wire snapshots from the same run."""
     now = now or datetime.now(timezone.utc)
     if now.tzinfo is None:
@@ -257,18 +294,25 @@ def decide_purchase(result, audit, quotes, intent, now=None):
     priorities = list(dict.fromkeys(f for f in intent["priorities"] if f in LABEL and f not in intent["excluded"]))
     fields = list(dict.fromkeys([*limits, *priorities]))
     declared = {_key(ref) for ref in result["evidence_refs"]}
+    validate_bindings(result, jd_quotes)
+    observations = {q["alternative_id"]: q for q in jd_quotes}
     rows, values, gaps = [], {}, []
     for alt in result["alternatives"]:
         aid = alt["alternative_id"]
         data = values[aid] = {}
+        checked = None
         if len(alt["items"]) == 1 and alt["items"][0]["quantity"] == 1:
             data.update({k: _capacity(result, aid, k, declared) for k in ("storage", "ram")})
             if "price" in fields:
                 data["price"] = _price(audit["groups"], aid, alt["items"][0]["product_id"], quotes, data, declared, now)
+            if aid in observations:
+                checked = _apply_device_reading(alt, observations[aid], data, now)
             for field in ("carry", "battery", "charging"):
                 if field in fields:
                     data[field] = _measurement(audit["groups"], aid, field, declared)
         rows.append(_screen(alt, fields, limits, data))
+        if checked:
+            rows[-1]["jd_quote"] = checked
 
     def report(status, summary, detail=""):
         if priorities and status in ("recommend", "tradeoff", "insufficient"):
@@ -284,6 +328,15 @@ def decide_purchase(result, audit, quotes, intent, now=None):
     remaining = [r for r in rows if r["state"] == "eligible"]
     if not remaining:
         return report("no_match", "现有候选均未满足硬条件。", "可放宽一项限制再比较，或选择其他配置。")
+    # Establish common board power after hard filtering. An excluded product must
+    # neither determine the chosen point nor create an irrelevant coverage gap.
+    eligible = {r["alternative_id"]: r for r in remaining}
+    for field in priorities:
+        if field not in SUITES:
+            continue
+        for aid, reading in chip_readings(result, audit, declared, field, set(eligible)).items():
+            item = values[aid][field] = Reading(**reading)
+            eligible[aid]["facts"].append(dict(field=field, display=item.display(field), evidence_refs=item.refs))
     for field in fields:
         entries = [values[r["alternative_id"]].get(field) for r in remaining]
         contexts = {entry.context for entry in entries if entry and entry.context is not None}
@@ -294,17 +347,26 @@ def decide_purchase(result, audit, quotes, intent, now=None):
             action, text = NEXT[field]
             if entry and field == "price":
                 text = "报价条件或配置尚未对齐，不能把价差当优惠"
+            if field == "price" and (row.get("jd_quote") or {}).get("status") == "conditional":
+                action, text = "ask", "请先核实京东优惠资格与实际应付金额"
             if entry and field in ("battery", "charging"):
                 text = f"{LABEL[field]}目前仅供样机参考，需核对测试条件"
+            if entry and field in SUITES:
+                action = "media"
+                text = f"{LABEL[field]}目前仅供参考，需同一版本、同一子项和相同功耗的原始采样点"
             row["reasons"].append(text + "。")
             row["state"] = "pending"
             gaps.append(dict(alternative_id=row["alternative_id"], field=field, action=action,
                              message=f"{_name(row)} · {text}。"))
 
     caveat = "仅按采集时公开标价筛选，优惠资格和结算金额需另行确认。" if "price" in fields else ""
+    if any((r.get("jd_quote") or {}).get("status") in ("usable", "conditional") for r in rows):
+        caveat = "京东读数来自本轮确认的页面，优惠资格待核实，不作为最低价依据。"
     leaders, notes = _compare(remaining, values, priorities)
     if gaps:
-        return report("insufficient", f"先核对{LABEL[gaps[0]['field']]}，缺项可能改变选择。", "".join(notes[:2]) + caveat)
+        first = gaps[0]
+        subject = "优惠资格与应付金额" if (first["field"], first["action"]) == ("price", "ask") else LABEL[first["field"]]
+        return report("insufficient", f"先核对{subject}，缺项可能改变选择。", "".join(notes[:2]) + caveat)
     if len(remaining) == 1:
         row = remaining[0]
         detail = _single_candidate(row, rows, values, fields, limits, priorities)

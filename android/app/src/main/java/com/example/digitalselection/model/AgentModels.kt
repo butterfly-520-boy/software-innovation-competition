@@ -15,7 +15,8 @@ data class ShoppingIntent(val budget: String?, val minStorage: Int?, val minRam:
                           val clarifications: List<String>, val interpretation: String)
 data class ShoppingFact(val field: String, val display: String, val refs: List<EvidenceRef>)
 data class ShoppingRow(val alternativeId: String, val label: String, val state: String,
-                       val reasons: List<String>, val facts: List<ShoppingFact>)
+                       val reasons: List<String>, val facts: List<ShoppingFact>,
+                       val jdQuote: AgentQuoteReview? = null)
 data class ShoppingGap(val alternativeId: String, val field: String, val action: String, val message: String)
 data class ShoppingDecision(val resultId: String, val intent: ShoppingIntent, val status: String,
                             val summary: String, val tradeoff: String, val rows: List<ShoppingRow>,
@@ -30,6 +31,9 @@ internal fun AgentJob.decisionFor(result: AnalysisResult): ShoppingDecision? {
     val ids = result.alternatives.map { it.id }.toSet()
     if (report.rows.size != ids.size || report.rows.map { it.alternativeId }.toSet() != ids ||
         report.gaps.any { it.alternativeId !in ids }) return null
+    if (report.rows.any { row -> row.jdQuote?.quote?.let { quote ->
+            result.alternatives.none { it.id == row.alternativeId && quote.matches(it) }
+        } == true }) return null
     if (report.rows.any { row -> row.label != result.label(row.alternativeId) || row.facts.any { fact ->
             fact.refs.isEmpty() || !result.declaredEvidence.containsAll(fact.refs)
         } }) return null

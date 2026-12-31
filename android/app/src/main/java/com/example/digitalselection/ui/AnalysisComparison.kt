@@ -34,7 +34,8 @@ internal fun LazyListScope.comparisonItems(
         item(key = "comparison_assistant") {
             ComparisonAssistant(result, controller.agent, !state.busy && !state.screenshotBusy,
                 chooseEvidence, onPrice = { nav.resultTab = 3 }, onLink = { dialogs.showAgentLink = true },
-                onScreenshot = images.openPicker, onReload = controller::resume) {
+                onScreenshot = images.openPicker, onReload = controller::resume,
+                observations = state.observedJdPrices) {
                 BuyingAdvice(result, state, controller, purchaseAdviceCache, chooseEvidence) {
                     nav.openAgent()
                 }

@@ -1,12 +1,22 @@
 """Deterministic identity baseline. Product family rules, not a product catalogue."""
 from dataclasses import dataclass,field,asdict
 import re,unicodedata
+from .product_families import family_matches, is_accessory, model_text, extra_phone_matches
 
-VERSION='identity-rules-1.4.0'
+VERSION='identity-rules-1.5.1'
 BRANDS={'sony':('Sony',('sony','索尼')),'apple':('Apple',('apple','苹果','iphone','ipad','macbook','airpods')),
         'xiaomi':('Xiaomi',('xiaomi','小米','redmi','红米')),'samsung':('Samsung',('samsung','三星','galaxy')),
         'canon':('Canon',('canon','佳能')),'nikon':('Nikon',('nikon','尼康')),'huawei':('Huawei',('huawei','华为')),
-        'lenovo':('Lenovo',('lenovo','联想')),'asus':('ASUS',('asus','华硕')),'dell':('Dell',('dell','戴尔')),
+        'lenovo':('Lenovo',('lenovo','联想','小新','拯救者','thinkbook','thinkpad','来酷','lecoo')),
+        'asus':('ASUS',('asus','华硕','天选','灵耀','无畏')),'dell':('Dell',('dell','戴尔')),
+        'mechrevo':('机械革命',('机械革命','mechrevo')), 'machenike':('机械师',('机械师','machenike')),
+        'acer':('Acer',('acer','宏碁')), 'eben':('E人E本',('e人e本',)),
+        'iflytek':('科大讯飞',('科大讯飞','讯飞','iflytek')),
+        'baseus':('倍思',('倍思','baseus')), 'jbl':('JBL',('jbl',)),
+        'edifier':('漫步者',('漫步者','edifier')), 'sanag':('SANAG',('塞那','sanag')),
+        'weilide':('唯立德',('唯立德',)), 'insta360':('Insta360',('insta360','影石')),
+        'iqoo':('iQOO',('iqoo',)), 'realme':('realme',('realme','真我')),
+        'redmagic':('REDMAGIC',('红魔','redmagic')), 'nubia':('nubia',('努比亚','nubia')),
         'dji':('DJI',('dji','大疆','osmo')),
         'honor':('Honor',('honor','荣耀')),'oppo':('OPPO',('oppo',)),
         'vivo':('vivo',('vivo',)),'oneplus':('OnePlus',('oneplus','一加')),
@@ -16,11 +26,15 @@ BRANDS={'sony':('Sony',('sony','索尼')),'apple':('Apple',('apple','苹果','ip
 # unsupported suffix to the cheaper base model, or use a list of pre-seeded SKUs.
 PHONE_FAMILIES = {
     'samsung': (r'Samsung|三星', r'(?:Galaxy\s*)?([SA]\s*\d{2})', 'Galaxy ', r'Ultra|Edge|FE|Plus|\+'),
-    'huawei': (r'Huawei|华为', r'((?:Mate|Pura|Nova|P)\s*\d{1,3})', '', r'Pro\s*\+|Pro|Ultra|Plus|RS'),
-    'honor': (r'Honor|荣耀', r'(Magic\s*\d{1,2})', 'Honor ', r'Pro|Ultimate|至臻版'),
-    'oppo': (r'OPPO', r'(Find\s*X\s*\d{1,2})', 'OPPO ', r'Ultra|Pro|Plus|s'),
-    'vivo': (r'vivo', r'(X\s*\d{2,3})', 'vivo ', r'Pro\s*mini|Pro|Ultra|Plus|s'),
-    'oneplus': (r'OnePlus|一加', r'(\d{1,2})', 'OnePlus ', r'Pro|Ultra|[TRs]'),
+    'huawei': (r'Huawei|华为', r'((?:Mate\s*X?|Pura|Nova|P|畅享)\s*\d{1,3})', '', r'Pro\s*(?:Max|\+)|Pro|Ultra|Plus|RS'),
+    'honor': (r'Honor|荣耀', r'(Magic\s*\d{1,2}|\d{3}|Win|GT)', 'Honor ', r'Pro|Ultimate|至臻版|RT'),
+    'oppo': (r'OPPO', r'((?:Find\s*X|Reno)\s*\d{1,2}s?)', 'OPPO ', r'Ultra|Pro\s*\+|Pro|Plus'),
+    'vivo': (r'vivo', r'([XS]\s*\d{2,3}s?)', 'vivo ', r'Pro\s*mini|Pro|Ultra|Plus'),
+    'oneplus': (r'OnePlus|一加', r'((?:Ace\s*)?\d{1,2})', 'OnePlus ', r'Pro|Ultra|[TRs]|至尊版'),
+    'iqoo': (r'iQOO', r'((?:Neo|Z)?\s*\d{1,2})', 'iQOO ', r'Pro\s*\+|Pro|Turbo\s*\+|Turbo|Ultra|[Ts]'),
+    'realme': (r'realme|真我', r'((?:GT|Neo)\s*\d{1,2})', 'realme ', r'Pro\s*\+|Pro|Ultra'),
+    'redmagic': (r'红魔|RedMagic', r'(\d{1,2}s?)', 'REDMAGIC ', r'Pro\s*\+|Pro|Ultra'),
+    'nubia': (r'努比亚|nubia', r'(Z\s*\d{1,2})', 'nubia ', r'Ultra|Pro'),
     'google': (r'Google|谷歌', r'(?:Pixel\s*)?(\d{1,2})', 'Pixel ', r'Pro\s*(?:XL|Fold)|Pro|XL|a'),
 }
 
@@ -29,14 +43,19 @@ def phone_models(brand, text):
     prefix, family, label, variants = PHONE_FAMILIES[brand]
     if not re.search(rf'(?<![a-z])(?:{prefix})', text, re.I):
         text = BRANDS[brand][0] + ' ' + text
+    if brand == 'huawei':
+        text = re.sub(r'(Mate\s*X\d+)\s*典藏版',r'\1 Collector',text,flags=re.I)
+        variants += r'|Collector'
     pattern = (rf'(?<![a-z])(?:{prefix})\s*{family}\s*({variants})?'
-               rf'(?![a-z0-9+]|\s*[/／]?\s*(?:版|至尊|典藏|尊享|Ultra|Pro|Plus|Max|mini|Edge|FE\b|Fold|Flip|Lite|SE\b))')
+               rf'(?![a-z0-9+]|\s*[/／]?\s*(?:版|至尊|典藏|尊享|至臻版|青春版|Ultra|Pro|Plus|Max|mini|Edge|FE\b|Fold|Flip|Lite|SE\b|Turbo|RT\b|RSR?|Air\b))')
     for hit in re.finditer(pattern, text, re.I):
         base = re.sub(r'\s+', '', hit[1]).upper()
         base = re.sub(r'^(MATE|PURA|NOVA|MAGIC|FIND)', lambda m: m[0].title() + ' ', base)
+        base = re.sub(r'^(ACE|NEO|RENO)', lambda m: m[0].title() + ' ', base)
         suffix = re.sub(r'\s+', ' ', hit[2] or '').title()
         suffix = {'+':'Plus', 'Pro +':'Pro+', 'Fe':'FE', 'Rs':'RS', 'Pro Xl':'Pro XL', 'Proxl':'Pro XL',
-                  'Profold':'Pro Fold','Promini':'Pro Mini'}.get(suffix, suffix)
+                  'Profold':'Pro Fold','Promini':'Pro Mini','Promax':'Pro Max','Rt':'RT',
+                  'Collector':'典藏版','Turbo +':'Turbo+'}.get(suffix, suffix)
         yield label + base + (suffix if len(suffix)==1 else ' '+suffix if suffix else '')
 
 
@@ -68,11 +87,14 @@ def capacity_gb(amount, unit):
 
 def capacity_attributes(title):
     text = unicodedata.normalize("NFKC", title or "")
-    text = re.sub(r"(?:一加|OnePlus)\s*\d{1,2}T(?![a-z])", "", text, flags=re.I)
+    text = re.sub(r"(?:一加|OnePlus|小米|Xiaomi|iQOO)\s*(?:Ace\s*)?\d{1,2}T(?![a-z])", "", text, flags=re.I)
     text = re.sub(r"(?<!\d)(\d{2,4})\s*/\s*(\d{2,4})\s*(GB|G)(?![a-z])", r"\1\3/\2\3", text, flags=re.I)
-    # Remove memory expansion before reading RAM, including its advertised virtual capacity.
-    text = re.sub(r"(?:虚拟|扩展)\s*(?:运行内存|内存|RAM)?\s*[:：]?\s*\d+\s*(?:GB|G)|"
-                  r"\d+\s*(?:GB|G)\s*(?:虚拟内存|内存扩展|扩展内存)", "", text, flags=re.I)
+    # Chip suffixes like Snapdragon 780G are not storage capacity.
+    text = re.sub(r"(?:高通(?:骁龙)?|骁龙|Snapdragon)\s*\d{3,4}\s*G(?:\s*\+)?(?![a-z\d])", " ", text, flags=re.I)
+    # Remove labelled virtual memory first. A suffix matcher could otherwise
+    # swallow the preceding real 256GB in "8+256GB 扩展内存 8GB".
+    text = re.sub(r"(?:虚拟|扩展)\s*(?:运行内存|内存|RAM)?\s*[:：]?\s*\d+\s*(?:GB|G)", " ", text, flags=re.I)
+    text = re.sub(r"\d+\s*(?:GB|G)\s*(?:虚拟内存|内存扩展|扩展内存)", " ", text, flags=re.I)
     # Data plans, free cloud subscriptions and bundled memory cards are not ROM.
     text = re.sub(rf"(?:云空间|云存储|网盘|流量|存储卡|内存卡)\s*[:：]?\s*{CAPACITY}|"
                   rf"{CAPACITY}\s*(?:云空间|云存储|网盘|流量|存储卡|内存卡)", "", text, flags=re.I)
@@ -139,20 +161,37 @@ def identify(title,brand=None,category=None,model_hint=None,source_kind='retaile
     text=re.sub(r'苹果\s*(?=\d{1,2}\s*(?:Pro|Plus|Mini|e|手机|$))','苹果 iPhone ',text,flags=re.I)
     text=re.sub(r'(Sony)(?=A\d)',r'\1 ',text,flags=re.I)
     explicit=unicodedata.normalize('NFKC',brand or '').lower()
+    result=Identity(category=category,scope='model' if source_kind=='manufacturer' else 'listing')
+    if is_accessory(text):
+        result.category='accessory';result.reasons=['标题描述配件，不能按其适用机型当成整机。'];return result
+    text = model_text(text)
+    # The OEM often appears twice in bilingual JD listings.
+    text = re.sub(r'(华为|小米|荣耀|一加|真我|三星|联想)\s*\((?:HUAWEI|MI|HONOR|OnePlus|realme|Samsung|Lenovo)\)',
+                  r'\1 ', text, flags=re.I)
+    text = re.sub(r'(?i)\bvivo\s*(?=iQOO)', '', text)
+    text = re.sub(r'(?i)\bOPPO\s*(?=一加|OnePlus)', '', text)
+    if explicit == "vivo" and re.search("iqoo", text, re.I):
+        explicit = "iqoo"
+    if explicit == "oppo" and re.search("一加|oneplus", text, re.I):
+        explicit = "oneplus"
     candidates=[b for b,(label,aliases) in BRANDS.items() if any(a in explicit for a in aliases)] if explicit else []
     if not candidates: candidates=[b for b,(label,aliases) in BRANDS.items() if any(a in text.lower() for a in aliases)]
-    result=Identity(category=category,scope='model' if source_kind=='manufacturer' else 'listing')
     if len(set(candidates))!=1:
         result.reasons=['品牌缺失或出现多个品牌，未自动匹配官网。'];return result
     brand_key=candidates[0];result.brand=BRANDS[brand_key][0]
-    if re.search(r'手机壳|保护壳|贴膜|替换耳垫|屏幕总成|适用.+(?:保护套|外壳|充电器|数据线|钢化膜)',text):
-        result.category='accessory';result.reasons=['标题描述配件，不能按其适用机型当成整机。'];return result
-    models={}
+    models={code:(name,cat) for code,name,cat in family_matches(brand_key,text)}
+    models.update({code:(name,cat) for code,name,cat in extra_phone_matches(brand_key,text)})
+    # Do not confuse an alias such as ILCE-7M4/A7M4 or a regulatory ID
+    # pair A1234/A2345 with a list of selectable product generations.
+    if re.search(r'(?:\d|Pro|Ultra|Max)\s*/\s*(?:Pro|Ultra|Max|Plus|Mini|Lite|SE\b|Air\b|[a-z]*\d{1,3}(?![a-z0-9]|\s*[gt]b?(?![a-z])))',text,re.I):
+        result.status='ambiguous';result.reasons=['标题可能包含多个型号，需确认所选机型。'];return result
     if brand_key=='apple':
         if re.search(r'\biPhone\s+Air\b',text,re.I):models['iphoneair']=('iPhone Air','phone')
         if re.search(r'iPhone\s*\d+\s*Pro\s*[/／]\s*(?:Pro\s*)?Max',text,re.I):
             result.status='ambiguous';result.reasons=['标题同时描述Pro和Pro Max，需确认所选机型。'];return result
-        for m in re.finditer(r'(?<![A-Za-z0-9])iPhone\s*(\d{1,2})(e|\s*(?:Pro\s*Max|Pro|Plus|mini))?(?=\d+\s*(?:GB|TB|G|T)(?![A-Za-z])|[^A-Za-z0-9]|$)',text,re.I):
+        for m in re.finditer(r'(?<![A-Za-z0-9])iPhone\s*(\d{1,2})(e|\s*(?:Pro\s*Max|Pro|Plus|mini))?'
+                             r'(?=\d+\s*(?:GB|TB|G|T)(?![A-Za-z])|[^A-Za-z0-9+]|$)'
+                             r'(?!\s*(?:Pro|Plus|Max|mini|Ultra|Lite|Air|SE\b|Fold|青春版|典藏版))',text,re.I):
             suffix=re.sub(r'\s+',' ',(m.group(2) or '').strip()).title()
             name='iPhone '+m.group(1)+((' '+suffix) if suffix and suffix.lower()!='e' else suffix.lower())
             models[key(name)]=(name,'phone')
@@ -164,7 +203,7 @@ def identify(title,brand=None,category=None,model_hint=None,source_kind='retaile
         normalized=re.sub(r'小米','Xiaomi ',normalized,flags=re.I)
         if not re.search(r'\b(?:Redmi|Xiaomi)',normalized,re.I):
             normalized=('Redmi ' if any(a in explicit for a in ('redmi','红米')) else 'Xiaomi ')+normalized
-        for found in re.finditer(r'\b(Redmi|Xiaomi)\s*((?:(?:K|Note|Turbo)\s*)?\d{1,3})(\s*(?:Pro\s*Max|Pro\s*\+|Pro|Plus|Ultra|Max|至尊版))?(?=\d+\s*(?:GB|G)|[^A-Za-z0-9]|$)',normalized,re.I):
+        for found in re.finditer(r'(?<![a-z])(Redmi|Xiaomi)\s*((?:(?:K|Note|Turbo)\s*)?\d{1,3}(?:[st](?!b))?)(\s*(?:Pro\s*Max|Pro\s*\+|Pro|Plus|Ultra|Max|至尊版))?(?=\d+\s*(?:GB|G)|[^A-Za-z0-9+]|$)(?!\s*(?:Pro|Ultra|Max|Lite|典藏|青春版|至尊版))',normalized,re.I):
             family=re.sub(r'\s+',' ',found.group(1)+' '+found.group(2)).strip()
             suffix=re.sub(r'\s+',' ',(found.group(3) or '').strip())
             suffix='Ultra' if suffix=='至尊版' else suffix.title()
@@ -172,7 +211,9 @@ def identify(title,brand=None,category=None,model_hint=None,source_kind='retaile
             models[key(name.replace('+', 'Plus'))]=(name,'phone')
     elif brand_key in PHONE_FAMILIES:
         for name in phone_models(brand_key, text):
-            models[key(name.replace('+', 'Plus'))]=(name,'phone')
+            code = key(name.replace('+', 'Plus').replace('至尊版', 'Ultra').replace('典藏版', 'Collector')
+                           .replace('至臻版','Ultimate').replace('畅享', 'Enjoy'))
+            models[code]=(name,'phone')
     elif brand_key=='canon':
         for found in re.finditer(r'(?<![A-Za-z0-9])EOS\s*R\s*(\d{1,2})(?:\s*(C|Mark\s+[IVX]+))?(?![A-Za-z0-9])',text,re.I):
             name='EOS R'+found.group(1)+(' '+found.group(2).upper() if found.group(2) else '')
@@ -205,7 +246,7 @@ def identify(title,brand=None,category=None,model_hint=None,source_kind='retaile
         for m in re.finditer(r'(?<![A-Za-z0-9])(?:Alpha\s*|A)(\d+)([RS])?\s*(VIII|VII|VI|IV|III|II|V|I)(?![A-Za-z0-9])',text,re.I):
             roman=m.group(3).upper();numbers={'I':1,'V':5,'X':10};value=sum(-numbers[c] if i+1<len(roman) and numbers[c]<numbers[roman[i+1]] else numbers[c] for i,c in enumerate(roman))
             name='ILCE-'+m.group(1)+(m.group(2) or '').upper()+('M'+str(value) if value>1 else '');models[key(name)]=(name,'camera')
-    if model_hint and not models:
+    if model_hint and not models and not re.search(r'典藏|尊享|至尊|版|Lite|Ultra|Pro\s*Max|[\d]\s*/\s*\d', text, re.I):
         name=str(model_hint).strip()
         if re.search(r'[A-Za-z]',name) and re.search(r'\d',name): models[key(name)]=(name[:150],category or 'unclassified')
     if len(models)!=1:
@@ -213,13 +254,23 @@ def identify(title,brand=None,category=None,model_hint=None,source_kind='retaile
             result.attributes.update(capacity_attributes(text))
         result.status='ambiguous' if len(models)>1 else 'unresolved';result.reasons=['发现多个型号，需确认分析对象。' if models else '型号信息不足，未按相似标题匹配。'];return result
     model_key,(model,cat)=next(iter(models.items()));result.model_key=brand_key+':'+model_key;result.model=model;result.category=cat;result.status='identified'
-    if cat in ('phone','tablet','laptop'):
+    if cat in ('phone','tablet','laptop') or (cat=='camera' and brand_key=='dji' and 'Nano' in model):
         model_numbers={m.group(1).upper() for m in re.finditer(r'(?<![A-Za-z0-9])(A\d{4})(?![A-Za-z0-9])',text,re.I)}
         if len(model_numbers)==1:result.attributes['model_number']=next(iter(model_numbers))
         elif model_numbers:result.attributes['model_number_status']='ambiguous'
         # Catalogue rows may contain just "13T" with a separate OnePlus label.
-        capacity_text = result.brand+' '+text if brand_key=='oneplus' else text
+        capacity_text = result.brand+' '+text if brand_key in ('oneplus', 'xiaomi','iqoo') else text
         result.attributes.update(capacity_attributes(capacity_text))
+        if cat == "laptop" and "ram_gb" not in result.attributes and "ram_status" not in result.attributes:
+            # Notebook listings also use "16G 1T". Ignore graphics memory and CPU model suffixes.
+            pairs = set(re.findall(r"(?<![a-z\d.])(\d{1,2})\s*GB?\s+(\d{1,4})\s*(TB?|GB?)(?![a-z])",
+                                   capacity_text, re.I))
+            sizes = {int(ram) for ram, disk, unit in pairs if 5 < int(ram) <= 64
+                     and str(capacity_gb(disk,unit)) == result.attributes.get("storage_gb")}
+            if len(sizes) == 1:
+                result.attributes["ram_gb"] = str(sizes.pop())
+            elif len(sizes) > 1:
+                result.attributes["ram_status"] = "ambiguous"
         if any(result.attributes.get(field) == 'ambiguous' for field in ('ram_status','storage_status')):
             result.reasons.append('标题含多个内存或存储规格，未自动选择。')
     regions=[v for pattern,v in [(r'国行|中国大陆版','china'),(r'港版','hong_kong'),(r'美版','us'),(r'日版','japan')] if re.search(pattern,text)]

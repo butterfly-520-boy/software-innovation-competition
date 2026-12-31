@@ -3,7 +3,7 @@ package com.example.digitalselection.data
 import com.example.digitalselection.model.*
 import com.google.gson.JsonObject
 
-private val priorities = setOf("price","carry","charging","battery","storage","ram")
+private val priorities = setOf("price","carry","charging","battery","storage","ram","cpu_efficiency","gpu_efficiency")
 
 internal fun parseShopping(data: JsonObject, resultId: String): ShoppingDecision {
     try {
@@ -43,9 +43,21 @@ internal fun parseShopping(data: JsonObject, resultId: String): ShoppingDecision
                     require(refs.isNotEmpty())
                     ShoppingFact(fact.choice("field", priorities), fact.text("display"), refs.distinct())
                 }
-                require(facts.size <= 6)
+                require(facts.size <= 8)
+                val jd = get("jd_quote")?.takeUnless { it.isJsonNull }?.asJsonObject?.let { raw ->
+                    with(raw) {
+                        val confirmation = getAsJsonPrimitive("confirmed")
+                        require(confirmation.isBoolean && confirmation.asBoolean)
+                        val quote = AgentQuote(text("alternative_id"), text("product_id"),
+                            get("variant_id")?.takeUnless { it.isJsonNull }?.let { text("variant_id") },
+                            text("amount"), text("kind"), text("observed_at"),
+                            requireNotNull(optionalInt("storage_gb")), optionalInt("ram_gb"))
+                        AgentQuoteReview(quote, choice("status", setOf("usable","conditional","expired","unverified")), text("note"))
+                    }
+                }
+                require(jd == null || jd.quote.alternativeId == text("alternative_id"))
                 ShoppingRow(text("alternative_id"), text("label"), choice("state", setOf("eligible","pending","excluded")),
-                    texts("reasons"),facts)
+                    texts("reasons"),facts,jd)
             }
         }
         val gaps = data.getAsJsonArray("gaps").map { raw ->
@@ -56,7 +68,7 @@ internal fun parseShopping(data: JsonObject, resultId: String): ShoppingDecision
         }
         val ids = rows.map { it.alternativeId }.toSet()
         require(rows.size <= 6 && ids.size == rows.size && ids.none { it.isBlank() })
-        require(gaps.size <= 36 && gaps.all { it.alternativeId in ids })
+        require(gaps.size <= 48 && gaps.all { it.alternativeId in ids })
         val status = data.choice("status",setOf("recommend","tradeoff","insufficient","no_match","clarify"))
         require(status != "recommend" || rows.any { it.state == "eligible" })
         return ShoppingDecision(resultId, intent, status, data.text("summary"),

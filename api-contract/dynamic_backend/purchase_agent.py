@@ -8,6 +8,7 @@ from .discovery import INDEXES
 from .purchase_decision import LABEL, decide_purchase
 from .purchase_intent import parse_intent, has_semantic_hints, enrich_intent
 from .common import BackendError
+from .jd_observations import rebind
 
 LOOKUP = {"media": "discover_media_tests", "official": "discover_official_sources"}
 ACTION = {"media": "查询媒体实测", "official": "查找厂商规格", "price": "刷新公开报价"}
@@ -40,6 +41,9 @@ def _routes(result, decision, products, task, quotes):
         product = products[pid]
         family = (product["brand"], product["category_id"])
         if action == "price":
+            row = next(r for r in decision["rows"] if r["alternative_id"] == aid)
+            if (row.get("jd_quote") or {}).get("status") in ("usable", "conditional"):
+                continue  # a public page cannot resolve a personal eligibility condition
             # A different capacity or an unverified discount needs human input, not another refresh.
             fresh = any(q["product_id"] == pid and q["freshness"] == "fresh_snapshot" and
                         q["selection"] == "single_offer" for q in quotes)
@@ -145,7 +149,8 @@ def run_purchase(executor, job, owner, deadline):
     text = "、".join(LABEL[f] for f in intent["priorities"]) or "只核对明确条件"
     announce("interpret_goal", ("模型辅助理解" if intent["interpretation"] == "model_assisted" else "规则解析")
              + " · " + text)
-    decision = decide_purchase(result, audit, quotes, intent)
+    confirmed = job.get("jd_quotes", [])
+    decision = decide_purchase(result, audit, quotes, intent, jd_quotes=confirmed)
     initial = _fingerprint(result)
     before = {(g["alternative_id"],g["field"]) for g in decision["gaps"]}
     previous_facts = {(row["alternative_id"], f["field"]) for row in decision["rows"] for f in row["facts"]}
@@ -191,7 +196,7 @@ def run_purchase(executor, job, owner, deadline):
         outcome = executor.execute_tool(job, owner, "refresh_analysis", {}, deadline)
         announce("refresh_analysis", outcome["message"])
         task, result, audit, quotes = snapshot()
-        decision = decide_purchase(result, audit, quotes, intent)
+        decision = decide_purchase(result, audit, quotes, intent, jd_quotes=rebind(result, confirmed))
         if initial != _fingerprint(result):
             decision = decide_purchase(result, audit, quotes, {**intent, "clarifications":["刷新后候选发生变化。"]})
             intent["clarifications"].append("刷新后型号或配置发生变化，请确认候选再比较。")

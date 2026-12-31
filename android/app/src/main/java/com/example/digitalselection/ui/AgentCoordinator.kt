@@ -36,14 +36,27 @@ class AgentCoordinator(private val api:ShoppingApi,private val scope:CoroutineSc
         scope.launch { try { val model=api.agentModel();if(epoch==expected)mutable.update { it.copy(model=model,error=null) } }
             catch(e:CancellationException){throw e} catch(e:Exception){if(epoch==expected)mutable.update { it.copy(error="模型服务尚未就绪，请在电脑启动离线模型。") }} }
     }
-    fun start(result:AnalysisResult,goal:String,quick:Boolean,purchase:Boolean=false) {
+    fun start(result:AnalysisResult,goal:String,quick:Boolean,purchase:Boolean=false,
+              confirmedQuotes:List<AgentQuote> = emptyList()) {
         if(result.taskId!=taskId || state.value.job?.active==true || state.value.loading ||
             goal.isBlank() || goal.length > 300 || (purchase && result.mode != "live"))return
+        if (confirmedQuotes.isNotEmpty()) {
+            val now = java.time.Instant.now()
+            if (!purchase || confirmedQuotes.any { quote ->
+                    result.alternatives.none(quote::matches) || !freshQuoteAt(quote.observedAt, now)
+                }) {
+                mutable.update { it.copy(error="京东报价已失效或商品已变化，请重新核价。") }
+                return
+            }
+        }
         watch?.cancel();val expected=++epoch;val key=UUID.randomUUID().toString()
         mutable.update { it.copy(loading=true,error=null,job=null) }
         watch=scope.launch { try {
-            val started = if (purchase) api.startPurchaseAgent(result.taskId,result.id,goal.trim(),key)
-                else api.startAgent(result.taskId,result.id,goal,quick,key)
+            val started = when {
+                confirmedQuotes.isNotEmpty() -> api.startPurchaseAgent(result.taskId,result.id,goal.trim(),key,confirmedQuotes)
+                purchase -> api.startPurchaseAgent(result.taskId,result.id,goal.trim(),key)
+                else -> api.startAgent(result.taskId,result.id,goal,quick,key)
+            }
             if (started.baseResultId != result.id || started.mode != (if (purchase) "purchase" else "audit"))
                 throw ContractException("任务版本或模式不匹配，请重新读取。")
             follow(result.taskId,started,expected)

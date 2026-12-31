@@ -5,6 +5,7 @@ from html.parser import HTMLParser
 from http.client import HTTPException
 import re
 from urllib.parse import urlencode, urljoin, urlsplit
+from redis.exceptions import RedisError
 
 from .agent_model import AgentModel, ModelFailure
 from .identification import identify, key
@@ -107,6 +108,43 @@ class RankingCards(HTMLParser):
             self.link_text.append(data)
 
 
+def _board_key(backend, sku):
+    return f"{backend.settings.namespace}:jd-public-board:{sku}"
+
+
+def _remember_board(backend, category, url, records):
+    """Cache just a public index pointer. Neither a title nor a price is trusted from Redis."""
+    if getattr(backend, "redis", None) is None or not hasattr(backend, "settings"):
+        return
+    path = urlsplit(url).path
+    if not JD_RANK_PATH.fullmatch(path):
+        return
+    try:
+        with backend.redis.pipeline(transaction=False) as pipe:
+            for record in records:
+                pipe.setex(_board_key(backend, record["sku"]), 1800, category + "|" + path)
+            pipe.execute()
+    except (RedisError, OSError):
+        pass
+
+
+def _recent_boards(backend, skus):
+    if getattr(backend, "redis", None) is None or not hasattr(backend, "settings"):
+        return []
+    try:
+        keys = [_board_key(backend, sku) for sku in skus if re.fullmatch(r"[0-9]{6,16}", sku)]
+        pointers = backend.redis.mget(keys) if keys else []
+    except (RedisError, OSError):
+        return []
+    matches = []
+    for item in pointers:
+        if isinstance(item, str):
+            category, _, path = item.partition("|")
+            if category in CATEGORY_TITLES and JD_RANK_PATH.fullmatch(path):
+                matches.append((category, "", path.removeprefix("/phb/").removesuffix(".html")))
+    return list(dict.fromkeys(matches))[:6]
+
+
 def jd_catalog(backend, force=False, page=1):
     def fetch(url, bypass):
         artifact = backend.fetch_public(url, force=bypass, max_age_seconds=300)
@@ -118,28 +156,52 @@ def jd_catalog(backend, force=False, page=1):
         category, label, source_key = entry
         url = f"https://www.jd.com/phb/{source_key}.html"
         reply = {"id": category, "label": label, "source_url": url, "collected_at": None, "products": []}
-        has_more = False
+        additional = [f"/phb/{key}.html" for key in EXTRA_PUBLIC_BOARDS.get(category, ())]
         try:
             parser, observed = fetch(url, force and page == 1)
-            additional = [f"/phb/{key}.html" for key in EXTRA_PUBLIC_BOARDS.get(category, ())]
-            additional += [path for path, name in parser.links.items()
-                           if CATEGORY_TITLES[category].search(name) and not ACCESSORIES.search(name)]
-            pages = list(dict.fromkeys(path for path in additional if path != urlsplit(url).path))
-            has_more = page <= len(pages)
-            if page > 1:
-                position = page - 2
-                if position >= len(pages):
-                    return reply, has_more
-                url = "https://www.jd.com" + pages[position]
-                reply["source_url"] = url
-                parser, observed = fetch(url, force)
-            reply["products"] = [r for r in parser.records.values() if r.get("title") and
-                                 (page == 1 or (CATEGORY_TITLES[category].search(r["title"]) and
-                                                not ACCESSORIES.search(r["title"][:28])))]
-            if reply["products"]:
-                reply["collected_at"] = observed
-        except (OSError, ValueError, SourceFailure):
-            pass
+        except (OSError, ValueError, HTTPException, SourceFailure):
+            parser, observed = RankingCards(), None
+
+        def children(board):
+            return [path for path, name in board.links.items()
+                    if CATEGORY_TITLES[category].search(name) and not ACCESSORIES.search(name)]
+
+        def eligible(board, primary=False):
+            return [r for r in board.records.values() if r.get("title") and
+                    not ACCESSORIES.search(r["title"][:28]) and
+                    (primary or CATEGORY_TITLES[category].search(r["title"]))]
+
+        primary = urlsplit(url).path
+        pages = list(dict.fromkeys(p for p in additional + children(parser) if p != primary))
+        products = eligible(parser, primary=True)
+        if not products:
+            # Promote a real category board instead of returning a blank first page.
+            # Reuse the same relative ordering on later pages and never repeat the promoted board.
+            for path in pages[:2]:
+                pages.remove(path)
+                try:
+                    board, observed = fetch("https://www.jd.com" + path, force and page == 1)
+                except (OSError, ValueError, HTTPException, SourceFailure):
+                    continue
+                products = eligible(board)
+                if products:
+                    url = "https://www.jd.com" + path
+                    pages = list(dict.fromkeys(p for p in pages + children(board) if p not in (primary, path)))
+                    break
+        has_more = page <= len(pages)
+        if page > 1:
+            if page - 2 >= len(pages):
+                return reply, False
+            url = "https://www.jd.com" + pages[page - 2]
+            try:
+                board, observed = fetch(url, force)
+                products = eligible(board)
+            except (OSError, ValueError, HTTPException, SourceFailure):
+                products = []
+        reply["source_url"] = url
+        if products:
+            reply.update(products=products, collected_at=observed)
+            _remember_board(backend, category, url, products)
         return reply, has_more
 
     with ThreadPoolExecutor(max_workers=5) as pool:
@@ -170,8 +232,10 @@ def jd_ranked_identities(backend, skus, force=False):
             for sku, record in parser.records.items() if sku in skus and record.get("title")
         ]
 
+    boards = {entry[2]: entry for entry in JD_CHANNELS}
+    boards.update({entry[2]: entry for entry in _recent_boards(backend, skus)})
     with ThreadPoolExecutor(max_workers=5) as pool:
-        entries = [candidate for part in pool.map(read, JD_CHANNELS) for candidate in part]
+        entries = [candidate for part in pool.map(read, boards.values()) for candidate in part]
     matches = {}
     conflicts = set()
     for entry in entries:

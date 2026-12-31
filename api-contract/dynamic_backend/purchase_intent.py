@@ -10,8 +10,10 @@ from .agent_model import ModelFailure
 
 # These keys are the entire decision vocabulary. Exact limits are separate from ranking.
 _LABEL = dict(price="价格", carry="轻便", battery="续航", charging="充电",
-              storage="存储", ram="运行内存")
+              storage="存储", ram="运行内存", cpu_efficiency="CPU 能效", gpu_efficiency="GPU 能效")
 _PREFERENCE = {
+    "cpu_efficiency": r"(?:芯片|处理器)?(?:cpu|中央处理器|处理器|多核)(?:能效|功耗比|每瓦性能|性能功耗比)",
+    "gpu_efficiency": r"(?:芯片)?(?:gpu|显卡|图形处理器|图形)(?:能效|功耗比|每瓦性能|性能功耗比)",
     "carry": r"轻便|轻巧|便携|轻薄|轻盈|重量|机身重|不(?:要|想|能)?太重|别太重|嫌重|更轻|越轻|轻一点|轻点|不压手|单手握持",
     "battery": r"续航|电池耐用|省电|耐用电|电量焦虑|电不够|撑(?:过|满)?一天|用一天|少充电|不用充电|不想频繁充电",
     "charging": r"快充|闪充|充电(?!宝|器|线|头)(?:快|速度|时间|时长)?|回电快|充得快|补电快|充得更快",
@@ -209,6 +211,8 @@ def parse_intent(goal: str, budget: str | None = None) -> dict:
     limits, clauses = _extract_limits(_normalize(goal), budget, questions)
     scores, ignored = {}, []
     for clause in clauses:
+        clause = clause.replace("芯片能效", "cpu能效和gpu能效")
+        clause = re.sub(r"(cpu|gpu)[、与/和+](cpu|gpu)能效", r"\1能效和\2能效", clause)
         matches = list(_TERMS.finditer(clause))
         # A coordinated list shares its modifiers in either direction:
         # "不考虑价格和快充" and "价格、快充都无所谓".
@@ -233,6 +237,8 @@ def parse_intent(goal: str, budget: str | None = None) -> dict:
                 score = 1
             scores[key] = min(score, scores.get(key, 2))
         for issue in _UNSUPPORTED.finditer(clause):
+            if any(term.start() <= issue.start() < term.end() for term in matches):
+                continue
             if not _negated(clause[max(0,issue.start()-6):issue.start()], clause[issue.end():]):
                 questions.append(f"暂不能按{issue[0]}排名，请确认是否继续按已支持的指标比较。")
     excluded = list(dict.fromkeys(ignored))

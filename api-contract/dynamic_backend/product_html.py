@@ -1,19 +1,19 @@
 """Convert a single public HTML document to structured evidence, with explicit SKU checks."""
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
-import gzip
 import hashlib
 from html.parser import HTMLParser
-from io import BytesIO
 import json
 import re
 from urllib.parse import urlsplit
 
+from .discovery import phone_spec_url
+from .identification import identify
 from .identification import CAPACITY, CAPACITY_FIELDS, RAM_LABEL, STORAGE_LABEL, capacity_gb, listing_identity
 from .media_data import soundguys_measurements
 from .price_data import extract_quotes, price_configuration, price_scope, quote_conditions, validity
 from .source_types import Fact, ParsedSource, clean
-from .source_transport import external_id, policy
+from .source_transport import external_id, policy, public_page_bytes
 
 
 class HtmlDocument(HTMLParser):
@@ -65,16 +65,6 @@ def number(value):
         n=Decimal(str(value))
         return n if n.is_finite() and 0<=n<=Decimal('1000000000000') else None
     except (InvalidOperation,ValueError): return None
-
-
-def public_page_bytes(raw):
-    limit = 3_000_000
-    if raw.startswith(b"\x1f\x8b"):
-        with gzip.GzipFile(fileobj=BytesIO(raw)) as stream:
-            raw = stream.read(limit + 1)
-    if len(raw) > limit:
-        raise ValueError("Public page exceeds the decoded size limit")
-    return raw
 
 
 def metric_key(label):
@@ -140,6 +130,53 @@ def _read_offers(parsed, node):
             clean(json.dumps({k:q.get(k) for k in ('amount','currency','listing_sku','availability')},ensure_ascii=False)),quote_conditions(q)+price_scope(identity)))
 
 
+def domestic_phone_specs(parsed, title, text):
+    """Bounded extraction from the verified official spec layout, not index advertising."""
+    brands = {"oppo": "OPPO", "honor": "Honor", "vivo": "vivo"}
+    brand = brands.get(parsed.platform)
+    if brand is None:
+        return
+    identity = identify(title, brand=brand, source_kind="manufacturer")
+    if identity.status != "identified" or identity.category != "phone":
+        return
+    approved = phone_spec_url(brand, parsed.url, identity)
+    if approved is None or urlsplit(approved).path.rstrip("/").casefold() != urlsplit(parsed.url).path.rstrip("/").casefold():
+        return
+    parsed.title = identity.model
+    parsed.brand = brand
+    parsed.category = "phone"
+    parsed.identity_status = "source_extracted"
+    lines = text.splitlines()
+    adjacent = []
+    for i, line in enumerate(lines[:-1]):
+        if line == "移动平台" and brand == "OPPO" and i > 0 and lines[i-1] == "芯片":
+            adjacent.append(lines[i+1])
+        elif line == "CPU型号" and brand in {"vivo", "Honor"} and i > 0 and lines[i-1] == "处理器":
+            adjacent.append(lines[i+1])
+    chips = set()
+    for row in adjacent:
+        name = re.split(r"[，,]", row, maxsplit=1)[0].strip()
+        if re.fullmatch(r"(?:(?:MediaTek|联发科)\s*)?天玑\s*\d{3,4}(?:\s*(?:s|Pro|Ultra|Max|Elite|Plus|\+))?|"
+                        r"(?:(?:Qualcomm|高通)\s*)?骁龙\s*\d{3,4}(?:\s*[GT]\+?)?|"
+                        r"(?:第[一二三四五六]代)?\s*(?:高通\s*)?骁龙\s*[678](?:\s*\+)?\s*(?:至尊版|至尊领先版|领先版|Gen\s*\d)?",
+                        name, re.I):
+            chips.add(name)
+    if len(chips) == 1:
+        chip = chips.pop()
+        parsed.facts.append(Fact("chipset_name", "搭载芯片", dict(kind="text", value=chip),
+                                 ("移动平台" if brand == "OPPO" else "CPU型号") + "：" + chip))
+    weights = set()
+    for i, line in enumerate(lines[:-1]):
+        if line == "重量":
+            value = re.fullmatch(r"(?:约\s*)?(\d{2,3}(?:\.\d+)?)\s*(?:g|克)", lines[i+1], re.I)
+            if value:
+                weights.add((float(value[1]), lines[i+1]))
+    if len(weights) == 1:
+        grams, snippet = weights.pop()
+        parsed.facts.append(Fact("carry_weight", "设备重量", dict(kind="number", value=grams, unit="g"),
+                                 "重量：" + snippet))
+
+
 def _manufacturer_specs(parsed, title, text):
     platform, url = parsed.platform, parsed.url
     # Page-level manufacturer adapter: any model, no known-ID lookup.
@@ -161,6 +198,8 @@ def _manufacturer_specs(parsed, title, text):
             hit=hits[0]; val=Decimal(hit.group(1)); original=hit.group(2) if hit.lastindex==2 else '英寸'
             unit,scale={'千克':('g',1000),'克':('g',1),'毫米':('mm',1),'厘米':('mm',10),'英寸':('inch',1)}[original]
             parsed.facts.append(Fact(key,label,dict(kind='number',value=float(val*scale),unit=unit),clean(hit.group(0))))
+    elif platform in ('oppo','honor','vivo'):
+        domestic_phone_specs(parsed,title,text)
     elif platform=='sony' and 'specification' in text.lower():
         path_model=re.search(r'/((?:ilce|wh|wf|ilme|dsc)-[a-z0-9-]+)(?:/|$)',urlsplit(url).path,re.I)
         wanted=path_model.group(1).upper() if path_model else None

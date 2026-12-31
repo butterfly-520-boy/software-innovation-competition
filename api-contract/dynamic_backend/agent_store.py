@@ -3,6 +3,7 @@ from datetime import timedelta
 from sqlalchemy import select,insert,update
 from . import schema as s
 from .common import BackendError, uid, utcnow, stamp
+from .jd_observations import validate_bindings
 
 TERMINAL={'completed','needs_input','cancelled','superseded','budget_exhausted','failed'}
 
@@ -22,12 +23,16 @@ class AgentStore:
             if result['run_id']!=task['active_run_id']:raise BackendError(409,'AGENT_NEEDS_RESULT','当前分析版本尚未完成。')
             if body.get('mode') == 'purchase' and not result.get('alternatives'):
                 raise BackendError(409, 'AGENT_EMPTY_COMPARE', '请先从货架选择商品，再按需求选购。')
+            if body.get("jd_quotes"):
+                validate_bindings(result, body["jd_quotes"])
             audit=c.execute(select(s.audit.c.report_json).where(s.audit.c.result_id==result['result_id'])).scalar()
             if not audit:raise BackendError(409,'AGENT_NEEDS_AUDIT','请刷新分析，先生成当前版本的证据核对记录。')
             jobid=uid('agent');now=utcnow()
             report=dict(job_id=jobid,task_id=taskid,state='queued',goal=body['goal'],model=model,base_result_id=result['result_id'],current_result_id=result['result_id'],expected_revision=task['revision'],expected_run_id=task['active_run_id'],
                 limits=body['limits'],usage=dict(model_calls=0,tool_calls=0,analysis_updates=0,source_reads=0,input_tokens=0,output_tokens=0),events=[],requests=[],candidates={},executed=[],stop_reason=None,created_at=stamp(now),updated_at=stamp(now),started_at=None)
             report.update(mode=body.get('mode', 'audit'), shopping=None)
+            if body.get("jd_quotes"):
+                report["jd_quotes"] = body["jd_quotes"]
             c.execute(insert(s.agent_job).values(job_id=jobid,task_id=taskid,state='queued',report_json=report,lease_until=None,created_at=now,updated_at=now))
             self.repo._save_replay(c,sk,kk,report);return report
     def get(self,owner,taskid,jobid=None):

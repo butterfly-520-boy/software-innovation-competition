@@ -33,9 +33,27 @@ object AgentJson {
             events,d.getAsJsonArray("requests").map { it.asString },d.get("stop_reason")?.takeUnless { it.isJsonNull }?.asString,
             mode, revision, runId, shopping, d.get("updated_at")?.takeUnless { it.isJsonNull }?.asString)
     }
-    fun startBody(resultId:String,goal:String,quick:Boolean,purchase:Boolean=false):String=JsonObject().apply {
+    fun startBody(resultId:String,goal:String,quick:Boolean,purchase:Boolean=false,
+                  confirmedQuotes:List<AgentQuote> = emptyList()):String=JsonObject().apply {
         addProperty("result_id",resultId);addProperty("goal",goal)
         if (purchase) addProperty("mode", "purchase")
+        if (confirmedQuotes.isNotEmpty()) {
+            require(purchase && confirmedQuotes.size <= 6 &&
+                confirmedQuotes.map { it.alternativeId }.distinct().size == confirmedQuotes.size)
+            add("jd_quotes", JsonArray().apply {
+                for (quote in confirmedQuotes) add(JsonObject().apply {
+                    addProperty("alternative_id", quote.alternativeId)
+                    addProperty("product_id", quote.productId)
+                    addProperty("variant_id", quote.variantId)
+                    addProperty("amount", quote.amount)
+                    addProperty("kind", quote.kind)
+                    addProperty("observed_at", quote.observedAt)
+                    addProperty("storage_gb", quote.storageGb)
+                    addProperty("ram_gb", quote.ramGb)
+                    addProperty("confirmed", true)
+                })
+            })
+        }
         add("limits",JsonObject().apply { addProperty("model_calls",if(quick)3 else 5);addProperty("tool_calls",if(quick)4 else 6);addProperty("seconds",if(quick)90 else 180);addProperty("source_reads",if(quick)2 else 4) })
     }.toString()
 }

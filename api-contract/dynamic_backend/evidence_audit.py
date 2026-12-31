@@ -3,7 +3,7 @@ from collections import defaultdict
 from decimal import Decimal
 import hashlib,json
 
-VERSION='evidence-audit-1.1.0'
+VERSION='evidence-audit-1.2.0'
 PHYSICAL={'carry_weight','width','height','depth','thickness','screen_size'}
 UNKNOWN={'','unknown','未核实','未披露','来源未披露','来源未提供','article does not specify','not specified','null','none','n/a'}
 
@@ -21,10 +21,28 @@ def measurement_context(e):
         keys=('quote_kind','price_kind','seller','market','checkout_conditions','purchase_conditions',
               'product_category','storage_gb','ram_gb','sales_region','package','bundle',
               'availability','price_valid_until','capture_time')
+    elif kind=='media_report' and e['metric_id'].startswith('soc_efficiency_'):
+        # Retain the identity and sampling method for each curve, even when the
+        # display chart has multiple chipsets sharing the same benchmark axes.
+        keys=(*MEDIA_CONTEXT, 'chipset', 'sample_format')
     elif kind=='media_report':
         keys=MEDIA_CONTEXT
     else:keys=('configuration_scope',)
     return json.dumps([kind,[(k,c.get(k,'')) for k in keys]],ensure_ascii=False,separators=(',',':'))
+
+
+def _matched_lab(metric, conditions):
+    protocols = {
+        'battery_runtime_socpk_5': 'SOCPK battery-life 5.0',
+        'charging_duration_full': 'SOCPK original-charger input-energy curve',
+    }
+    if metric not in protocols:
+        return False
+    return (conditions.get('publisher') == '极客湾 SOCPK'
+            and conditions.get('measurement_scope') == 'whole_device'
+            and conditions.get('test_protocol') == protocols[metric]
+            and all(conditions.get(k, '').strip().lower() not in UNKNOWN
+                    for k in ('dataset_version', 'sample_status')))
 
 
 def normalized(e):
@@ -83,6 +101,9 @@ def build_audit(task,result,evidence,bindings,context_blocks):
             state='missing'
             reasons.append('其他商品缺少相同配置及条件的报价，不能将价差认定为优惠。' if metric=='purchase_cost' else '部分商品缺少这一口径的证据。')
         elif g['series']:state='reference_only';reasons.append('能效图按来源的测试子项与数据版本分组，不用于推断整机实际表现。' if metric.startswith('soc_efficiency_') else '曲线按单条原始记录展示，尚未建立跨商品统一测试条件。')
+        elif (len(present)>1 and not missing_conditions and g['unit']=='min' and _matched_lab(metric, c)
+              and all(by_id[r['evidence_ref']['evidence_id']]['evidence_type']=='media_report' for r in records)):
+            state='comparable';reasons.append('极客湾同一测试、版本与必要条件已对齐。只比较所测样机。')
         elif metric in PHYSICAL and g['block_comparable'] and len(present)>1 and all(by_id[r['evidence_ref']['evidence_id']]['evidence_type']=='manufacturer_spec' for r in records):
             state='comparable';reasons.append('同品类官网物理参考字段、单位及来源范围通过现有规则校验。')
         else:

@@ -21,7 +21,9 @@ internal data class MemorySpec(val ram: Int?, val storage: Int?, val ambiguous: 
         (ram != null && other.ram != null && ram != other.ram)
 }
 
-private val virtualMemory = Regex("""(?:虚拟|扩展)\s*(?:运行内存|内存|RAM)?\s*:?\s*\d+\s*GB?|\d+\s*GB?\s*(?:虚拟内存|内存扩展|扩展内存)""", RegexOption.IGNORE_CASE)
+private val virtualMemoryPrefix = Regex("""(?:虚拟|扩展)\s*(?:运行内存|内存|RAM)?\s*:?\s*\d+\s*GB?""", RegexOption.IGNORE_CASE)
+private val virtualMemorySuffix = Regex("""\d+\s*GB?\s*(?:虚拟内存|内存扩展|扩展内存)""", RegexOption.IGNORE_CASE)
+private val chipSuffix = Regex("""(?:高通(?:骁龙)?|骁龙|Snapdragon)\s*\d{3,4}\s*G(?:\s*\+)?(?![a-z\d])""", RegexOption.IGNORE_CASE)
 private val memoryPair = Regex("""(?<![a-z\d.])(\d{1,2})\s*(?:GB?)?\s*\+\s*(\d{1,4})\s*([GT]B?)(?![A-Za-z])""", RegexOption.IGNORE_CASE)
 private val giftData = Regex("""\d+\s*[GT]B?\s*(?:云空间|网盘|云存储|流量)|(?:云空间|网盘|云存储|流量)\s*\d+\s*[GT]B?""", RegexOption.IGNORE_CASE)
 private val ramLabel = Regex("""(?:运行内存|运存|RAM)\s*:?\s*(\d{1,2})\s*GB?|(?<!\d)(\d{1,2})\s*GB?\s*(?:运行内存|运存|RAM)""", RegexOption.IGNORE_CASE)
@@ -31,7 +33,8 @@ private val multipleSizes = Regex("""\d{2,4}\s*[/、]\s*\d{2,4}\s*GB?""", RegexO
 // A free-standing 5G is a network label, not installed RAM. Do not infer RAM from a small number.
 internal fun memorySpec(title: String): MemorySpec {
     val text = Normalizer.normalize(title, Normalizer.Form.NFKC)
-        .replace(giftData, " ").replace(virtualMemory, " ")
+        .replace(giftData, " ").replace(virtualMemoryPrefix, " ").replace(virtualMemorySuffix, " ")
+        .replace(chipSuffix, " ")
         .replace(Regex("""(?:一加|OnePlus|小米|Xiaomi)\s*\d{2}T(?!B)""", RegexOption.IGNORE_CASE), " ")
         .replace(Regex("""(?<!\d)[45]G\s*\+""", RegexOption.IGNORE_CASE), " ")
     val ram = ramLabel.findAll(text).map { (it.groupValues[1] + it.groupValues[2]).toInt() }.toMutableSet()

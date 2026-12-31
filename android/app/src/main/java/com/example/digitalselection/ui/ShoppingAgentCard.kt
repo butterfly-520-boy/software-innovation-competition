@@ -23,11 +23,14 @@ import com.example.digitalselection.ui.theme.workspaceAccent
 private val presets = listOf(
     "出差续航" to "经常出差，优先续航，其次轻便",
     "轻装通勤" to "每天通勤，优先轻便，其次充电速度",
-    "大容量" to "至少要 256GB 存储，优先价格低，其次续航"
+    "大容量" to "至少要 256GB 存储，优先价格低，其次续航",
+    "GPU 能效" to "优先 GPU 能效，其次续航",
+    "CPU 能效" to "优先 CPU 能效，其次充电速度"
 )
 
 private val fields = mapOf("price" to "价格", "storage" to "存储", "ram" to "运存",
-    "carry" to "轻便", "battery" to "续航", "charging" to "充电")
+    "carry" to "轻便", "battery" to "续航", "charging" to "充电",
+    "cpu_efficiency" to "CPU 能效", "gpu_efficiency" to "GPU 能效")
 
 private fun ShoppingIntent.constraints() = listOfNotNull(
     budget?.let { "预算 ≤ ¥$it" }, minStorage?.let { "存储 ≥ ${it}GB" },
@@ -39,7 +42,8 @@ private fun ShoppingIntent.constraints() = listOfNotNull(
 internal fun ComparisonAssistant(
     result: AnalysisResult, controller: AgentCoordinator, enabled: Boolean,
     onEvidence: (List<EvidenceRef>) -> Unit, onPrice: () -> Unit, onLink: () -> Unit,
-    onScreenshot: () -> Unit, onReload: () -> Unit, singleMetric: @Composable () -> Unit
+    onScreenshot: () -> Unit, onReload: () -> Unit, observations: Map<String,JdObservedPrice>,
+    singleMetric: @Composable () -> Unit
 ) {
     var single by rememberSaveable(result.taskId) { mutableStateOf(false) }
     val state by controller.state.collectAsState()
@@ -57,7 +61,7 @@ internal fun ComparisonAssistant(
                 style = MaterialTheme.typography.bodySmall)
             singleMetric()
         } else {
-            ShoppingAgentCard(result, controller, enabled, onEvidence, onPrice, onLink, onScreenshot, onReload)
+            ShoppingAgentCard(result, controller, enabled, onEvidence, onPrice, onLink, onScreenshot, onReload, observations)
         }
     }
 }
@@ -89,7 +93,7 @@ internal fun AgentLinkDialog(enabled: Boolean, onCancel: () -> Unit, onAppend: (
 internal fun ShoppingAgentCard(
     result: AnalysisResult, controller: AgentCoordinator, enabled: Boolean,
     onEvidence: (List<EvidenceRef>) -> Unit, onPrice: () -> Unit, onLink: () -> Unit,
-    onScreenshot: () -> Unit, onReload: () -> Unit
+    onScreenshot: () -> Unit, onReload: () -> Unit, observations: Map<String,JdObservedPrice>
 ) {
     val state by controller.state.collectAsState()
     val current = state.job?.takeIf { it.taskId == result.taskId }
@@ -104,12 +108,25 @@ internal fun ShoppingAgentCard(
     var draft by rememberSaveable(result.taskId) { mutableStateOf<String?>(null) }
     var editing by rememberSaveable(result.taskId) { mutableStateOf(false) }
     val goal = draft ?: job?.goal.orEmpty()
+    var prompt by remember(result.id, result.runId, result.revision, observations, canStart) {
+        mutableStateOf<QuotePrompt?>(null)
+    }
     fun submit(text: String) {
         if (!canStart || text.isBlank()) return
         focus.clearFocus()
         draft = text.trim()
         editing = false
-        controller.start(result, text.trim(), quick = false, purchase = true)
+        val options = result.agentQuoteOptions(observations, java.time.Instant.now())
+        if (options.isEmpty()) controller.start(result, text.trim(), quick = false, purchase = true)
+        else prompt = QuotePrompt(text.trim(), options)
+    }
+    prompt?.let { active ->
+        AgentQuoteDialog(active, result, onClose = { prompt = null }) { chosen ->
+            if (canStart && prompt === active) {
+                prompt = null
+                controller.start(result, active.goal, quick = false, purchase = true, confirmedQuotes = chosen)
+            }
+        }
     }
     Surface(Modifier.fillMaxWidth().testTag("shopping_agent"), color = colors.surface,
         shape = MaterialTheme.shapes.large) {
@@ -188,7 +205,7 @@ internal fun ShoppingAgentCard(
                 Text(it, color = colors.error, style = MaterialTheme.typography.bodySmall)
                 TextButton(controller::reconnect) { Text("重新连接并读取记录") }
             }
-            Text("预算按服务端可核实的公开标价筛选。价格页的京东本机读数仅供你核对，不传给选购 Agent。",
+            Text("预算默认按公开标价核对。有匹配的京东页面价时，可逐条确认后用于本次分析。",
                 style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
         }
     }
@@ -262,6 +279,7 @@ private fun DecisionContent(
                     Text("$state  ${if (open) "收起" else "展开"}", color = ink)
                 }
                 (if (open) row.reasons else row.reasons.take(1)).forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
+                row.jdQuote?.let { AgentQuoteResult(it, onPrice) }
                 if (open) row.facts.forEachIndexed { index, fact ->
                     HorizontalDivider()
                     TextButton({ onEvidence(fact.refs) }, modifier = Modifier.fillMaxWidth()
@@ -270,7 +288,7 @@ private fun DecisionContent(
                         Text("依据 ${fact.refs.size} ›")
                     }
                 }
-                if (open && row.facts.isEmpty()) Text("该项暂无可回查的数值。", style = MaterialTheme.typography.bodySmall)
+                if (open && row.facts.isEmpty() && row.jdQuote == null) Text("该项暂无可回查的数值。", style = MaterialTheme.typography.bodySmall)
             }
         }
     }

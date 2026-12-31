@@ -49,6 +49,7 @@ class PriceChecksTest {
     @Test fun normalizedTitleRequiresSelectedRamAndStorageAndRejectsShorthandRanges() {
         assertEquals(MemorySpec(12, 1024), memorySpec("小米 15 5G 12ＧＢ＋１ＴＢ黑色"))
         assertEquals(MemorySpec(8, 256), memorySpec("荣耀 8+256GB 扩展内存 8GB"))
+        assertEquals(MemorySpec(8, 128), memorySpec("小米11青春版 骁龙780G 8+128GB"))
         assertEquals(MemorySpec(null, 512), memorySpec("5G 手机 512GB国行"))
         assertFalse(matchesIphonePrice("iPhone 17 Pro 12+256GB", "iPhone 17 Pro 8GB+256GB"))
         assertFalse(matchesIphonePrice("iPhone 17 Pro 12+256GB", "iPhone 17 Pro 256GB"))

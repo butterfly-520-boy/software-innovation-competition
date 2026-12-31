@@ -15217,6 +15217,12 @@ components:
           default: 核对当前证据，优先补查官方规格与媒体实测；无法确认时说明缺口。
         limits:
           $ref: '#/components/schemas/AgentLimits'
+        jd_quotes:
+          items:
+            $ref: '#/components/schemas/JdQuoteInput'
+          type: array
+          maxItems: 6
+          title: Jd Quotes
       additionalProperties: false
       type: object
       required:
@@ -17227,6 +17233,149 @@ components:
       required:
       - status
       title: JdAuthorizationStatus
+    JdQuoteCheck:
+      properties:
+        alternative_id:
+          type: string
+          pattern: ^[A-Za-z][A-Za-z0-9_-]{0,95}$
+          title: Alternative Id
+        product_id:
+          type: string
+          pattern: ^[A-Za-z][A-Za-z0-9_-]{0,95}$
+          title: Product Id
+        variant_id:
+          anyOf:
+          - type: string
+            pattern: ^[A-Za-z][A-Za-z0-9_-]{0,95}$
+          - type: 'null'
+          title: Variant Id
+        amount:
+          type: string
+          pattern: ^(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Amount
+        kind:
+          type: string
+          enum:
+          - 页面标价
+          - 页面显示价
+          - 补贴后价
+          - 券后价
+          - 会员价
+          - 新人价
+          - 到手价
+          title: Kind
+        observed_at:
+          type: string
+          format: date-time
+          title: Observed At
+        storage_gb:
+          type: integer
+          maximum: 16384.0
+          minimum: 64.0
+          title: Storage Gb
+        ram_gb:
+          anyOf:
+          - type: integer
+            maximum: 64.0
+            minimum: 1.0
+          - type: 'null'
+          title: Ram Gb
+        confirmed:
+          type: boolean
+          const: true
+          title: Confirmed
+        status:
+          type: string
+          enum:
+          - usable
+          - conditional
+          - expired
+          - unverified
+          title: Status
+        note:
+          type: string
+          maxLength: 300
+          minLength: 1
+          title: Note
+      additionalProperties: false
+      type: object
+      required:
+      - alternative_id
+      - product_id
+      - variant_id
+      - amount
+      - kind
+      - observed_at
+      - storage_gb
+      - confirmed
+      - status
+      - note
+      title: JdQuoteCheck
+    JdQuoteInput:
+      properties:
+        alternative_id:
+          type: string
+          pattern: ^[A-Za-z][A-Za-z0-9_-]{0,95}$
+          title: Alternative Id
+        product_id:
+          type: string
+          pattern: ^[A-Za-z][A-Za-z0-9_-]{0,95}$
+          title: Product Id
+        variant_id:
+          anyOf:
+          - type: string
+            pattern: ^[A-Za-z][A-Za-z0-9_-]{0,95}$
+          - type: 'null'
+          title: Variant Id
+        amount:
+          type: string
+          pattern: ^(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Amount
+        kind:
+          type: string
+          enum:
+          - 页面标价
+          - 页面显示价
+          - 补贴后价
+          - 券后价
+          - 会员价
+          - 新人价
+          - 到手价
+          title: Kind
+        observed_at:
+          type: string
+          format: date-time
+          title: Observed At
+        storage_gb:
+          type: integer
+          maximum: 16384.0
+          minimum: 64.0
+          title: Storage Gb
+        ram_gb:
+          anyOf:
+          - type: integer
+            maximum: 64.0
+            minimum: 1.0
+          - type: 'null'
+          title: Ram Gb
+        confirmed:
+          type: boolean
+          const: true
+          title: Confirmed
+      additionalProperties: false
+      type: object
+      required:
+      - alternative_id
+      - product_id
+      - variant_id
+      - amount
+      - kind
+      - observed_at
+      - storage_gb
+      - confirmed
+      title: JdQuoteInput
+      description: User-confirmed JD observation scoped to one candidate in one purchase
+        request.
     LearningDataset:
       properties:
         schema_version:
@@ -19204,8 +19353,12 @@ components:
           items:
             $ref: '#/components/schemas/ShoppingFact'
           type: array
-          maxItems: 6
+          maxItems: 8
           title: Facts
+        jd_quote:
+          anyOf:
+          - $ref: '#/components/schemas/JdQuoteCheck'
+          - type: 'null'
       additionalProperties: false
       type: object
       required:
@@ -19250,7 +19403,7 @@ components:
           items:
             $ref: '#/components/schemas/ShoppingGap'
           type: array
-          maxItems: 36
+          maxItems: 48
           title: Gaps
         follow_up:
           type: string
@@ -19278,6 +19431,8 @@ components:
           - price
           - storage
           - ram
+          - cpu_efficiency
+          - gpu_efficiency
           title: Field
         display:
           type: string
@@ -19312,6 +19467,8 @@ components:
           - price
           - storage
           - ram
+          - cpu_efficiency
+          - gpu_efficiency
           title: Field
         action:
           type: string
@@ -19370,8 +19527,10 @@ components:
             - price
             - storage
             - ram
+            - cpu_efficiency
+            - gpu_efficiency
           type: array
-          maxItems: 6
+          maxItems: 8
           title: Priorities
         excluded:
           items:
@@ -19383,8 +19542,10 @@ components:
             - price
             - storage
             - ram
+            - cpu_efficiency
+            - gpu_efficiency
           type: array
-          maxItems: 6
+          maxItems: 8
           title: Excluded
         clarifications:
           items:

@@ -416,20 +416,58 @@ class AgentLimits(m.Model):
     source_reads: Annotated[int,Field(ge=0,le=8)] = 4
 
 
+class JdQuoteInput(m.Model):
+    """User-confirmed JD observation scoped to one candidate in one purchase request."""
+    alternative_id: m.Id
+    product_id: m.Id
+    variant_id: m.Id | None
+    amount: m.Amount
+    kind: Literal["页面标价", "页面显示价", "补贴后价", "券后价", "会员价", "新人价", "到手价"]
+    observed_at: m.AwareDatetime
+    storage_gb: Annotated[int, Field(strict=True, ge=64, le=16384)]
+    ram_gb: Annotated[int, Field(strict=True, ge=1, le=64)] | None = None
+    confirmed: Literal[True]
+
+    @model_validator(mode="before")
+    @classmethod
+    def explicit_confirmation(cls, data):
+        if isinstance(data, dict) and data.get("confirmed") is not True:
+            raise ValueError("Explicit confirmation required")
+        return data
+
+    @model_validator(mode="after")
+    def positive(self):
+        from decimal import Decimal
+        if Decimal(self.amount) <= 0:
+            raise ValueError("Expected a positive device price")
+        return self
+
+
+class JdQuoteCheck(JdQuoteInput):
+    status: Literal["usable", "conditional", "expired", "unverified"]
+    note: m.ShortText
+
+
 class AgentStart(m.Model):
     result_id: m.Id
     mode: Literal["audit", "purchase"] = "audit"
     goal: Annotated[str,Field(min_length=1,max_length=300)] = '核对当前证据，优先补查官方规格与媒体实测；无法确认时说明缺口。'
     limits: AgentLimits = Field(default_factory=AgentLimits)
+    jd_quotes: Annotated[list[JdQuoteInput], Field(max_length=6)] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def purchase_goal(self):
+        if self.jd_quotes and self.mode != "purchase":
+            raise ValueError("Device quotes require purchase mode")
+        if len({q.alternative_id for q in self.jd_quotes}) != len(self.jd_quotes):
+            raise ValueError("Duplicate quotes for one candidate")
         if self.mode == "purchase" and ("goal" not in self.model_fields_set or not self.goal.strip()):
             raise ValueError("A purchase goal is required")
         return self
 
 
-ShoppingField = Literal["carry", "battery", "charging", "price", "storage", "ram"]
+ShoppingField = Literal["carry", "battery", "charging", "price", "storage", "ram",
+                        "cpu_efficiency", "gpu_efficiency"]
 
 
 class ShoppingIntent(m.Model):
@@ -437,8 +475,8 @@ class ShoppingIntent(m.Model):
     min_storage_gb: m.PositiveInt | None
     min_ram_gb: m.PositiveInt | None
     max_weight_g: m.PositiveInt | None
-    priorities: Annotated[list[ShoppingField], Field(max_length=6)]
-    excluded: Annotated[list[ShoppingField], Field(max_length=6)]
+    priorities: Annotated[list[ShoppingField], Field(max_length=8)]
+    excluded: Annotated[list[ShoppingField], Field(max_length=8)]
     clarifications: list[m.Text]
     interpretation: Literal["rules", "model_assisted"]
 
@@ -461,7 +499,8 @@ class ShoppingCandidate(m.Model):
     label: m.ShortText
     state: Literal["eligible", "pending", "excluded"]
     reasons: list[m.Text]
-    facts: Annotated[list[ShoppingFact], Field(max_length=6)]
+    facts: Annotated[list[ShoppingFact], Field(max_length=8)]
+    jd_quote: JdQuoteCheck | None = None
 
 
 class ShoppingGap(m.Model):
@@ -478,7 +517,7 @@ class ShoppingDecision(m.Model):
     summary: m.Text
     tradeoff: str
     rows: Annotated[list[ShoppingCandidate], Field(max_length=6)]
-    gaps: Annotated[list[ShoppingGap], Field(max_length=36)]
+    gaps: Annotated[list[ShoppingGap], Field(max_length=48)]
     follow_up: str
 
     @model_validator(mode="after")
@@ -486,6 +525,8 @@ class ShoppingDecision(m.Model):
         ids = {row.alternative_id for row in self.rows}
         if len(ids) != len(self.rows) or any(g.alternative_id not in ids for g in self.gaps):
             raise ValueError("Unknown or duplicate shopping candidate")
+        if any(row.jd_quote and row.jd_quote.alternative_id != row.alternative_id for row in self.rows):
+            raise ValueError("Device price belongs to a different candidate")
         if self.status == "recommend" and not any(row.state == "eligible" for row in self.rows):
             raise ValueError("A recommendation requires eligible evidence")
         return self
