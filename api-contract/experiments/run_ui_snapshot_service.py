@@ -29,7 +29,9 @@ from dynamic_backend.worker import run_once as analysis_once
 
 def main():
     p=argparse.ArgumentParser();p.add_argument("--port",type=int,default=18765)
-    p.add_argument("--out",type=Path,required=True);a=p.parse_args()
+    p.add_argument("--out",type=Path,required=True)
+    p.add_argument("--close-connections",action="store_true",help="0.25 ADB tunnel control only; default keeps Uvicorn's usual keep-alive")
+    a=p.parse_args()
     assert 1024<=a.port<=65535
     store=Snapshots(ROOT/"output/roadmap-023-resume")
     catalogue=ROOT/"output/roadmap-025-resume/catalog-public"
@@ -60,12 +62,11 @@ def main():
             model="isolated-emulator-rule-fallback",inference_location="local_pc")):
         for w in workers:w.start()
         try:
+            # Default exactly the ordinary Uvicorn connection policy. The explicit
+            # 0.25 control can isolate Windows ADB reverse idle socket failures.
+            connection_policy=({"timeout_keep_alive":0,"headers":[("connection","close")]} if a.close_connections else {})
             uvicorn.run(create_app(backend=api,include_demo=False),host="127.0.0.1",port=a.port,
-                        access_log=True,log_level="info",timeout_keep_alive=0,
-                        # ADB reverse on the isolated Windows AOSP tunnel can strand
-                        # idle pooled sockets. Close this test listener's responses;
-                        # production transport and release API settings stay unchanged.
-                        headers=[("connection","close")])
+                        access_log=True,log_level="info",**connection_policy)
         finally:
             stop.set()
             for w in workers:w.join(timeout=3)

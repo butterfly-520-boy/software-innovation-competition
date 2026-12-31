@@ -93,6 +93,9 @@ class PublicEvidenceWorkspaceDeviceTest {
         val result=get("/tasks/$tid/results/$rid")
         assertEquals(2,result.getAsJsonArray("alternatives").size())
         shot("02-two-products")
+        show("configuration_grid").performScrollTo()
+        compose.onNodeWithText("内存与存储").assertExists()
+        shot("02b-memory-storage")
         compose.waitUntil(30_000){runCatching{show("shopping_goal").assertIsEnabled();true}.getOrDefault(false)}
         show("shopping_goal").performTextReplacement("优先GPU能效")
         closeSoftKeyboard()
@@ -112,6 +115,35 @@ class PublicEvidenceWorkspaceDeviceTest {
         assertEquals(firstJob["job_id"].asString,second["previous_job_id"].asString)
         assertTrue(second.getAsJsonObject("continuation").getAsJsonArray("changes").size()>0)
         shot("04-agent-turn")
+        // 39/S05–S06: prove the actual decision fact, not an unrelated chart, opens its own evidence.
+        val decision=second.getAsJsonObject("shopping")
+        assertEquals(rid,decision["result_id"].asString)
+        val chosen=decision.getAsJsonArray("rows").map{it.asJsonObject}.first{row->
+            row.getAsJsonArray("facts").size()>0
+        }
+        val aid=chosen["alternative_id"].asString
+        val fact=chosen.getAsJsonArray("facts")[0].asJsonObject
+        val references=fact.getAsJsonArray("evidence_refs").map{it.asJsonObject}
+        assertTrue(references.isNotEmpty())
+        show("shopping_row_$aid").performScrollTo().assertIsEnabled().performClick()
+        val factTag="shopping_fact_${aid}_0"
+        show(factTag).performScrollTo().assertHasClickAction().assertTextContains(fact["display"].asString,substring=true)
+        shot("04b-agent-fact")
+        for((index,ref) in references.withIndex()) {
+            val version=ref["version"].asInt
+            val evidenceId=ref["evidence_id"].asString
+            val detail=get("/tasks/$tid/evidence/$evidenceId?version=$version")
+            val title=detail.getAsJsonObject("source")["title"].asString+" · v"+version
+            show(factTag).performScrollTo().performClick()
+            if(references.size>1){
+                compose.onNodeWithText("选择核查记录").assertExists()
+                compose.onNodeWithText("证据 ${index+1} · 版本 $version").performClick()
+            }
+            compose.waitUntil(35_000){compose.onAllNodesWithText(title).fetchSemanticsNodes().isNotEmpty()}
+            compose.onNodeWithText(title).assertExists()
+            shot("04c-agent-evidence-${index+1}")
+            compose.onNodeWithText("关闭").performClick()
+        }
         task=waitCurrent(tid);rid=task["latest_result_id"].asString
         val latest=get("/tasks/$tid/results/$rid")
         compose.waitUntil(30_000){runCatching{show("analysis_result").assertContentDescriptionEquals("result:$rid");true}.getOrDefault(false)}
@@ -123,6 +155,19 @@ class PublicEvidenceWorkspaceDeviceTest {
             }
         }
         val bid=block["block_id"].asString
+        // 39/S04: use the current task's actual condition/coverage report.
+        nav("result_tab_1")
+        tap("evidence_audit_view")
+        val audit=get("/tasks/$tid/results/$rid/audit")
+        assertEquals(rid,audit["result_id"].asString)
+        compose.waitUntil(30_000){runCatching{show("audit_filter_reference_only");true}.getOrDefault(false)}
+        show("audit_filter_reference_only").performScrollTo().performClick()
+        show("audit_page_count").assertTextContains("组",substring=true)
+        shot("04d-audit-reference")
+        show("audit_filter_missing").performScrollTo().performClick()
+        show("audit_page_count").assertTextContains("组",substring=true)
+        shot("04e-audit-missing")
+        nav("result_tab_0")
         tap("open_chip_efficiency")
         tap("curve_table_$bid")
         show("curve_table_note_$bid").assertTextContains("不插值",substring=true)
@@ -154,6 +199,14 @@ class PublicEvidenceWorkspaceDeviceTest {
         shot("08-sources")
         nav("result_tab_3")
         show("prices_panel")
+        val prices=get("/tasks/$tid/prices")
+        if(prices.getAsJsonArray("quotes").size()==0){
+            compose.waitUntil(25_000){runCatching{
+                if(compose.onAllNodesWithTag("prices_empty").fetchSemanticsNodes().isEmpty())
+                    compose.onNodeWithTag("analysis_screen").performScrollToNode(hasTestTag("prices_empty"))
+                compose.onAllNodesWithTag("prices_empty").onFirst().assertIsDisplayed();true
+            }.getOrDefault(false)}
+        }
         shot("09-prices")
         nav("result_tab_4")
         show("review_navigation")
@@ -170,6 +223,12 @@ class PublicEvidenceWorkspaceDeviceTest {
             addProperty("method","actual isolated AOSP emulator, actual API/worker/queue, receipt-verified public snapshot replay")
             addProperty("task_id",tid);addProperty("result_id",rid);addProperty("alternatives",2)
             addProperty("agent_parent_matched",true);addProperty("curve_evidence_opened",true)
+            addProperty("agent_fact_evidence_versions_opened",references.size)
+            addProperty("audit_result_matched",true)
+            audit.getAsJsonArray("groups").firstOrNull()?.asJsonObject?.let{group->
+                addProperty("audit_group_id",group["group_id"].asString)
+                addProperty("audit_group_title",group["title"].asString)
+            }
             addProperty("real_model_invocation",false);addProperty("physical_device",false)
         }.toString())
     }

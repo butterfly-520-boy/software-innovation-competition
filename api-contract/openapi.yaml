@@ -5,7 +5,7 @@ info:
     OCR 和有界选购 Agent 按实际可用性返回；缺证据不推断。游客标识仅用于本机分区，不是生产认证；服务须绑定回环地址。
 
     任务写入采用Task-Revision/If-Task-Revision应用层版本头；不对含动态状态的任务响应声明强ETag。'
-  version: 1.0.0-rc.1
+  version: 1.0.0-rc.2
 servers:
 - url: http://127.0.0.1:8765
   description: 本机模拟服务

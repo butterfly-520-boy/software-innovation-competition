@@ -16,6 +16,8 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.DigitalSelection">
+        <meta-data android:name="com.example.digitalselection.SOURCE_COMMIT" android:value="${dsSourceCommit}" />
+        <meta-data android:name="com.example.digitalselection.BUILD_ROLE" android:value="${dsBuildRole}" />
         <activity
             android:name=".MainActivity"
             android:exported="true"

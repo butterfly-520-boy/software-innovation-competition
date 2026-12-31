@@ -13,6 +13,9 @@ import okhttp3.*
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
 
+internal fun needsFreshLoopbackRead(method: String, host: String, error: IOException): Boolean =
+    method == "GET" && host in setOf("127.0.0.1", "localhost", "::1") && error !is ApiException
+
 /** One connection and session policy for every endpoint. No task or UI state lives here. */
 internal class ShoppingTransport(baseUrl: String, private val sessionId: String, private val live: Boolean) {
     private val base = baseUrl.trim().trimEnd('/').also {
@@ -54,11 +57,12 @@ internal class ShoppingTransport(baseUrl: String, private val sessionId: String,
             .build()
         val slow = path.startsWith("/v1/public-videos?") || path.startsWith("/v1/storefront?") || "/purchase-advice?" in path
         val transport = if (slow) slowClient else client
+        var attemptTransport = transport
 
         // Reuse the immutable request including its idempotency key and task revision.
         repeat(2) { attempt ->
             try {
-                return transport.newCall(request).read { response ->
+                return attemptTransport.newCall(request).read { response ->
                     val text = response.body?.string().orEmpty()
                     if (!response.isSuccessful) {
                         val fallback = if (live && path == "/v1/health")
@@ -70,6 +74,15 @@ internal class ShoppingTransport(baseUrl: String, private val sessionId: String,
                 }
             } catch (e: IOException) {
                 if (attempt != 0 || (e is ApiException && e.status !in listOf(429, 503))) throw e
+                // USB/ADB loopback forwarding can retain several idle, stale sockets.
+                // Only the already permitted second read attempt uses an independent
+                // pool. Auth/session, URL, deadlines and security checks stay intact;
+                // HTTP error handling, external hosts and mutating requests are unchanged.
+                if (needsFreshLoopbackRead(method, request.url.host, e)) {
+                    attemptTransport = transport.newBuilder()
+                        .connectionPool(ConnectionPool(0, 1, TimeUnit.SECONDS))
+                        .build()
+                }
                 delay(250)
             }
         }

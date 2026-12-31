@@ -10,14 +10,14 @@ An Android app and Python backend for comparing digital products and reviewing t
 
 ## Current progress
 
-The Android build is **1.0.0-rc.1** (code 52), a local regional-competition candidate, not an accepted public release. See the [candidate handoff and freeze gates](项目工程文档/48-区域赛候选交付与冻结门槛.md), [chart verification](项目工程文档/47-图表逐点读数与交互性能.md), [multi-turn verification](项目工程文档/46-多轮选购与场景对照.md), and [source coverage](项目工程文档/45-真实来源覆盖与专业指标.md).
+The Android/API versions are **1.0.0-rc.2** (Android code 53), a local regional-competition candidate, not a publicly released or physically accepted 1.0.0. This candidate is built from one explicit Git commit, with that commit embedded in the APK. See the earlier [freeze gates](项目工程文档/48-区域赛候选交付与冻结门槛.md), [six-category source verification](项目工程文档/49-六品类真实来源与专业指标验收.md), [agent verification](项目工程文档/50-选购Agent多轮语义与证据决策验收.md) and the [candidate reproduction instructions](deploy/README.md).
 
 ## Local development
 
 Clone with the native dependency:
 
 ```powershell
-git clone --recurse-submodules https://github.com/butterfly-520-boy/software-innovation-competition.git
+git clone --recurse-submodules <authorized-repository-url>
 ```
 
 For an existing clone, run `git submodule update --init --recursive`. The Android CMake project uses pinned llama.cpp source for offline inference. Download model weights separately through the app if needed.

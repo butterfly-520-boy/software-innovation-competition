@@ -15,7 +15,8 @@ def build(out):
     metadata=json.loads((out/"android-acceptance.json").read_text(encoding="utf8"))
     runtime=json.loads((out/"runtime/report.json").read_text(encoding="utf8"))
     ablation=json.loads((out/"quote-ablation.json").read_text(encoding="utf8"))["summary"]
-    if metadata["expected"]!=runtime["live_openapi"]["version"] or not metadata["expected"].startswith("1.0.0-rc."):raise RuntimeError("Candidate version mismatch")
+    if metadata["expected"] != "1.0.0-rc.1":raise RuntimeError("Historical rc.1 tool only; use build_frozen_candidate.py for bound rc.2 and later")
+    if metadata["expected"]!=runtime["live_openapi"]["version"]:raise RuntimeError("Candidate version mismatch")
     for apk in metadata["files"]:
         if sha(out/apk["file"])!=apk["sha256"]:raise RuntimeError("APK hash mismatch")
     suites=ET.parse(out/"backend-final.xml").findall("testsuite")

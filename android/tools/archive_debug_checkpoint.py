@@ -3,6 +3,8 @@ from pathlib import Path
 import argparse, hashlib, json, re, shutil, subprocess, xml.etree.ElementTree as ET
 ROOT=Path(__file__).resolve().parents[2]
 def main(out,expected,code,sdk,jdk):
+    if expected.startswith("1.0.0-rc.") and expected!="1.0.0-rc.1":
+        raise RuntimeError("Bound candidates must use deploy/build_frozen_android.py; this is a historical checkpoint tool")
     root=ROOT/"android/app/build"
     apk=root/"outputs/apk/debug/app-debug.apk"; instrumentation=root/"outputs/apk/androidTest/debug/app-debug-androidTest.apk"
     tools=sorted((sdk/"build-tools").glob("*"),key=lambda p:tuple(int(x) for x in re.findall(r"\d+",p.name)),reverse=True)

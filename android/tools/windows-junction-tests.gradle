@@ -1,21 +1,38 @@
-// Workaround for Gradle test workers that cannot load classes from a non-ASCII Windows
-// checkout. Pass -PdsTestRoot=<existing ASCII junction to android> together with
-// -I tools/windows-junction-tests.gradle --no-configuration-cache. Discovery is unchanged.
-// No classes are excluded and no test failures are ignored.
+// Portable equivalent of the verified ASCII-junction test worker workaround.
+// Set dsTestRoot to the same project (ASCII path). The classpath is mapped before
+// Gradle creates its JVM argument file, with the original build dependencies intact.
+// Discovery is unchanged, no classes are removed and no verdicts are overridden.
+import org.gradle.api.tasks.testing.Test
 gradle.projectsEvaluated {
     def root = gradle.rootProject.rootDir.toPath().toRealPath()
     def setting = gradle.rootProject.findProperty("dsTestRoot")
-    if (!setting) throw new GradleException("Specify -PdsTestRoot, pointing to this Android project")
+    if (!setting) throw new GradleException("Specify -PdsTestRoot, pointing to the same Android project")
     def alias = new File(setting.toString()).absoluteFile
     if (alias.toPath().toRealPath() != root || alias.path.any { (it as char) > 127 })
         throw new GradleException("dsTestRoot must be an ASCII path to this same project")
-    gradle.rootProject.project(":app").tasks.withType(Test).configureEach { test ->
-        test.doFirst {
-            def mapped = test.classpath.files.collect { f ->
-                def path = f.toPath().toAbsolutePath().normalize()
+    def app = gradle.rootProject.project(":app")
+    if (gradle.rootProject.findProperty("dsSourceCommit") != null) {
+        // Force the two packaging tasks to emit fresh artifacts from this invocation,
+        // while still allowing unrelated expensive native compile tasks to be reused.
+        app.tasks.matching { it.name in ["packageDebug", "packageDebugAndroidTest"] }.configureEach {
+            outputs.upToDateWhen { false }
+            outputs.cacheIf { false }
+        }
+    }
+    app.tasks.withType(Test).configureEach { task ->
+        def original = task.classpath
+        def replacement = app.files(app.providers.provider {
+            original.files.collect { f ->
+                def path = f.canonicalFile.toPath().toAbsolutePath().normalize()
                 path.startsWith(root) ? alias.toPath().resolve(root.relativize(path)).toFile() : f
             }
-            test.classpath = test.project.files(mapped)
+        })
+        replacement.builtBy(original)
+        task.classpath = replacement
+        // Bound candidate acceptance requires a fresh JVM run, not cached verdicts.
+        if (gradle.rootProject.findProperty("dsSourceCommit") != null) {
+            task.outputs.upToDateWhen { false }
+            task.outputs.cacheIf { false }
         }
     }
 }
