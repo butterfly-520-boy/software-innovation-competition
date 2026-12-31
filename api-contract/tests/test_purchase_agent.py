@@ -57,6 +57,27 @@ def test_model_outage_allows_verified_budget_screen_without_refresh(system):
                 guest="guest_another_client_123456789").status_code == 404
 
 
+def test_two_turn_purchase_api_preserves_intent_not_client_history(system):
+    client, backend, _ = system
+    task, first = start(system,"预算2000元",ready=False)
+    assert run_once(backend,ScriptedModel([]))
+    path = "/tasks/" + task["task_id"] + "/agents"
+    body=dict(mode="purchase",result_id=task["latest_result_id"],goal="预算再加1000元",
+              previous_job_id=first["job_id"],limits={})
+    with patch.object(AgentModel,"status", return_value={**MODEL,"ready":False}):
+        assert call(client,"POST",path,dict(body,previous_job_id="agent_unknown"),"bad-parent").status_code==422
+        response=call(client,"POST",path,body,"follow-one")
+        assert response.status_code==201,response.text
+        assert response.json()["data"]["previous_job_id"] == first["job_id"]
+        assert call(client,"POST",path,body,"follow-one").json()["data"]["job_id"] == response.json()["data"]["job_id"]
+        assert run_once(backend,ScriptedModel([]))
+        report=latest(system,task)
+        assert report["shopping"]["intent"]["budget"]=="3000.00"
+        assert "上一轮" in report["shopping"]["follow_up"]
+        assert "previous_intent" not in report and "previous_outcome" not in report
+        assert call(client,"POST",path,body,"superseded-parent").status_code==409
+
+
 def test_scene_selection_cannot_change_the_budget(system):
     _, backend, _ = system
     task, _ = start(system, "预算3000元，出差经常找不到插座")

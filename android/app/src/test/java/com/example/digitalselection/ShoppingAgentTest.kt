@@ -31,6 +31,15 @@ class ShoppingAgentTest {
     private val result = AnalysisResult("result_two", "task_one", 3, "run_two", "live", true,
         listOf(Alternative("alt","样例A")), emptyList(), setOf(EvidenceRef("ev_a",2)))
 
+    @Test fun continuationSendsOnlyParentIdAndNewGoal() {
+        val raw = AgentJson.startBody("result_two","再加500元",false,true,previousJobId="job_one")
+        val body = JsonParser.parseString(raw).asJsonObject
+        assertEquals("job_one",body["previous_job_id"].asString)
+        assertFalse(body.has("jd_quotes")); assertFalse(body.has("previous_intent"))
+        assertFalse(JsonParser.parseString(AgentJson.startBody("result_two","预算六千",false,true)).asJsonObject.has("previous_job_id"))
+        assertTrue(runCatching { AgentJson.startBody("result_two","重算",true,false,previousJobId="job_one") }.isFailure)
+    }
+
     @Test fun bindsDecisionToResultAndDeclaredReferences() {
         val job = AgentJson.job(raw)
         val decision = requireNotNull(job.decisionFor(result))

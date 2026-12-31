@@ -19,6 +19,8 @@ interface AgentApi {
         throw UnsupportedOperationException("选购助手暂未启用")
     suspend fun startPurchaseAgent(taskId:String,resultId:String,goal:String,key:String,confirmedQuotes:List<AgentQuote>):AgentJob =
         throw UnsupportedOperationException("当前服务不支持京东核价")
+    suspend fun continuePurchase(taskId:String,resultId:String,goal:String,key:String,previousJobId:String,quotes:List<AgentQuote>):AgentJob =
+        throw UnsupportedOperationException("当前服务不支持继续追问")
     suspend fun agent(taskId:String,jobId:String?):AgentJob = throw UnsupportedOperationException("Agent尚未启用")
     suspend fun cancelAgent(taskId:String,jobId:String):AgentJob = throw UnsupportedOperationException("Agent尚未启用")
 }
@@ -114,6 +116,11 @@ class HttpShoppingApi(
         require(live && goal.isNotBlank() && goal.length <= 300)
         val body = AgentJson.startBody(resultId, goal, quick = false, purchase = true, confirmedQuotes = confirmedQuotes)
         return AgentJson.job(http.request("POST", "/v1/tasks/${safeId(taskId)}/agents", body, key))
+    }
+    override suspend fun continuePurchase(taskId:String,resultId:String,goal:String,key:String,previousJobId:String,quotes:List<AgentQuote>):AgentJob {
+        require(live && goal.isNotBlank() && goal.length <= 300)
+        val body = AgentJson.startBody(resultId, goal, false, true, quotes, safeId(previousJobId))
+        return AgentJson.job(http.request("POST","/v1/tasks/${safeId(taskId)}/agents",body,key))
     }
     override suspend fun agent(taskId:String,jobId:String?)=AgentJson.job(http.request("GET","/v1/tasks/${safeId(taskId)}/agents/${jobId?.let(::safeId) ?: "latest"}"))
     override suspend fun cancelAgent(taskId:String,jobId:String)=AgentJson.job(http.request("POST","/v1/tasks/${safeId(taskId)}/agents/${safeId(jobId)}/cancel","{}"))

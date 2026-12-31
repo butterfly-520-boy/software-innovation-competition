@@ -9,6 +9,7 @@ from .purchase_decision import LABEL, decide_purchase
 from .purchase_intent import parse_intent, has_semantic_hints, enrich_intent
 from .common import BackendError
 from .jd_observations import rebind
+from .purchase_followup import continue_intent
 
 LOOKUP = {"media": "discover_media_tests", "official": "discover_official_sources"}
 ACTION = {"media": "查询媒体实测", "official": "查找厂商规格", "price": "刷新公开报价"}
@@ -137,7 +138,11 @@ def run_purchase(executor, job, owner, deadline):
     task, result, audit, quotes = snapshot()
     budget = task["constraints"].get("budget") or {}
     use_budget = budget.get("currency") == "CNY" and budget.get("basis") != "incremental_spend"
-    intent = parse_intent(job["goal"], budget.get("amount") if use_budget else None)
+    continuation = ""
+    if job.get("previous_job_id"):
+        intent, continuation = continue_intent(job["previous_intent"], job["goal"])
+    else:
+        intent = parse_intent(job["goal"], budget.get("amount") if use_budget else None)
     if budget and not use_budget:
         intent["clarifications"].append("任务预算涉及其他币种或增购差额，请先确认人民币总预算。")
     if model_ok and not intent["clarifications"] and has_semantic_hints(intent, job["goal"]):
@@ -148,7 +153,7 @@ def run_purchase(executor, job, owner, deadline):
     intent = ShoppingIntent.model_validate(intent).model_dump(mode="json")
     text = "、".join(LABEL[f] for f in intent["priorities"]) or "只核对明确条件"
     announce("interpret_goal", ("模型辅助理解" if intent["interpretation"] == "model_assisted" else "规则解析")
-             + " · " + text)
+             + " · " + text + (" · " + continuation if continuation else ""))
     confirmed = job.get("jd_quotes", [])
     decision = decide_purchase(result, audit, quotes, intent, jd_quotes=confirmed)
     initial = _fingerprint(result)
@@ -222,6 +227,8 @@ def run_purchase(executor, job, owner, deadline):
     else:
         job["requests"] = [g["message"] for g in decision["gaps"][:6]]
     checkpoint()
+    if continuation:
+        follow_up = continuation + "上一轮：" + job["previous_outcome"] + " 本轮：" + decision["summary"] + (" " + follow_up if follow_up else "")
     job["shopping"] = ShoppingDecision.model_validate(
         dict(**decision, intent=intent, result_id=result["result_id"], follow_up=follow_up)
     ).model_dump(mode="json")

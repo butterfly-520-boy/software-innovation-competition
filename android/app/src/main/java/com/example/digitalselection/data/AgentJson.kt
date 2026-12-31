@@ -34,9 +34,13 @@ object AgentJson {
             mode, revision, runId, shopping, d.get("updated_at")?.takeUnless { it.isJsonNull }?.asString)
     }
     fun startBody(resultId:String,goal:String,quick:Boolean,purchase:Boolean=false,
-                  confirmedQuotes:List<AgentQuote> = emptyList()):String=JsonObject().apply {
+                  confirmedQuotes:List<AgentQuote> = emptyList(), previousJobId:String? = null):String=JsonObject().apply {
         addProperty("result_id",resultId);addProperty("goal",goal)
         if (purchase) addProperty("mode", "purchase")
+        previousJobId?.let {
+            require(purchase && it.matches(Regex("^[A-Za-z][A-Za-z0-9_-]{0,95}$")))
+            addProperty("previous_job_id", it)
+        }
         if (confirmedQuotes.isNotEmpty()) {
             require(purchase && confirmedQuotes.size <= 6 &&
                 confirmedQuotes.map { it.alternativeId }.distinct().size == confirmedQuotes.size)

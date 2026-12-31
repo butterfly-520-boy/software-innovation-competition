@@ -23161,6 +23161,18 @@
             "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,95}$",
             "title": "Job Id"
           },
+          "previous_job_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,95}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Job Id"
+          },
           "mode": {
             "type": "string",
             "enum": [
@@ -23339,6 +23351,18 @@
             "type": "array",
             "maxItems": 6,
             "title": "Jd Quotes"
+          },
+          "previous_job_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,95}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Job Id"
           }
         },
         "additionalProperties": false,

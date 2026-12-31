@@ -111,20 +111,20 @@ internal fun ShoppingAgentCard(
     var prompt by remember(result.id, result.runId, result.revision, observations, canStart) {
         mutableStateOf<QuotePrompt?>(null)
     }
-    fun submit(text: String) {
+    fun submit(text: String, previousJobId: String? = null) {
         if (!canStart || text.isBlank()) return
         focus.clearFocus()
         draft = text.trim()
         editing = false
         val options = result.agentQuoteOptions(observations, java.time.Instant.now())
-        if (options.isEmpty()) controller.start(result, text.trim(), quick = false, purchase = true)
-        else prompt = QuotePrompt(text.trim(), options)
+        if (options.isEmpty()) controller.start(result, text.trim(), quick = false, purchase = true, previousJobId = previousJobId)
+        else prompt = QuotePrompt(text.trim(), options, previousJobId)
     }
     prompt?.let { active ->
         AgentQuoteDialog(active, result, onClose = { prompt = null }) { chosen ->
             if (canStart && prompt === active) {
                 prompt = null
-                controller.start(result, active.goal, quick = false, purchase = true, confirmedQuotes = chosen)
+                controller.start(result, active.goal, quick = false, purchase = true, confirmedQuotes = chosen, previousJobId = active.previousJobId)
             }
         }
     }
@@ -178,8 +178,14 @@ internal fun ShoppingAgentCard(
                         style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                 }
                 DecisionContent(decision, result, onEvidence, onPrice, onLink, onScreenshot)
+                var followUp by rememberSaveable(job.id) { mutableStateOf("") }
+                OutlinedTextField(followUp, { followUp = it.take(300) },
+                    label = { Text("继续上一轮") }, placeholder = { Text("例如：预算再加500元，其他不变") },
+                    maxLines = 3, modifier = Modifier.fillMaxWidth().testTag("shopping_next_turn"))
+                TextButton({ submit(followUp, job.id) }, enabled = canStart && followUp.isNotBlank(),
+                    modifier = Modifier.testTag("shopping_continue")) { Text("沿用条件并重新比较") }
                 if (decision.status != "clarify") {
-                    TextButton({ submit(job.goal) }, enabled = canStart,
+                    TextButton({ submit("按原需求重新核查", job.id) }, enabled = canStart,
                         modifier = Modifier.testTag("repeat_shopping_goal")) {
                         Text("按原需求重新核查")
                     }

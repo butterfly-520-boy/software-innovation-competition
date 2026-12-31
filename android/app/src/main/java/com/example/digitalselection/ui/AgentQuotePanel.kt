@@ -37,7 +37,7 @@ internal fun AnalysisResult.agentQuoteOptions(
     }
 }
 
-internal data class QuotePrompt(val goal: String, val choices: List<AgentQuote>)
+internal data class QuotePrompt(val goal: String, val choices: List<AgentQuote>, val previousJobId:String? = null)
 
 @Composable
 internal fun AgentQuoteDialog(

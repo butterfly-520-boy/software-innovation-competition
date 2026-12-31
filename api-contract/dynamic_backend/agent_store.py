@@ -4,6 +4,7 @@ from sqlalchemy import select,insert,update
 from . import schema as s
 from .common import BackendError, uid, utcnow, stamp
 from .jd_observations import validate_bindings
+from .contracts import ShoppingIntent
 
 TERMINAL={'completed','needs_input','cancelled','superseded','budget_exhausted','failed'}
 
@@ -25,12 +26,32 @@ class AgentStore:
                 raise BackendError(409, 'AGENT_EMPTY_COMPARE', '请先从货架选择商品，再按需求选购。')
             if body.get("jd_quotes"):
                 validate_bindings(result, body["jd_quotes"])
+            parent = None
+            if body.get("previous_job_id"):
+                parent = c.execute(select(s.agent_job.c.report_json).where(
+                    s.agent_job.c.task_id == taskid,
+                    s.agent_job.c.job_id == body["previous_job_id"])).scalar()
+                # Check ownership through the locked task; a previous row must also
+                # be a completed decision for precisely this analysis snapshot.
+                if not parent or parent["mode"] != "purchase" or parent["state"] not in {"completed","needs_input","budget_exhausted"} or not parent.get("shopping"):
+                    raise BackendError(422,"AGENT_BAD_PARENT","只能继续当前任务中已完成的一轮选购。")
+                if (parent["current_result_id"] != result["result_id"] or parent["expected_revision"] != task["revision"]
+                        or parent["expected_run_id"] != task["active_run_id"]):
+                    raise BackendError(412,"AGENT_STALE_PARENT","上一轮结果已变化，请按当前资料重新提交完整需求。")
+                latest = c.execute(select(s.agent_job.c.job_id).where(s.agent_job.c.task_id == taskid).order_by(
+                    s.agent_job.c.created_at.desc()).limit(1)).scalar()
+                if latest != parent["job_id"]:
+                    raise BackendError(409,"AGENT_PARENT_NOT_LATEST","请先读取最新一轮选购，再继续追问。")
             audit=c.execute(select(s.audit.c.report_json).where(s.audit.c.result_id==result['result_id'])).scalar()
             if not audit:raise BackendError(409,'AGENT_NEEDS_AUDIT','请刷新分析，先生成当前版本的证据核对记录。')
             jobid=uid('agent');now=utcnow()
             report=dict(job_id=jobid,task_id=taskid,state='queued',goal=body['goal'],model=model,base_result_id=result['result_id'],current_result_id=result['result_id'],expected_revision=task['revision'],expected_run_id=task['active_run_id'],
                 limits=body['limits'],usage=dict(model_calls=0,tool_calls=0,analysis_updates=0,source_reads=0,input_tokens=0,output_tokens=0),events=[],requests=[],candidates={},executed=[],stop_reason=None,created_at=stamp(now),updated_at=stamp(now),started_at=None)
             report.update(mode=body.get('mode', 'audit'), shopping=None)
+            if parent:
+                report["previous_job_id"] = parent["job_id"]
+                report["previous_intent"] = ShoppingIntent.model_validate(parent["shopping"]["intent"]).model_dump(mode="json")
+                report["previous_outcome"] = parent["shopping"]["summary"]
             if body.get("jd_quotes"):
                 report["jd_quotes"] = body["jd_quotes"]
             c.execute(insert(s.agent_job).values(job_id=jobid,task_id=taskid,state='queued',report_json=report,lease_until=None,created_at=now,updated_at=now))

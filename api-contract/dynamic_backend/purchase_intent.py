@@ -256,8 +256,10 @@ _SCENES = {
     "carry": r"通勤|差旅|出差|单手|背包|随身|口袋|手腕|旅行|带着走|背着走|上课|拿着累",
     "battery": r"通勤|差旅|出差|户外|旅行|一整天|一天|电量|没电|充电宝|插座|断电|长途|值班|外出|电不够",
     "charging": r"出门前|赶时间|碎片时间|半小时|10分钟|午休|临时补电|插一会",
-    "storage": r"拍视频|录视频|存照片|拍素材|离线电影|缓存电影|装不下|清理空间|拍4k|录4k|下载很多",
-    "ram": r"后台|切换应用|切应用|重载|切软件|杀进程|同时运行|同时开",
+    "storage": r"拍视频|录视频|存照片|拍素材|离线电影|缓存电影|装不下|清理空间|拍4k|录4k|下载很多|(?:用|使用)[三四五345]年|长期使用",
+    "ram": r"后台|切换应用|切应用|重载|切软件|杀进程|同时运行|同时开|(?:用|使用)[三四五345]年|长期使用",
+    "gpu_efficiency": r"原神|星穹铁道|崩坏|王者荣耀|和平精英|打游戏|玩游戏|手机游戏",
+    "cpu_efficiency": r"视频剪辑|剪视频|导出视频|压缩文件|编译代码",
     "price": r"学生党|预算紧张|省一点|少花|省一笔|实惠|省预算|不想多花",
 }
 
@@ -273,7 +275,10 @@ def _hints(intent,goal):
             if key in excluded:
                 continue
             for match in re.finditer(pattern, clause):
-                if not _negated(clause[max(0,match.start()-6):match.start()],clause[match.end():]):
+                before = clause[max(0,match.start()-7):match.start()]
+                if key in {"cpu_efficiency","gpu_efficiency"} and re.search(r"不(?:再|会|常|想|用|需要)?(?:玩|打|做)?$|从来没(?:玩|打|做)?$",before):
+                    continue
+                if not _negated(before,clause[match.end():]):
                     # Keep a concrete pain point over an incidental location ("出差" versus "插座").
                     if key not in hints or hints[key] in _GENERAL_SCENES:
                         hints[key] = match[0]

@@ -454,9 +454,12 @@ class AgentStart(m.Model):
     goal: Annotated[str,Field(min_length=1,max_length=300)] = '核对当前证据，优先补查官方规格与媒体实测；无法确认时说明缺口。'
     limits: AgentLimits = Field(default_factory=AgentLimits)
     jd_quotes: Annotated[list[JdQuoteInput], Field(max_length=6)] = Field(default_factory=list)
+    previous_job_id: m.Id | None = None
 
     @model_validator(mode="after")
     def purchase_goal(self):
+        if self.previous_job_id and self.mode != "purchase":
+            raise ValueError("Continuation requires purchase mode")
         if self.jd_quotes and self.mode != "purchase":
             raise ValueError("Device quotes require purchase mode")
         if len({q.alternative_id for q in self.jd_quotes}) != len(self.jd_quotes):
@@ -550,6 +553,7 @@ class AgentEvent(m.Model):
 
 class AgentReport(m.Model):
     job_id: m.Id
+    previous_job_id: m.Id | None = None
     mode: Literal["audit", "purchase"] = "audit"
     shopping: ShoppingDecision | None = None
     task_id: m.Id

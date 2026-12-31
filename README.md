@@ -10,7 +10,7 @@ An Android app and Python backend for comparing digital products and reviewing t
 
 ## Current progress
 
-The development build is `0.22.0-refactor` (version code 48). See the [refactor and verification record](项目工程文档/43-工程重构与回归.md) for the module boundaries, test results and device testing limits. The [shopping agent](项目工程文档/42-自然语言选购与主动补查.md) and [offline evaluation](项目工程文档/41-区域赛配置核价与同题核查.md) records describe the underlying workflows.
+The Android build is **0.24.0-agent** (code 50). See the [multi-turn verification](项目工程文档/46-多轮选购与场景对照.md) and [evidence coverage checkpoint](项目工程文档/45-真实来源覆盖与专业指标.md). A local regression or model replay does not replace a physical handset acceptance.
 
 ## Local development
 
