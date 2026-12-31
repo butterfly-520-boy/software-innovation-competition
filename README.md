@@ -10,7 +10,7 @@ An Android app and Python backend for comparing digital products and reviewing t
 
 ## Current progress
 
-The Android build is **0.24.0-agent** (code 50). See the [multi-turn verification](项目工程文档/46-多轮选购与场景对照.md) and [evidence coverage checkpoint](项目工程文档/45-真实来源覆盖与专业指标.md). A local regression or model replay does not replace a physical handset acceptance.
+The Android build is **0.25.0-ui** (code 51). See [curve interactions and measurements](项目工程文档/47-图表逐点读数与交互性能.md), [multi-turn verification](项目工程文档/46-多轮选购与场景对照.md), and [evidence coverage](项目工程文档/45-真实来源覆盖与专业指标.md). A desktop regression is not physical handset acceptance.
 
 ## Local development
 

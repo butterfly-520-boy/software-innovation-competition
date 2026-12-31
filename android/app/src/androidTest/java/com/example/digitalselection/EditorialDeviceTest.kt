@@ -249,6 +249,12 @@ class EditorialDeviceTest {
         compose.onNodeWithText("点击曲线查看采样值").assertDoesNotExist()
         compose.onNodeWithTag("workspace_result_tabs").assertIsDisplayed()
         shot("chart.png")
+        val blockId = curve.get("block_id").asString
+        show("curve_table_" + blockId).performClick()
+        show("curve_table_note_" + blockId).assertIsDisplayed()
+        compose.onNodeWithTag("curve_plot_" + blockId).assertDoesNotExist()
+        show("curve_view_" + blockId).performClick()
+        show("curve_plot_" + blockId).assertIsDisplayed()
         file("chart.json").writeText("""{"result_id":"${current.get("latest_result_id").asString}","tap_readout":true}""")
     }
 }

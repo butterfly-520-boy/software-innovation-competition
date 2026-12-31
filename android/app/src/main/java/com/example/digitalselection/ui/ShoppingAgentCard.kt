@@ -177,7 +177,9 @@ internal fun ShoppingAgentCard(
                     Text("分析于 ${localTimestamp(job.updatedAt)} · 价格为采集时记录",
                         style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                 }
-                DecisionContent(decision, result, onEvidence, onPrice, onLink, onScreenshot)
+                Text(decision.summary, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.testTag("shopping_summary"))
+                Text("先看本轮结论，再按需核对条件、来源或修改需求。", style = MaterialTheme.typography.bodySmall)
                 var followUp by rememberSaveable(job.id) { mutableStateOf("") }
                 OutlinedTextField(followUp, { followUp = it.take(300) },
                     label = { Text("继续上一轮") }, placeholder = { Text("例如：预算再加500元，其他不变") },
@@ -190,6 +192,7 @@ internal fun ShoppingAgentCard(
                         Text("按原需求重新核查")
                     }
                 }
+                DecisionContent(decision, result, onEvidence, onPrice, onLink, onScreenshot)
             } else if (validJob != null && !validJob.active && !editing) {
                 val needsReload = validJob.resultId != result.id ||
                     (validJob.shopping != null && validJob.state in setOf("completed","needs_input","budget_exhausted"))
@@ -234,8 +237,6 @@ private fun DecisionContent(
         else -> "待补资料"
     }
     Text("$status · $mode", style = MaterialTheme.typography.labelLarge, color = colors.primary)
-    Text(decision.summary, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium,
-        modifier = Modifier.testTag("shopping_summary"))
     val constraints = intent.constraints()
     if (constraints.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalArrangement = Arrangement.spacedBy(5.dp)) {
