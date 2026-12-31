@@ -17,8 +17,8 @@ android {
         externalNativeBuild { cmake { arguments += "-DCMAKE_BUILD_TYPE=Release"; cppFlags += "-O3" } }
         minSdk = 26
         targetSdk = 37
-        versionCode = 51
-        versionName = "0.25.0-ui"
+        versionCode = 52
+        versionName = "1.0.0-rc.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

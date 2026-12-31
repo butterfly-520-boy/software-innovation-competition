@@ -1,5 +1,17 @@
 # MySQL＋Redis 本地服务
 
+## 区域赛候选 1.0.0-rc.1：本机单机演示，不是公网部署
+
+所有服务绑定回环。已准备并配置本机 MySQL/Redis 后，在同一检出目录启动 API、分析 Worker、选购 Agent Worker；本地 Qwen 可用于有界场景理解，不可用则显式降级。可直接使用已有 VS Code 配置「启动后端（API＋Worker＋Agent＋本地模型）」，或在独立终端从 api-contract 目录运行：
+
+    ..\.venv-contract\Scripts\python.exe -m uvicorn live_server:app --host 127.0.0.1 --port 8765
+    ..\.venv-contract\Scripts\python.exe -m dynamic_backend.worker
+    ..\.venv-contract\Scripts\python.exe -m dynamic_backend.agent_worker
+    ..\.venv-contract\Scripts\python.exe local_model_server.py
+
+从根目录执行 `.venv-contract\Scripts\python.exe deploy/probe_regional_runtime.py output/新的验收目录` 可检查实际服务/架构就绪并另行跑 Mock HTTP 回放，不读个人记录、不创建正式商品任务、不改配置。此探测在临时回环端口自启自停，不代表常驻部署。新环境另需项目的依赖和原生子模块；不应把旧机器配置和模型文件写进源码包。Web 反代样例默认也只监听回环，不含公网认证、证书或正式账号。见[48 号交接](../项目工程文档/48-区域赛候选交付与冻结门槛.md)。
+
+
 2026-11-16：项目自己的MySQL与Redis容器已实际运行并通过连接检查。正式Live后端已经使用MySQL＋Redis；旧SQLite仅保留作实验历史。完整说明见[动态后端实现与运行](../项目工程文档/14-动态后端实现与运行.md)。
 
 从项目根目录依次执行：

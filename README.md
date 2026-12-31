@@ -10,7 +10,7 @@ An Android app and Python backend for comparing digital products and reviewing t
 
 ## Current progress
 
-The Android build is **0.25.0-ui** (code 51). See [curve interactions and measurements](项目工程文档/47-图表逐点读数与交互性能.md), [multi-turn verification](项目工程文档/46-多轮选购与场景对照.md), and [evidence coverage](项目工程文档/45-真实来源覆盖与专业指标.md). A desktop regression is not physical handset acceptance.
+The Android build is **1.0.0-rc.1** (code 52), a local regional-competition candidate, not an accepted public release. See the [candidate handoff and freeze gates](项目工程文档/48-区域赛候选交付与冻结门槛.md), [chart verification](项目工程文档/47-图表逐点读数与交互性能.md), [multi-turn verification](项目工程文档/46-多轮选购与场景对照.md), and [source coverage](项目工程文档/45-真实来源覆盖与专业指标.md).
 
 ## Local development
 

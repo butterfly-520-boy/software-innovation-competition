@@ -1,7 +1,7 @@
 # Optional later single-host deployment. Not installed/enabled by the local Compose stack.
 # HTTPS certificates/domain and production authentication must be configured at deployment.
 server {
-    listen 8080;
+    listen 127.0.0.1:8080;
     server_name localhost;
     client_max_body_size 12m;
     location / {

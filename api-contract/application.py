@@ -22,9 +22,9 @@ logging.getLogger("uvicorn.access").addFilter(RedactJdCallback())
 
 
 def create_app(clock=time.monotonic, live_store=None, backend=None, *, include_demo=True):
-    app = FastAPI(title="数码选购App核心接口（本地开发）", version="0.14.0",
+    app = FastAPI(title="数码选购App核心接口（本地开发）", version="1.0.0-rc.1",
                   description="/v1/live为动态输入的MySQL/Redis后端，不导入固定商品目录；其余/v1路由是固定虚构Mock。"
-                              "尚未接入实时售价、媒体视频OCR或领域模型。游客标识仅用于本机分区，不是生产认证；服务须绑定回环地址。",
+                              "公开报价、受限来源测评、截图 OCR 和有界选购 Agent 按实际可用性返回；缺证据不推断。游客标识仅用于本机分区，不是生产认证；服务须绑定回环地址。",
                   responses=ERRORS, servers=[{"url": "http://127.0.0.1:8765", "description": "本机模拟服务"}])
     app.openapi_version = "3.1.1"
     register_handlers(app)
