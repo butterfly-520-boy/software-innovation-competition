@@ -17,6 +17,8 @@ POLICIES = {
     'electronics.sony.com': ('sony_store','retailer'),
     'store.dji.com': ('dji_store','manufacturer'),
     'www.ifixit.com': ('ifixit','media'),
+    'www.notebookcheck.net': ('notebookcheck','media'), 'www.cined.com': ('cined','media'),
+    'www.chargerlab.com': ('chargerlab','media'),
     'jd.com': ('jd','retailer'), '3.cn': ('jd','retailer'), 'tmall.com': ('tmall','retailer'), 'taobao.com': ('taobao','retailer'),
     'tb.cn': ('taobao','retailer'), 'mi.com': ('xiaomi','manufacturer'),
     'www.oppo.com': ('oppo', 'manufacturer'), 'www.honor.com': ('honor', 'manufacturer'),

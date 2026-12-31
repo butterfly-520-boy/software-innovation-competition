@@ -1,0 +1,375 @@
+{
+  "purpose": "0.23.0 公开样机可复核验收样本；不被生产代码导入，不是商品目录、测试基准或总体覆盖率。",
+  "article_cohorts": [
+    {
+      "acquired_at": "2026-12-31T02:01:26.364798+00:00",
+      "rows": [
+        {
+          "publisher_url": "https://www.notebookcheck.net/The-passively-cooled-M4-SoC-makes-the-competition-look-old-Apple-MacBook-Air-13-M4-base-model-review.1002534.0.html",
+          "sha256": "1e5b77a1b2b3f2454224ee4da8a771ada7d8f87735c481646b8469b11a2df825",
+          "bytes": 976603,
+          "model": "apple:macbookair13m4",
+          "status": "parsed",
+          "observations": [
+            {
+              "metric": "notebookcheck_wifi_runtime",
+              "value": {
+                "kind": "number",
+                "value": 973,
+                "unit": "min"
+              }
+            },
+            {
+              "metric": "notebookcheck_wifi_runtime_max",
+              "value": {
+                "kind": "number",
+                "value": 425,
+                "unit": "min"
+              }
+            }
+          ]
+        },
+        {
+          "publisher_url": "https://www.notebookcheck.net/Apple-iPad-Pro-13-2024-review-A-tablet-that-knows-almost-only-superlatives.863481.0.html",
+          "sha256": "45b532f8c423caa7e5777b2fd84e470e8d6ed2bfacf44d80c83219d074664815",
+          "bytes": 1113174,
+          "model": "apple:ipadpro13m4",
+          "status": "parsed",
+          "observations": [
+            {
+              "metric": "notebookcheck_wifi_runtime",
+              "value": {
+                "kind": "number",
+                "value": 752,
+                "unit": "min"
+              }
+            },
+            {
+              "metric": "notebookcheck_wifi_runtime_max",
+              "value": {
+                "kind": "number",
+                "value": 476,
+                "unit": "min"
+              }
+            }
+          ]
+        },
+        {
+          "publisher_url": "https://www.cined.com/sony-a6700-lab-test-rolling-shutter-dynamic-range-and-latitude/",
+          "sha256": "c50dbf30ffb68f14fffcf7e7ba8b208a2ec502a55a79dfd57822bfbd82482ca2",
+          "bytes": 583462,
+          "model": "sony:ilce6700",
+          "status": "parsed",
+          "observations": [
+            {
+              "metric": "cined_rolling_shutter_4k25",
+              "value": {
+                "kind": "number",
+                "value": 15.9,
+                "unit": "ms"
+              }
+            },
+            {
+              "metric": "cined_rolling_shutter_4k120",
+              "value": {
+                "kind": "number",
+                "value": 8.1,
+                "unit": "ms"
+              }
+            }
+          ]
+        },
+        {
+          "publisher_url": "https://www.chargerlab.com/charging-review-of-apple-watch-series-10-chinese-version/",
+          "sha256": "d02166efc3c995d139460e25386fa9f35e6ad71ff75030eca0b4c765b51ac3fa",
+          "bytes": 70603,
+          "model": "apple:applewatchseries10",
+          "status": "parsed",
+          "observations": [
+            {
+              "metric": "chargerlab_charge_50",
+              "value": {
+                "kind": "number",
+                "value": 38,
+                "unit": "min"
+              }
+            },
+            {
+              "metric": "chargerlab_charge_80",
+              "value": {
+                "kind": "number",
+                "value": 62,
+                "unit": "min"
+              }
+            },
+            {
+              "metric": "chargerlab_charge_full",
+              "value": {
+                "kind": "number",
+                "value": 96,
+                "unit": "min"
+              }
+            }
+          ]
+        },
+        {
+          "publisher_url": "https://www.soundguys.com/sony-wh-1000xm5-review-71783/",
+          "sha256": "eb024adc4831c72d49f58fa6ba44c03797f06badb1d58fd23f81fb9d7ff53d0e",
+          "bytes": 381570,
+          "model": "sony:wh1000xm5",
+          "status": "parsed",
+          "observations": [
+            {
+              "metric": "battery_runtime_anc_on",
+              "value": {
+                "kind": "number",
+                "value": 1913,
+                "unit": "min"
+              }
+            },
+            {
+              "metric": "battery_runtime_anc_off",
+              "value": {
+                "kind": "number",
+                "value": 3186,
+                "unit": "min"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "acquired_at": "2026-12-31T02:04:29.702151+00:00",
+      "rows": [
+        {
+          "publisher_url": "https://www.notebookcheck.net/Apple-MacBook-Air-15-M4-review-The-fanless-M4-SoC-is-years-ahead-of-the-competition.976933.0.html",
+          "sha256": "b56c492b2856f1b58c81ab96e70ea424b52dbe2a5712cb859aa1e0325a2627bb",
+          "bytes": 1067105,
+          "model": "apple:macbookair15m4",
+          "status": "parsed",
+          "observations": [
+            {
+              "metric": "notebookcheck_wifi_runtime",
+              "value": {
+                "kind": "number",
+                "value": 988,
+                "unit": "min"
+              }
+            },
+            {
+              "metric": "notebookcheck_wifi_runtime_max",
+              "value": {
+                "kind": "number",
+                "value": 405,
+                "unit": "min"
+              }
+            }
+          ]
+        },
+        {
+          "publisher_url": "https://www.notebookcheck.net/Apple-iPad-Air-13-2024-review-The-most-affordable-13-inch-tablet-from-Apple.853938.0.html",
+          "sha256": "68292734c6e4fa38ae28535a5796cdae5a7e2aa8d8757ca4bb85585ed8d34840",
+          "bytes": 1175980,
+          "model": "apple:ipadair13m2",
+          "status": "parsed",
+          "observations": [
+            {
+              "metric": "notebookcheck_wifi_runtime_unstated",
+              "value": {
+                "kind": "number",
+                "value": 771,
+                "unit": "min"
+              }
+            }
+          ]
+        },
+        {
+          "publisher_url": "https://www.cined.com/sony-a7-iv-lab-test-rolling-shutter-dynamic-range-and-latitude/",
+          "sha256": "4b0f5c35dd62ea8e950aecc84f287c1d263a2972ef890f9d5d684a3ceb30a0fe",
+          "bytes": 576032,
+          "model": "sony:ilce7m4",
+          "status": "parsed",
+          "observations": [
+            {
+              "metric": "cined_rolling_shutter_full_frame",
+              "value": {
+                "kind": "number",
+                "value": 26.8,
+                "unit": "ms"
+              }
+            }
+          ]
+        },
+        {
+          "publisher_url": "https://www.soundguys.com/sony-wh-1000xm4-review-38011/",
+          "sha256": "166f0c0cd64e236eeeb20cc3b94e3632381b99f17fa890ed809b7bb8946ac024",
+          "bytes": 442267,
+          "model": "sony:wh1000xm4",
+          "status": "parsed",
+          "observations": [
+            {
+              "metric": "battery_runtime_anc_on",
+              "value": {
+                "kind": "number",
+                "value": 1199,
+                "unit": "min"
+              }
+            }
+          ]
+        },
+        {
+          "publisher_url": "https://www.soundguys.com/sony-wh-1000xm6-review-137397/",
+          "sha256": "d66e4af4c7fbdb39ee6dbe76d3cf5f618fcab409aa263734f97e68e127900ca4",
+          "bytes": 389360,
+          "model": "sony:wh1000xm6",
+          "status": "metadata_only",
+          "observations": []
+        }
+      ]
+    }
+  ],
+  "cold_start": {
+    "acquired_at": "2026-12-31T02:12:17.147074+00:00",
+    "verified_at": "2026-12-31T02:12:59.307325+00:00",
+    "num_unique_public_responses": 13,
+    "models": [
+      {
+        "model": "sony:ilce6700",
+        "status": "found",
+        "index_steps": [
+          {
+            "url": "https://www.cined.com/camera-database/",
+            "sha256": "ae3a069f537a27cdb158fb45ce73c4b0c72fbd9f5d2ad6c3a06e0a6a8c5c2c7b"
+          },
+          {
+            "url": "https://www.cined.com/camera-database/?camera=Alpha-a6700",
+            "sha256": "a51e4711590efc8c0204a4ac49deb14778976947feaf39f17ba1b94fcc03b815"
+          }
+        ],
+        "verified_articles": [
+          {
+            "url": "https://www.cined.com/sony-a6700-lab-test-rolling-shutter-dynamic-range-and-latitude/",
+            "sha256": "c50dbf30ffb68f14fffcf7e7ba8b208a2ec502a55a79dfd57822bfbd82482ca2",
+            "observations": 2
+          }
+        ]
+      },
+      {
+        "model": "sony:ilce7m4",
+        "status": "found",
+        "index_steps": [
+          {
+            "url": "https://www.cined.com/camera-database/",
+            "sha256": "ae3a069f537a27cdb158fb45ce73c4b0c72fbd9f5d2ad6c3a06e0a6a8c5c2c7b"
+          },
+          {
+            "url": "https://www.cined.com/camera-database/?camera=Alpha-a7-IV",
+            "sha256": "0a5fe6b8a7c152f36bc35f60e41a363604ec9160cfc89bb0c292ac321633cbaa"
+          }
+        ],
+        "verified_articles": [
+          {
+            "url": "https://www.cined.com/sony-a7-iv-lab-test-rolling-shutter-dynamic-range-and-latitude/",
+            "sha256": "4b0f5c35dd62ea8e950aecc84f287c1d263a2972ef890f9d5d684a3ceb30a0fe",
+            "observations": 1
+          }
+        ]
+      },
+      {
+        "model": "apple:macbookair13m4",
+        "status": "found",
+        "index_steps": [
+          {
+            "url": "https://www.notebookcheck.net/Reviews.55.0.html?introa_search_title=MacBook+Air+13",
+            "sha256": "fa3462843a3004e470f287b9f49001d5324d14543927d0d12c366c58d8d3f3f0"
+          }
+        ],
+        "verified_articles": [
+          {
+            "url": "https://www.notebookcheck.net/The-passively-cooled-M4-SoC-makes-the-competition-look-old-Apple-MacBook-Air-13-M4-base-model-review.1002534.0.html",
+            "sha256": "b348801cb90d59d76a507b7a3f8b9fa6f48963c845a9623316eff87a18e51be5",
+            "observations": 2
+          }
+        ]
+      },
+      {
+        "model": "apple:macbookair15m4",
+        "status": "found",
+        "index_steps": [
+          {
+            "url": "https://www.notebookcheck.net/Reviews.55.0.html?introa_search_title=MacBook+Air+15",
+            "sha256": "ca3df33f73be2408b8b2cbbf471a8a3b327bfc79a01ea0831357b690ae29e25f"
+          }
+        ],
+        "verified_articles": [
+          {
+            "url": "https://www.notebookcheck.net/Apple-MacBook-Air-15-M4-review-The-fanless-M4-SoC-is-years-ahead-of-the-competition.976933.0.html",
+            "sha256": "42cbce5f179d463ea64495ab89f9cd04534dbafcdcf067529b70a1ee9544d089",
+            "observations": 2
+          }
+        ]
+      },
+      {
+        "model": "apple:ipadpro13m4",
+        "status": "found",
+        "index_steps": [
+          {
+            "url": "https://www.notebookcheck.net/Reviews.55.0.html?introa_search_title=iPad+Pro+13",
+            "sha256": "c537cab7e606f45bcdaf9136ed419766d3a2046bbd15cf5de87106def4224475"
+          }
+        ],
+        "verified_articles": [
+          {
+            "url": "https://www.notebookcheck.net/Apple-iPad-Pro-13-2024-review-A-tablet-that-knows-almost-only-superlatives.863481.0.html",
+            "sha256": "21bfa43284b78fd99cfacbdc5f214facb9e4895419c8d01e2c42f944f43a2875",
+            "observations": 2
+          }
+        ]
+      },
+      {
+        "model": "apple:ipadair13m2",
+        "status": "found",
+        "index_steps": [
+          {
+            "url": "https://www.notebookcheck.net/Reviews.55.0.html?introa_search_title=iPad+Air+13",
+            "sha256": "7922f19a8eb1fb231207b0b45f621ec5967b31be11a931c42ea0ce4a3c62cdb0"
+          }
+        ],
+        "verified_articles": [
+          {
+            "url": "https://www.notebookcheck.net/Apple-iPad-Air-13-2024-review-The-most-affordable-13-inch-tablet-from-Apple.853938.0.html",
+            "sha256": "07c03feb6a1984854edf724a7576dc7545b175feb7d148d0e73fe19244621c22",
+            "observations": 1
+          }
+        ]
+      },
+      {
+        "model": "apple:applewatchseries10",
+        "status": "unsupported_family",
+        "index_steps": [],
+        "verified_articles": []
+      }
+    ]
+  },
+  "watch_limits": [
+    {
+      "url": "https://www.chargerlab.com/category/reviews-mobile-devices/",
+      "final": "https://www.chargerlab.com/category/reviews-mobile-devices/",
+      "sha": "bb55c4530eb0e1c93b6870cc5137aac11fd8138f25d6861d4b4ef05eacfaed4d",
+      "bytes": 49602
+    },
+    {
+      "url": "https://www.notebookcheck.net/Reviews.55.0.html?introa_search_title=Apple+Watch+Series+10",
+      "final": "https://www.notebookcheck.net/Reviews.55.0.html?introa_search_title=Apple+Watch+Series+10",
+      "sha": "5c3ab1fc10e519ab0d34a9cbfdf2b4b1459aa21d9e6fbbeec7b42c809fb3338e",
+      "bytes": 153571
+    },
+    {
+      "url": "https://www.notebookcheck.net/Reviews.55.0.html?introa_search_title=Apple+Watch",
+      "final": "https://www.notebookcheck.net/Reviews.55.0.html?introa_search_title=Apple+Watch",
+      "sha": "890c6209c2a7cb08577dd0898b31123061a7bfb1f0d7e0f91981694cbe86b335",
+      "bytes": 172616
+    }
+  ]
+}

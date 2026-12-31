@@ -3,7 +3,7 @@ from dataclasses import dataclass,field,asdict
 import re,unicodedata
 from .product_families import family_matches, is_accessory, model_text, extra_phone_matches
 
-VERSION='identity-rules-1.5.1'
+VERSION='identity-rules-1.6.0'
 BRANDS={'sony':('Sony',('sony','索尼')),'apple':('Apple',('apple','苹果','iphone','ipad','macbook','airpods')),
         'xiaomi':('Xiaomi',('xiaomi','小米','redmi','红米')),'samsung':('Samsung',('samsung','三星','galaxy')),
         'canon':('Canon',('canon','佳能')),'nikon':('Nikon',('nikon','尼康')),'huawei':('Huawei',('huawei','华为')),
@@ -149,6 +149,9 @@ def display_label(identity,fallback):
     if attrs.get('storage_gb'):
         memory = (attrs['ram_gb']+'GB+') if attrs.get('ram_gb') else ''
         parts.append(memory+attrs['storage_gb']+'GB')
+    if identity.category=="watch":
+        if re.fullmatch(r"[3-5]\d",attrs.get("case_size_mm","")):parts.append(attrs["case_size_mm"]+"mm")
+        if attrs.get("connectivity") in {"gps","cellular"}:parts.append("GPS" if attrs["connectivity"]=="gps" else "GPS + 蜂窝")
     if attrs.get('sales_region'):parts.append({'china':'国行','hong_kong':'港版','us':'美版','japan':'日版'}.get(attrs['sales_region'],attrs['sales_region']))
     if attrs.get('bundle') in ('body_only','lens_kit'):
         parts.append('机身参考' if identity.scope=='model' else '单机身' if attrs['bundle']=='body_only' else '含镜头套装')
@@ -162,7 +165,8 @@ def identify(title,brand=None,category=None,model_hint=None,source_kind='retaile
     text=re.sub(r'(Sony)(?=A\d)',r'\1 ',text,flags=re.I)
     explicit=unicodedata.normalize('NFKC',brand or '').lower()
     result=Identity(category=category,scope='model' if source_kind=='manufacturer' else 'listing')
-    if is_accessory(text):
+    if is_accessory(text) or (re.search(r'\bApple\s+Watch\b',text,re.I) and re.search(
+            r'(?:替换|适用|快拆|硅胶|编织).{0,4}表带|保护壳|保护膜|充电线|充电底座|\b(?:replacement\s+band|strap\s+for|case\s+for)\b',text,re.I)):
         result.category='accessory';result.reasons=['标题描述配件，不能按其适用机型当成整机。'];return result
     text = model_text(text)
     # The OEM often appears twice in bilingual JD listings.
@@ -179,6 +183,14 @@ def identify(title,brand=None,category=None,model_hint=None,source_kind='retaile
     if len(set(candidates))!=1:
         result.reasons=['品牌缺失或出现多个品牌，未自动匹配官网。'];return result
     brand_key=candidates[0];result.brand=BRANDS[brand_key][0]
+    if brand_key=='apple':
+        # Never collapse a selector that contains multiple diagonals or watch sizes to its first item.
+        if re.search(r'(?:iPad|MacBook|Apple\s+Watch)',text,re.I) and re.search(
+                r'(?<!\d)(?:\d{1,2}(?:\.\d+)?\s*(?:英寸|inch(?:es)?|mm|毫米)?)\s*[/、]\s*\d{1,2}(?:\.\d+)?\s*(?:英寸|inch(?:es)?|mm|毫米)',text,re.I):
+            result.status='ambiguous';result.reasons=['同一标题列出多个屏幕或表壳尺寸。'];return result
+        # Apple support moves the diagonal before iPad in Chinese, and places Mac size/chip in parentheses.
+        text=re.sub(r'(\d{1,2}(?:\.\d+)?)\s*(?:英寸|-inch)\s*(iPad(?:\s+(?:Air|Pro|mini))?)\s*\(\s*([MA]\d{1,2})\s*\)',r'\2 \1 英寸 \3',text,flags=re.I)
+        text=re.sub(r'(MacBook\s+(?:Air|Pro))\s*\(\s*(\d{2}(?:\.\d+)?)\s*(?:英寸|-inch)\s*[,，]\s*(M\d+)',r'\1 \2 英寸 \3',text,flags=re.I)
     models={code:(name,cat) for code,name,cat in family_matches(brand_key,text)}
     models.update({code:(name,cat) for code,name,cat in extra_phone_matches(brand_key,text)})
     # Do not confuse an alias such as ILCE-7M4/A7M4 or a regulatory ID
@@ -195,6 +207,8 @@ def identify(title,brand=None,category=None,model_hint=None,source_kind='retaile
             suffix=re.sub(r'\s+',' ',(m.group(2) or '').strip()).title()
             name='iPhone '+m.group(1)+((' '+suffix) if suffix and suffix.lower()!='e' else suffix.lower())
             models[key(name)]=(name,'phone')
+        for m in re.finditer(r'\bApple\s+Watch\s+(Series\s+\d{1,2}|Ultra\s+\d{1,2})(?![a-z0-9]|\s*(?:Pro|Max|Plus|SE)\b)',text,re.I):
+            name='Apple Watch '+re.sub(r'\s+',' ',m[1]).title(); models[key(name)]=(name,'watch')
         # Other families require their generation/chip/size; no guessing missing generation.
         for m in re.finditer(r'\b(MacBook\s+(?:Air|Pro))\s*(\d{2}(?:\.\d)?)\s*(?:英寸|inch)?\s*[,，(（]?\s*(M\d+(?:\s+(?:Pro|Max|Ultra))?)',text,re.I):
             name=re.sub(r'\s+',' ',m.group(1))+' '+m.group(2)+' '+m.group(3).upper();models[key(name)]=(name,'laptop')
@@ -242,6 +256,8 @@ def identify(title,brand=None,category=None,model_hint=None,source_kind='retaile
             name=m.group(1).upper()+'-'+m.group(2)+'XM'+m.group(3);models[key(name)]=(name,'headphones')
         for m in re.finditer(r'(?<![A-Za-z0-9])A\s*(\d+)([RS])?\s*M(\d+)(?![A-Za-z0-9])',text,re.I):
             name='ILCE-'+m.group(1)+(m.group(2) or '').upper()+'M'+m.group(3);models[key(name)]=(name,'camera')
+        for m in re.finditer(r'(?<![a-z0-9])(?:A\s*|Alpha\s+)(6\d{3})(?:\s*(?:镜头套装|套机))?(?![a-z0-9]|\s*(?:ii\b|iii\b|iv\b|mark\b|pro\b))',text,re.I):
+            name='ILCE-'+m[1];models[key(name)]=(name,'camera')
         # Roman marketing generations are converted algorithmically, not looked up per SKU.
         for m in re.finditer(r'(?<![A-Za-z0-9])(?:Alpha\s*|A)(\d+)([RS])?\s*(VIII|VII|VI|IV|III|II|V|I)(?![A-Za-z0-9])',text,re.I):
             roman=m.group(3).upper();numbers={'I':1,'V':5,'X':10};value=sum(-numbers[c] if i+1<len(roman) and numbers[c]<numbers[roman[i+1]] else numbers[c] for i,c in enumerate(roman))
@@ -276,6 +292,12 @@ def identify(title,brand=None,category=None,model_hint=None,source_kind='retaile
     regions=[v for pattern,v in [(r'国行|中国大陆版','china'),(r'港版','hong_kong'),(r'美版','us'),(r'日版','japan')] if re.search(pattern,text)]
     if len(regions)==1:result.attributes['sales_region']=regions[0]
     elif len(regions)>1:result.attributes['region_status']='ambiguous'
+    if cat=='watch':
+        sizes=set(re.findall(r'(?<!\d)([3-5]\d)\s*(?:mm|毫米)',text,re.I))
+        if len(sizes)==1:result.attributes['case_size_mm']=next(iter(sizes))
+        elif sizes:result.attributes['case_size_mm']='ambiguous'
+        if re.search(r'蜂窝|Cellular|LTE',text,re.I):result.attributes['connectivity']='cellular'
+        elif re.search(r'\bGPS\b',text,re.I):result.attributes['connectivity']='gps'
     if cat=='camera' and brand_key!='dji':
         body=bool(re.search(r'单机身|单机\b|body\s*only',text,re.I));kit=bool(re.search(r'套机|套装|含镜头|搭配\s*\d+-\d+|\+\s*(?:FE|RF|E|Z)\s*\d',text,re.I))
         if body and kit:result.attributes['bundle']='ambiguous'
@@ -287,7 +309,7 @@ def identify(title,brand=None,category=None,model_hint=None,source_kind='retaile
 def match_identity(target,source):
     if target.status!='identified' or source.status!='identified':return 'ambiguous',['型号尚未唯一识别。']
     if target.model_key!=source.model_key:return 'rejected',['品牌或规范型号不一致。']
-    conflicts=[k for k in ('storage_gb','ram_gb','sales_region','model_number','package') if k in target.attributes and k in source.attributes and target.attributes[k]!=source.attributes[k]]
+    conflicts=[k for k in ('storage_gb','ram_gb','sales_region','model_number','package','case_size_mm','connectivity') if k in target.attributes and k in source.attributes and target.attributes[k]!=source.attributes[k]]
     if conflicts:return 'rejected',['配置冲突：'+','.join(conflicts)]
     if any(v=='ambiguous' for v in target.attributes.values()):return 'ambiguous',['目标配置尚有歧义。']
     if any(v=='ambiguous' for v in source.attributes.values()):return 'ambiguous',['来源配置尚有歧义。']

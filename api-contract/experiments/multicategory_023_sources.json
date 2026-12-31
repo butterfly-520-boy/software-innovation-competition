@@ -1,0 +1,237 @@
+[
+  {
+    "role": "official",
+    "url": "https://support.apple.com/zh-cn/119891",
+    "final_url": "https://support.apple.com/zh-cn/119891",
+    "sha256": "7a7be16762f0fe12ce2b29a953cf6eb2c5f1fd06302aef350c3c43cd2231aebe",
+    "capture": "2026-11-11",
+    "path": "output/real-source-verification/ipadpro13m4.html",
+    "label": "ipadpro13m4",
+    "legacy_crlf": true
+  },
+  {
+    "role": "official",
+    "url": "https://support.apple.com/zh-cn/122209",
+    "final_url": "https://support.apple.com/zh-cn/122209",
+    "sha256": "783f0b43a07b1f9d69a69602ad90e118dbba45e453d40ad22acfa248a78a2614",
+    "capture": "2026-11-11",
+    "path": "output/real-source-verification/macbookair13m4.html",
+    "label": "macbookair13m4",
+    "legacy_crlf": true
+  },
+  {
+    "role": "official",
+    "url": "https://support.apple.com/zh-cn/121031",
+    "final_url": "https://support.apple.com/zh-cn/121031",
+    "sha256": "2c31f61fcc089eb2f2ae0d3897807abe80433d59fb81a1e3f5b47d89fd1c7ad5",
+    "capture": "2026-11-11",
+    "path": "output/real-source-verification/iphone16pro.html",
+    "label": "iphone16pro",
+    "legacy_crlf": true
+  },
+  {
+    "role": "official",
+    "url": "https://www.sony.com/electronics/support/e-mount-body/ilce-6700/specifications",
+    "final_url": "https://www.sony.com/electronics/support/e-mount-body/ilce-6700/specifications",
+    "sha256": "bf9d8326a312f46a29a46e45b66710fba95cd8754cf033b9ab375ac370d74a88",
+    "capture": "2026-11-11",
+    "path": "output/real-source-verification/sony6700.html",
+    "label": "sony6700",
+    "legacy_crlf": true
+  },
+  {
+    "role": "official",
+    "url": "https://www.sony.co.in/electronics/headband-headphones/wh-1000xm5/specifications",
+    "final_url": "https://www.sony.co.in/electronics/headband-headphones/wh-1000xm5/specifications",
+    "sha256": "94f2fbe4fb03299445fe04031be39230b4e6835d1bad068b28d41454d3acbc4e",
+    "capture": "2026-11-11",
+    "path": "output/real-source-verification/sonywh1000xm5.html",
+    "label": "sonywh1000xm5",
+    "legacy_crlf": true
+  },
+  {
+    "role": "official",
+    "url": "https://support.apple.com/zh-cn/121202",
+    "final_url": "https://support.apple.com/zh-cn/121202",
+    "sha256": "15301f4608d70b0ec62cf51430a51e8c188b098ba036c1ec3dc0ccbb1d187e4f",
+    "capture": "2026-11-11",
+    "path": "output/real-source-verification/watchseries10.html",
+    "label": "watchseries10",
+    "legacy_crlf": true
+  },
+  {
+    "role": "review",
+    "url": "https://www.notebookcheck.net/The-passively-cooled-M4-SoC-makes-the-competition-look-old-Apple-MacBook-Air-13-M4-base-model-review.1002534.0.html",
+    "final_url": "https://www.notebookcheck.net/The-passively-cooled-M4-SoC-makes-the-competition-look-old-Apple-MacBook-Air-13-M4-base-model-review.1002534.0.html",
+    "sha256": "1e5b77a1b2b3f2454224ee4da8a771ada7d8f87735c481646b8469b11a2df825",
+    "capture": "2026-12-31T02:01:26.364798+00:00",
+    "path": "output/roadmap-023-resume/lab-public/laptop.html",
+    "label": "laptop"
+  },
+  {
+    "role": "review",
+    "url": "https://www.notebookcheck.net/Apple-iPad-Pro-13-2024-review-A-tablet-that-knows-almost-only-superlatives.863481.0.html",
+    "final_url": "https://www.notebookcheck.net/Apple-iPad-Pro-13-2024-review-A-tablet-that-knows-almost-only-superlatives.863481.0.html",
+    "sha256": "45b532f8c423caa7e5777b2fd84e470e8d6ed2bfacf44d80c83219d074664815",
+    "capture": "2026-12-31T02:01:26.364798+00:00",
+    "path": "output/roadmap-023-resume/lab-public/tablet.html",
+    "label": "tablet"
+  },
+  {
+    "role": "review",
+    "url": "https://www.cined.com/sony-a6700-lab-test-rolling-shutter-dynamic-range-and-latitude/",
+    "final_url": "https://www.cined.com/sony-a6700-lab-test-rolling-shutter-dynamic-range-and-latitude/",
+    "sha256": "c50dbf30ffb68f14fffcf7e7ba8b208a2ec502a55a79dfd57822bfbd82482ca2",
+    "capture": "2026-12-31T02:01:26.364798+00:00",
+    "path": "output/roadmap-023-resume/lab-public/camera.html",
+    "label": "camera"
+  },
+  {
+    "role": "review",
+    "url": "https://www.chargerlab.com/charging-review-of-apple-watch-series-10-chinese-version/",
+    "final_url": "https://www.chargerlab.com/charging-review-of-apple-watch-series-10-chinese-version/",
+    "sha256": "d02166efc3c995d139460e25386fa9f35e6ad71ff75030eca0b4c765b51ac3fa",
+    "capture": "2026-12-31T02:01:26.364798+00:00",
+    "path": "output/roadmap-023-resume/lab-public/watch.html",
+    "label": "watch"
+  },
+  {
+    "role": "review",
+    "url": "https://www.soundguys.com/sony-wh-1000xm5-review-71783/",
+    "final_url": "https://www.soundguys.com/sony-wh-1000xm5-review-71783/",
+    "sha256": "eb024adc4831c72d49f58fa6ba44c03797f06badb1d58fd23f81fb9d7ff53d0e",
+    "capture": "2026-12-31T02:01:26.364798+00:00",
+    "path": "output/roadmap-023-resume/lab-public/headphones.html",
+    "label": "headphones"
+  },
+  {
+    "role": "directory",
+    "url": "https://www.cined.com/camera-database/",
+    "final_url": "https://www.cined.com/camera-database/",
+    "sha256": "ae3a069f537a27cdb158fb45ce73c4b0c72fbd9f5d2ad6c3a06e0a6a8c5c2c7b",
+    "capture": "2026-12-31",
+    "path": "output/roadmap-023-resume/lab-discovery/cined-library.raw"
+  },
+  {
+    "role": "directory",
+    "url": "https://www.cined.com/camera-database/?camera=Alpha-a6700",
+    "final_url": "https://www.cined.com/camera-database/?camera=Alpha-a6700",
+    "sha256": "830c8de71d86d9ba5eba9c8cfb7151c2747d39f7c915bb5fb38d4ef49c7a71a3",
+    "capture": "2026-12-31",
+    "path": "output/roadmap-023-resume/lab-discovery/cined-a6700.raw"
+  },
+  {
+    "role": "directory",
+    "url": "https://www.notebookcheck.net/Reviews.55.0.html?introa_search_title=iPad+Pro+13",
+    "final_url": "https://www.notebookcheck.net/Reviews.55.0.html?introa_search_title=iPad+Pro+13",
+    "sha256": "1ce871f93f80063a27395eb4d915f19e353acc0a1dcfa11656e70a78f446d74e",
+    "capture": "2026-12-31",
+    "path": "output/roadmap-023-resume/lab-discovery/nbc-ipad.raw"
+  },
+  {
+    "role": "directory",
+    "url": "https://www.notebookcheck.net/Reviews.55.0.html?introa_search_title=MacBook+Air+13",
+    "final_url": "https://www.notebookcheck.net/Reviews.55.0.html?introa_search_title=MacBook+Air+13",
+    "sha256": "fe077d6746e10884932bd67d13b422d44cb2e1adee353a909ded61af7066e25e",
+    "capture": "2026-12-31",
+    "path": "output/roadmap-023-resume/lab-discovery/nbc-macbook-air-13.raw"
+  },
+  {
+    "role": "official",
+    "url": "https://www.oppo.com/cn/smartphones/series-find-x/find-x9/specs/",
+    "final_url": "https://www.oppo.com/cn/smartphones/series-find-x/find-x9/specs/",
+    "sha256": "f606de4d153f36c693f3ac5d43bd3d2230cc51dac587550f9456f9c1db172147",
+    "capture": "2026-12-31",
+    "path": "output/coverage-023/official-probe-01/oppo-spec.html",
+    "label": "oppo"
+  },
+  {
+    "role": "official",
+    "url": "https://www.vivo.com.cn/vivo/param/X300",
+    "final_url": "https://www.vivo.com.cn/vivo/param/X300",
+    "sha256": "51c9d94e0fb49f4fec6f22470ae8a39f7e58aba8947b974cc253c3f3181f7e00",
+    "capture": "2026-12-31",
+    "path": "output/coverage-023/official-probe-01/vivo-spec.html",
+    "label": "vivo"
+  },
+  {
+    "role": "dataset",
+    "url": "https://socpk.com/api/pages/battery-life-5-0",
+    "final_url": "https://socpk.com/api/pages/battery-life-5-0",
+    "sha256": "a4819aa1129163fa5f2ab6f11a620752d508b1e8f447647f33ad18df5b0603aa",
+    "capture": "2026-12-31T02:06:03.963300+00:00",
+    "path": "output/roadmap-023-resume/integration-public/a4819aa1129163fa5f2ab6f11a620752d508b1e8f447647f33ad18df5b0603aa.bin"
+  },
+  {
+    "role": "dataset",
+    "url": "https://socpk.com/api/pages/battery-life-5-0/data",
+    "final_url": "https://socpk.com/api/pages/battery-life-5-0/data",
+    "sha256": "a7f8a2a9f5bafbf1af5c2dd9fa2a2f3f1ab0f3b1a3d1c8497f67a5769d2607c2",
+    "capture": "2026-12-31T02:06:03.938390+00:00",
+    "path": "output/roadmap-023-resume/integration-public/a7f8a2a9f5bafbf1af5c2dd9fa2a2f3f1ab0f3b1a3d1c8497f67a5769d2607c2.bin"
+  },
+  {
+    "role": "dataset",
+    "url": "https://socpk.com/api/pages/charge-curves",
+    "final_url": "https://socpk.com/api/pages/charge-curves",
+    "sha256": "bdec2631291f50ac13acbb75985fd5d88db7a3f121dfbd0ca2d32b4a6add9ffd",
+    "capture": "2026-12-31T02:06:04.104271+00:00",
+    "path": "output/roadmap-023-resume/integration-public/bdec2631291f50ac13acbb75985fd5d88db7a3f121dfbd0ca2d32b4a6add9ffd.bin"
+  },
+  {
+    "role": "dataset",
+    "url": "https://socpk.com/api/pages/charge-curves/data",
+    "final_url": "https://socpk.com/api/pages/charge-curves/data",
+    "sha256": "61d53f17c4c54e6ae454f46404b9cceeb2b2770bfed0791f7b5f27e7d7405aff",
+    "capture": "2026-12-31T02:06:04.370466+00:00",
+    "path": "output/roadmap-023-resume/integration-public/61d53f17c4c54e6ae454f46404b9cceeb2b2770bfed0791f7b5f27e7d7405aff.bin"
+  },
+  {
+    "role": "dataset",
+    "url": "https://socpk.com/api/pages/mobile-soc-spec26",
+    "final_url": "https://socpk.com/api/pages/mobile-soc-spec26",
+    "sha256": "7043c5cda50b1e055636f57d5a2cb814612c5f685d260e6ac48dea376a894e89",
+    "capture": "2026-12-31T02:11:46.761305+00:00",
+    "path": "output/roadmap-023-resume/integration-public/7043c5cda50b1e055636f57d5a2cb814612c5f685d260e6ac48dea376a894e89.bin"
+  },
+  {
+    "role": "dataset",
+    "url": "https://socpk.com/api/pages/mobile-soc-spec26/data",
+    "final_url": "https://socpk.com/api/pages/mobile-soc-spec26/data",
+    "sha256": "201d7eae77e43c6bcfc074156239c1b762393b18304760cac4eb6a669f0c1208",
+    "capture": "2026-12-31T02:11:46.932835+00:00",
+    "path": "output/roadmap-023-resume/integration-public/201d7eae77e43c6bcfc074156239c1b762393b18304760cac4eb6a669f0c1208.bin"
+  },
+  {
+    "role": "dataset",
+    "url": "https://socpk.com/api/pages/mobile-soc-efficiency-gb7",
+    "final_url": "https://socpk.com/api/pages/mobile-soc-efficiency-gb7",
+    "sha256": "84af510a7496a1e9ae7281b42707923212303cbdd21012ac780f0052b24e1697",
+    "capture": "2026-12-31T02:11:46.955136+00:00",
+    "path": "output/roadmap-023-resume/integration-public/84af510a7496a1e9ae7281b42707923212303cbdd21012ac780f0052b24e1697.bin"
+  },
+  {
+    "role": "dataset",
+    "url": "https://socpk.com/api/pages/mobile-soc-efficiency-gb7/data",
+    "final_url": "https://socpk.com/api/pages/mobile-soc-efficiency-gb7/data",
+    "sha256": "a579a1fa49d50e6f73ed966f20931e944a178d4224b82ca4ed6e6aa676107399",
+    "capture": "2026-12-31T02:11:47.178224+00:00",
+    "path": "output/roadmap-023-resume/integration-public/a579a1fa49d50e6f73ed966f20931e944a178d4224b82ca4ed6e6aa676107399.bin"
+  },
+  {
+    "role": "dataset",
+    "url": "https://socpk.com/api/pages/mobile-soc-efficiency-snl",
+    "final_url": "https://socpk.com/api/pages/mobile-soc-efficiency-snl",
+    "sha256": "d4c2f6ba9c3c11f2166dcad19b2b2cd882343ec9dc3c0d0aa0b3008ae1da710d",
+    "capture": "2026-12-31T02:11:47.117581+00:00",
+    "path": "output/roadmap-023-resume/integration-public/d4c2f6ba9c3c11f2166dcad19b2b2cd882343ec9dc3c0d0aa0b3008ae1da710d.bin"
+  },
+  {
+    "role": "dataset",
+    "url": "https://socpk.com/api/pages/mobile-soc-efficiency-snl/data",
+    "final_url": "https://socpk.com/api/pages/mobile-soc-efficiency-snl/data",
+    "sha256": "fb790133b781243b5444263099580156dcf280502afcb413c545f4eda332ae73",
+    "capture": "2026-12-31T02:11:47.350988+00:00",
+    "path": "output/roadmap-023-resume/integration-public/fb790133b781243b5444263099580156dcf280502afcb413c545f4eda332ae73.bin"
+  }
+]

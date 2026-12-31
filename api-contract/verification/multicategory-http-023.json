@@ -1,0 +1,548 @@
+{
+  "method": "loopback HTTP / real worker, MySQL, Redis / receipt-verified publisher snapshot replay; not online search",
+  "verified": "2026-12-31T02:14:11.548193+00:00",
+  "cases": [
+    {
+      "target": "iPhone 16 Pro",
+      "task_id": "task_1b240573cc544bf9b28e8fa32ec0cde6",
+      "result_id": "result_f49a5682e8854edb88d868f4caf9d0ba",
+      "inputs": [
+        "https://support.apple.com/zh-cn/121031"
+      ],
+      "coverage": {
+        "official_metrics": "5 项有依据",
+        "sample_metrics": "1 项有依据",
+        "chip_metrics": "5 项有依据"
+      },
+      "sources": [
+        "https://socpk.com/chart/battery-life-5-0",
+        "https://socpk.com/chart/mobile-soc-efficiency-gb7",
+        "https://socpk.com/chart/mobile-soc-efficiency-snl",
+        "https://socpk.com/chart/mobile-soc-spec26",
+        "https://support.apple.com/zh-cn/121031"
+      ],
+      "official": [
+        "display_hdr_peak",
+        "display_pixel_density",
+        "display_refresh_ceiling",
+        "phone_local_video_max",
+        "phone_stream_video_max"
+      ],
+      "sample": {
+        "battery_runtime_socpk_5": {
+          "kind": "number",
+          "value": 333.0,
+          "unit": "min"
+        }
+      },
+      "chip": [
+        "soc_efficiency_gb6",
+        "soc_efficiency_gb7",
+        "soc_efficiency_snl",
+        "soc_efficiency_spec26_fp_super",
+        "soc_efficiency_spec26_int_super"
+      ]
+    },
+    {
+      "target": "iPad Pro 13 M4",
+      "task_id": "task_3cf28f305e4d4d6c89470b76582d603d",
+      "result_id": "result_9074a9522ae44fd987bb13bc3302e450",
+      "inputs": [
+        "https://support.apple.com/zh-cn/119891",
+        "https://www.notebookcheck.net/Apple-iPad-Pro-13-2024-review-A-tablet-that-knows-almost-only-superlatives.863481.0.html"
+      ],
+      "coverage": {
+        "official_metrics": "7 项有依据",
+        "sample_metrics": "2 项有依据"
+      },
+      "sources": [
+        "https://support.apple.com/zh-cn/119891",
+        "https://www.notebookcheck.net/Apple-iPad-Pro-13-2024-review-A-tablet-that-knows-almost-only-superlatives.863481.0.html"
+      ],
+      "official": [
+        "battery_design_energy",
+        "display_hdr_peak",
+        "display_pixel_density",
+        "display_refresh_ceiling",
+        "display_sdr_max",
+        "tablet_wifi_web_video_max",
+        "unified_memory_bandwidth"
+      ],
+      "sample": {
+        "notebookcheck_wifi_runtime": {
+          "kind": "number",
+          "value": 752.0,
+          "unit": "min"
+        },
+        "notebookcheck_wifi_runtime_max": {
+          "kind": "number",
+          "value": 476.0,
+          "unit": "min"
+        }
+      },
+      "chip": []
+    },
+    {
+      "target": "MacBook Air 13 M4",
+      "task_id": "task_0431a5df06c24f9fa031497379573670",
+      "result_id": "result_aa07ea99c0ed468b8743dde78c32386b",
+      "inputs": [
+        "https://support.apple.com/zh-cn/122209",
+        "https://www.notebookcheck.net/The-passively-cooled-M4-SoC-makes-the-competition-look-old-Apple-MacBook-Air-13-M4-base-model-review.1002534.0.html"
+      ],
+      "coverage": {
+        "official_metrics": "5 项有依据",
+        "sample_metrics": "2 项有依据"
+      },
+      "sources": [
+        "https://support.apple.com/zh-cn/122209",
+        "https://www.notebookcheck.net/The-passively-cooled-M4-SoC-makes-the-competition-look-old-Apple-MacBook-Air-13-M4-base-model-review.1002534.0.html"
+      ],
+      "official": [
+        "battery_design_energy",
+        "display_pixel_density",
+        "notebook_stream_runtime_max",
+        "notebook_wifi_runtime_max",
+        "unified_memory_bandwidth"
+      ],
+      "sample": {
+        "notebookcheck_wifi_runtime": {
+          "kind": "number",
+          "value": 973.0,
+          "unit": "min"
+        },
+        "notebookcheck_wifi_runtime_max": {
+          "kind": "number",
+          "value": 425.0,
+          "unit": "min"
+        }
+      },
+      "chip": []
+    },
+    {
+      "target": "WH-1000XM5",
+      "task_id": "task_e3417b9215f24041958952ea60ddfe14",
+      "result_id": "result_fab87a76457c44b0977708d0212c1eb5",
+      "inputs": [
+        "https://www.sony.co.in/electronics/headband-headphones/wh-1000xm5/specifications",
+        "https://www.soundguys.com/sony-wh-1000xm5-review-71783/"
+      ],
+      "coverage": {
+        "official_metrics": "3 项有依据",
+        "sample_metrics": "2 项有依据"
+      },
+      "sources": [
+        "https://www.sony.co.in/electronics/headband-headphones/wh-1000xm5/specifications",
+        "https://www.soundguys.com/sony-wh-1000xm5-review-71783/"
+      ],
+      "official": [
+        "headphone_driver_diameter",
+        "headphone_nc_off_playback",
+        "headphone_nc_on_playback"
+      ],
+      "sample": {
+        "battery_runtime_anc_on": {
+          "kind": "number",
+          "value": 1913.0,
+          "unit": "min"
+        },
+        "battery_runtime_anc_off": {
+          "kind": "number",
+          "value": 3186.0,
+          "unit": "min"
+        }
+      },
+      "chip": []
+    },
+    {
+      "target": "ILCE-6700 · 机身参考",
+      "task_id": "task_9450ea5bc7864fcc9430ecd76abb6a1d",
+      "result_id": "result_72dadd07399d4ffa9b9403bc08abeadc",
+      "inputs": [
+        "https://www.sony.com/electronics/support/e-mount-body/ilce-6700/specifications",
+        "https://www.cined.com/sony-a6700-lab-test-rolling-shutter-dynamic-range-and-latitude/"
+      ],
+      "coverage": {
+        "official_metrics": "5 项有依据",
+        "sample_metrics": "2 项有依据"
+      },
+      "sources": [
+        "https://www.cined.com/sony-a6700-lab-test-rolling-shutter-dynamic-range-and-latitude/",
+        "https://www.sony.com/electronics/support/e-mount-body/ilce-6700/specifications"
+      ],
+      "official": [
+        "camera_cipa_evf_shots",
+        "camera_cipa_lcd_shots",
+        "camera_drive_hi_plus_max",
+        "camera_movie_effective_pixels",
+        "camera_still_effective_pixels"
+      ],
+      "sample": {
+        "cined_rolling_shutter_4k25": {
+          "kind": "number",
+          "value": 15.9,
+          "unit": "ms"
+        },
+        "cined_rolling_shutter_4k120": {
+          "kind": "number",
+          "value": 8.1,
+          "unit": "ms"
+        }
+      },
+      "chip": []
+    },
+    {
+      "target": "Apple Watch Series 10",
+      "task_id": "task_fae8a15a8e30449da7c6099272120a81",
+      "result_id": "result_46fe19a286344b5799f5c5024cf3efd0",
+      "inputs": [
+        "https://support.apple.com/zh-cn/121202",
+        "https://www.chargerlab.com/charging-review-of-apple-watch-series-10-chinese-version/"
+      ],
+      "coverage": {
+        "official_metrics": "4 项有依据",
+        "sample_metrics": "3 项有依据"
+      },
+      "sources": [
+        "https://support.apple.com/zh-cn/121202",
+        "https://www.chargerlab.com/charging-review-of-apple-watch-series-10-chinese-version/"
+      ],
+      "official": [
+        "display_pixel_density",
+        "watch_display_max",
+        "watch_low_power_runtime",
+        "watch_normal_runtime"
+      ],
+      "sample": {
+        "chargerlab_charge_50": {
+          "kind": "number",
+          "value": 38.0,
+          "unit": "min"
+        },
+        "chargerlab_charge_80": {
+          "kind": "number",
+          "value": 62.0,
+          "unit": "min"
+        },
+        "chargerlab_charge_full": {
+          "kind": "number",
+          "value": 96.0,
+          "unit": "min"
+        }
+      },
+      "chip": []
+    }
+  ],
+  "cold_start": {
+    "camera": {
+      "target": "ILCE-6700 · 机身参考",
+      "task_id": "task_b7770cb03b914a7fa0e9ea419d7b0ac4",
+      "result_id": "result_41f0320d574c4956a8d732d5d2d05059",
+      "inputs": [
+        "https://www.sony.com/electronics/support/e-mount-body/ilce-6700/specifications"
+      ],
+      "coverage": {
+        "official_metrics": "5 项有依据",
+        "sample_metrics": "2 项有依据"
+      },
+      "sources": [
+        "https://www.cined.com/sony-a6700-lab-test-rolling-shutter-dynamic-range-and-latitude/",
+        "https://www.sony.com/electronics/support/e-mount-body/ilce-6700/specifications"
+      ],
+      "official": [
+        "camera_cipa_evf_shots",
+        "camera_cipa_lcd_shots",
+        "camera_drive_hi_plus_max",
+        "camera_movie_effective_pixels",
+        "camera_still_effective_pixels"
+      ],
+      "sample": {
+        "cined_rolling_shutter_4k25": {
+          "kind": "number",
+          "value": 15.9,
+          "unit": "ms"
+        },
+        "cined_rolling_shutter_4k120": {
+          "kind": "number",
+          "value": 8.1,
+          "unit": "ms"
+        }
+      },
+      "chip": []
+    },
+    "tablet": {
+      "target": "iPad Pro 13 M4",
+      "task_id": "task_e5e635e0995f4fbd9e28886ba3321d69",
+      "result_id": "result_66af0e4bf56e4b2299b74d080f9bea9b",
+      "inputs": [
+        "https://support.apple.com/zh-cn/119891"
+      ],
+      "coverage": {
+        "official_metrics": "7 项有依据",
+        "sample_metrics": "2 项有依据"
+      },
+      "sources": [
+        "https://support.apple.com/zh-cn/119891",
+        "https://www.notebookcheck.net/Apple-iPad-Pro-13-2024-review-A-tablet-that-knows-almost-only-superlatives.863481.0.html"
+      ],
+      "official": [
+        "battery_design_energy",
+        "display_hdr_peak",
+        "display_pixel_density",
+        "display_refresh_ceiling",
+        "display_sdr_max",
+        "tablet_wifi_web_video_max",
+        "unified_memory_bandwidth"
+      ],
+      "sample": {
+        "notebookcheck_wifi_runtime": {
+          "kind": "number",
+          "value": 752.0,
+          "unit": "min"
+        },
+        "notebookcheck_wifi_runtime_max": {
+          "kind": "number",
+          "value": 476.0,
+          "unit": "min"
+        }
+      },
+      "chip": []
+    },
+    "laptop": {
+      "target": "MacBook Air 13 M4",
+      "task_id": "task_ffeb71dc565846ec80822e6b2a1fe955",
+      "result_id": "result_bcbc20eb6aa8485bbfc8b6272700d7bf",
+      "inputs": [
+        "https://support.apple.com/zh-cn/122209"
+      ],
+      "coverage": {
+        "official_metrics": "5 项有依据",
+        "sample_metrics": "2 项有依据"
+      },
+      "sources": [
+        "https://support.apple.com/zh-cn/122209",
+        "https://www.notebookcheck.net/The-passively-cooled-M4-SoC-makes-the-competition-look-old-Apple-MacBook-Air-13-M4-base-model-review.1002534.0.html"
+      ],
+      "official": [
+        "battery_design_energy",
+        "display_pixel_density",
+        "notebook_stream_runtime_max",
+        "notebook_wifi_runtime_max",
+        "unified_memory_bandwidth"
+      ],
+      "sample": {
+        "notebookcheck_wifi_runtime": {
+          "kind": "number",
+          "value": 973.0,
+          "unit": "min"
+        },
+        "notebookcheck_wifi_runtime_max": {
+          "kind": "number",
+          "value": 425.0,
+          "unit": "min"
+        }
+      },
+      "chip": []
+    }
+  },
+  "shared_chip_controls": {
+    "oppo": {
+      "target": "OPPO Find X9",
+      "task_id": "task_3db4b424606c456ca4d0df6a12c6889b",
+      "result_id": "result_5fc2e25dbe20429ea390bb11575c9508",
+      "inputs": [
+        "https://www.oppo.com/cn/smartphones/series-find-x/find-x9/specs/"
+      ],
+      "coverage": {
+        "official_metrics": "6 项有依据",
+        "sample_metrics": "3 项有依据",
+        "chip_metrics": "7 项有依据"
+      },
+      "sources": [
+        "https://socpk.com/chart/battery-life-5-0",
+        "https://socpk.com/chart/charge-curves",
+        "https://socpk.com/chart/mobile-soc-efficiency-gb7",
+        "https://socpk.com/chart/mobile-soc-efficiency-snl",
+        "https://socpk.com/chart/mobile-soc-spec26",
+        "https://www.oppo.com/cn/smartphones/series-find-x/find-x9/specs/"
+      ],
+      "official": [
+        "display_refresh_ceiling",
+        "phone_rated_capacity",
+        "phone_rated_energy",
+        "phone_touch_sample_ceiling",
+        "phone_typical_capacity",
+        "phone_typical_energy"
+      ],
+      "sample": {
+        "battery_runtime_socpk_5": {
+          "kind": "number",
+          "value": 524.0,
+          "unit": "min"
+        },
+        "charging_duration_full": {
+          "kind": "number",
+          "value": 81.0,
+          "unit": "min"
+        },
+        "charging_input_energy": {
+          "points": 1001,
+          "x_unit": "min",
+          "y_unit": "Wh"
+        }
+      },
+      "chip": [
+        "soc_efficiency_gb6",
+        "soc_efficiency_gb7",
+        "soc_efficiency_snl",
+        "soc_efficiency_spec26_fp_medium",
+        "soc_efficiency_spec26_fp_super",
+        "soc_efficiency_spec26_int_medium",
+        "soc_efficiency_spec26_int_super"
+      ]
+    },
+    "vivo": {
+      "target": "vivo X300",
+      "task_id": "task_609171d64de6403e979283e1f17d8b7f",
+      "result_id": "result_e85dc6aeafa54b23ba481b90386f6797",
+      "inputs": [
+        "https://www.vivo.com.cn/vivo/param/X300"
+      ],
+      "coverage": {
+        "official_metrics": "5 项有依据",
+        "sample_metrics": "3 项有依据",
+        "chip_metrics": "7 项有依据"
+      },
+      "sources": [
+        "https://socpk.com/chart/battery-life-5-0",
+        "https://socpk.com/chart/charge-curves",
+        "https://socpk.com/chart/mobile-soc-efficiency-gb7",
+        "https://socpk.com/chart/mobile-soc-efficiency-snl",
+        "https://socpk.com/chart/mobile-soc-spec26",
+        "https://www.vivo.com.cn/vivo/param/X300"
+      ],
+      "official": [
+        "display_refresh_ceiling",
+        "phone_rated_capacity",
+        "phone_rated_energy",
+        "phone_typical_capacity",
+        "phone_typical_energy"
+      ],
+      "sample": {
+        "battery_runtime_socpk_5": {
+          "kind": "number",
+          "value": 500.0,
+          "unit": "min"
+        },
+        "charging_duration_full": {
+          "kind": "number",
+          "value": 87.7,
+          "unit": "min"
+        },
+        "charging_input_energy": {
+          "points": 1001,
+          "x_unit": "min",
+          "y_unit": "Wh"
+        }
+      },
+      "chip": [
+        "soc_efficiency_gb6",
+        "soc_efficiency_gb7",
+        "soc_efficiency_snl",
+        "soc_efficiency_spec26_fp_medium",
+        "soc_efficiency_spec26_fp_super",
+        "soc_efficiency_spec26_int_medium",
+        "soc_efficiency_spec26_int_super"
+      ]
+    }
+  },
+  "guest_controls": {
+    "same_guest_refetch": {
+      "target": "Apple Watch Series 10",
+      "task_id": "task_91b016c3109541aabac6b56bcc43d2ac",
+      "result_id": "result_dbdef42102cb488bb5662d5e930a4aba",
+      "inputs": [
+        "https://support.apple.com/zh-cn/121202"
+      ],
+      "coverage": {
+        "official_metrics": "4 项有依据",
+        "sample_metrics": "3 项有依据"
+      },
+      "sources": [
+        "https://support.apple.com/zh-cn/121202",
+        "https://www.chargerlab.com/charging-review-of-apple-watch-series-10-chinese-version/"
+      ],
+      "official": [
+        "display_pixel_density",
+        "watch_display_max",
+        "watch_low_power_runtime",
+        "watch_normal_runtime"
+      ],
+      "sample": {
+        "chargerlab_charge_50": {
+          "kind": "number",
+          "value": 38.0,
+          "unit": "min"
+        },
+        "chargerlab_charge_80": {
+          "kind": "number",
+          "value": 62.0,
+          "unit": "min"
+        },
+        "chargerlab_charge_full": {
+          "kind": "number",
+          "value": 96.0,
+          "unit": "min"
+        }
+      },
+      "chip": []
+    },
+    "different_guest_no_reuse": {
+      "target": "Apple Watch Series 10",
+      "task_id": "task_0ca59a3329b7474abdca5f8d9a6b9725",
+      "result_id": "result_fe66b61c3c55419eb480b85ee1f21f62",
+      "inputs": [
+        "https://support.apple.com/zh-cn/121202"
+      ],
+      "coverage": {
+        "official_metrics": "4 项有依据",
+        "sample_metrics": "unavailable"
+      },
+      "sources": [
+        "https://support.apple.com/zh-cn/121202"
+      ],
+      "official": [
+        "display_pixel_density",
+        "watch_display_max",
+        "watch_low_power_runtime",
+        "watch_normal_runtime"
+      ],
+      "sample": {},
+      "chip": []
+    },
+    "unavailable_no_stale_fallback": {
+      "target": "Apple Watch Series 10",
+      "task_id": "task_f7a020e649ae4d1281881a9dcbea3774",
+      "result_id": "result_32e30813e1844be4a7303612ab9adc68",
+      "inputs": [
+        "https://support.apple.com/zh-cn/121202"
+      ],
+      "coverage": {
+        "official_metrics": "4 项有依据",
+        "sample_metrics": "unavailable"
+      },
+      "sources": [
+        "https://support.apple.com/zh-cn/121202"
+      ],
+      "official": [
+        "display_pixel_density",
+        "watch_display_max",
+        "watch_low_power_runtime",
+        "watch_normal_runtime"
+      ],
+      "sample": {},
+      "chip": []
+    },
+    "other_guest_task_denied": 404
+  }
+}

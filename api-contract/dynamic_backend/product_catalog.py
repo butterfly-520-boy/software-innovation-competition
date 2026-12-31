@@ -5,6 +5,7 @@ from sqlalchemy.dialects.mysql import insert as mysql_insert
 from . import schema as s
 from .common import BackendError, digest, payload_hash, uid, utcnow
 from .contracts import DynamicProduct
+from .independent_labs import PUBLISHERS
 
 
 class ProductCatalog:
@@ -52,7 +53,9 @@ class ProductCatalog:
                 if len(exact)==1: ids.add(exact[0])
             if not ids: return []
             rows=c.execute(select(s.document.c.source_url).join(s.product_source,s.product_source.c.document_id==s.document.c.document_id).where(s.product_source.c.product_id.in_(ids),
-                s.document.c.source_kind!='asset',s.document.c.source_url.is_not(None)).order_by(s.document.c.collected_at.desc()).limit(30)).scalars().all()
+                s.document.c.source_kind!='asset',s.document.c.source_url.is_not(None),
+                # Private submission history for supported lab articles belongs to the guest-specific revalidation path.
+                (s.document.c.source_kind!='media') | s.document.c.platform_key.is_(None) | s.document.c.platform_key.not_in(tuple(PUBLISHERS))).order_by(s.document.c.collected_at.desc()).limit(30)).scalars().all()
             return list(dict.fromkeys(rows))[:6]
 
     def save_product(self,c,parsed):

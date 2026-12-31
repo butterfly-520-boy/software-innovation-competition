@@ -195,7 +195,7 @@ internal fun ReviewPanel(state: AnalysisState, onReload: () -> Unit, onEvidence:
         state.reviewsError?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("reviews_error")) }
         if (!state.resultIsCurrent) Text("正在更新商品资料，实测记录将在完成后展示。", style = MaterialTheme.typography.bodySmall)
         else if (!state.reviewsLoading && state.reviewsError == null && measurements.isEmpty())
-            Text("当前尚无匹配的实测记录。已接入SoundGuys耳机及极客湾部分整机测试，也可补充测评链接。", modifier = Modifier.testTag("reviews_empty"))
+            Text("当前没有可与目标型号匹配的独立样机记录。可以补充受支持的测评原文；厂商标称不会混入此栏。", modifier = Modifier.testTag("reviews_empty"))
         if (state.reviewsError != null) TextButton(onClick = onReload) { Text("重试读取测评") }
         if (measurements.isNotEmpty()) {
             if (measurements.any { it.evidence.conditionValues["anc"] != null }) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -218,15 +218,13 @@ internal fun ReviewPanel(state: AnalysisState, onReload: () -> Unit, onEvidence:
         val label = result.alternatives.filter { it.productId in record.targets }.joinToString(" / ") { it.label }
         val cs = evidence.conditionValues
         DataPanel(label.ifBlank { evidence.sourceTitle }, "review_record_${evidence.id}") {
-            val metricLabel = when (evidence.metric) {
-                "battery_runtime_socpk_5" -> "整机续航 · 5.0"
-                "charging_duration_full" -> "来源标注充满时长"
-                else -> if (cs["anc"] == "on") "降噪开启" else if (cs["anc"] == "off") "降噪关闭" else "测试条件见原文"
-            }
-            Text("${cs["publisher"] ?: "测评媒体"} · $metricLabel",
+            Text(reviewMetricTitle(result, evidence),
                 style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
             Text(measuredDuration(evidence.value), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold,
                 modifier = Modifier.testTag("review_value_${evidence.id}"))
+            cs["test_configuration"]?.let { config ->
+                Text("受测配置：$config。记录仅代表该样机。", style = MaterialTheme.typography.bodySmall)
+            }
             if (cs["sample_status"] == "pre-production sample") Text("工程样机", color = MaterialTheme.colorScheme.tertiary,
                 style = MaterialTheme.typography.labelSmall)
             OutlinedButton(onClick = { onEvidence(listOf(EvidenceRef(evidence.id,evidence.version))) }, modifier = Modifier.testTag("review_evidence_${evidence.id}")) { Text("核查测试与原文") }

@@ -10,7 +10,9 @@ from urllib.parse import urlsplit
 from .discovery import phone_spec_url
 from .identification import identify
 from .identification import CAPACITY, CAPACITY_FIELDS, RAM_LABEL, STORAGE_LABEL, capacity_gb, listing_identity
+from .independent_labs import PUBLISHERS as LAB_PUBLISHERS, parse_independent_lab
 from .media_data import soundguys_measurements
+from .category_specs import official_metrics, sony_modern_body_spec
 from .price_data import extract_quotes, price_configuration, price_scope, quote_conditions, validity
 from .source_types import Fact, ParsedSource, clean
 from .source_transport import external_id, policy, public_page_bytes
@@ -227,6 +229,11 @@ def parse_html(url,raw,shared_title=None):
     title=clean(doc.meta.get('og:title') or ''.join(doc.h1) or ''.join(doc.title))
     if re.search(r'^(?:登录|京东登录|淘宝登录|用户登录|Sign in|Login)(?:[\s|_-]|$)',title,re.I):
         parsed.status='requires_authorization'; parsed.message='来源正文为登录页面。'; return parsed
+    if platform == 'sony' and kind == 'manufacturer' and sony_modern_body_spec(parsed,html,text):
+        return parsed
+    if platform in LAB_PUBLISHERS:
+        parse_independent_lab(parsed, html, doc)
+        return parsed
     if platform=='jd' and (title in ('京东','京东商城','京东网上商城') or ('正品低价' in title and '轻松购物' in title and len(title)<100)):
         parsed.status='missing_data'; parsed.message='商品链接已接收，但来源返回京东通用页面，尚未取得有效商品标题、配置或价格。'; return parsed
     if platform=='jd':
@@ -250,7 +257,18 @@ def parse_html(url,raw,shared_title=None):
     # A page that advertises several models/variants cannot silently choose the first one.
     unique={json.dumps(n,sort_keys=True,ensure_ascii=False) for n in nodes}
     if len(unique)>1:
-        parsed.title=title or None; parsed.status='metadata_only'; parsed.message='页面包含多个商品或配置，需明确所选SKU后才能引用数值。'; return parsed
+        parsed.title=title or None; parsed.status='metadata_only'; parsed.message='页面包含多个商品或配置，需明确所选SKU后才能引用数值。'
+        if platform == 'sony' and kind == 'manufacturer' and parsed.title:
+            ident = listing_identity(parsed)
+            if ident.status == 'identified' and ident.brand == 'Sony' and all(
+                    isinstance(n.get('name'), str) and identify(n['name'], brand='Sony').model_key == ident.model_key for n in nodes):
+                # Same model in several colours/kits: never select a product/offer/SKU.
+                # The source-specific parser independently checks the document's model/standalone body column.
+                parsed.facts.extend(official_metrics(parsed, ident, text))
+                if parsed.facts:
+                    parsed.status='parsed'; parsed.identity_status='source_extracted'
+                    parsed.message='同型号多配置页，仅引用明确的型号或单机身规格，不代表任一 SKU，未采用价格。'
+        return parsed
     if nodes:
         node=nodes[0]; parsed.title=clean(node.get('name') or title) or None
         if platform=='jd' and parsed.external_id and node.get('sku') is not None and str(node['sku'])!=parsed.external_id:
@@ -266,6 +284,9 @@ def parse_html(url,raw,shared_title=None):
         _read_offers(parsed, node)
     elif kind == "manufacturer":
         _manufacturer_specs(parsed, title, text)
+    if kind == "manufacturer" and parsed.title:
+        ident=listing_identity(parsed)
+        parsed.facts.extend(official_metrics(parsed,ident,text))
     if platform=='soundguys':
         # Generic Product/compare-spec figures must never be relabelled as lab tests.
         parsed.facts=[];parsed.price_quotes=[]

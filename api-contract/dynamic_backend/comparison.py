@@ -5,11 +5,14 @@ import models as m
 from .common import uid, digest, issue, utcnow, stamp
 from .identification import CAPACITY_FIELDS,metric_applicable,VERSION
 from .media_data import MEDIA_FIELDS
+from .category_specs import FIELDS as CATEGORY_FIELDS
 from .evidence_audit import measurement_context,normalized,build_audit
+from .professional_coverage import coverage_block, professional_scope
+from .independent_labs import LAB_FIELDS
 from .socpk_efficiency import METRIC_PREFIX, OFFICIAL_CHIP_FIELD
 
 MODEL_FIELDS={'carry_weight','width','height','depth','thickness','screen_size'}
-RULES_VERSION='aligned-evidence-1.1.0'
+RULES_VERSION='aligned-evidence-1.2.0'
 
 
 def chipset_curves(curves, alternatives, labels):
@@ -62,6 +65,9 @@ def build_comparison(task,alternatives,evidence,problems,profiles,associations,f
             capacity_records.setdefault((e['product_id'],e['metric_id']),[]).append(e)
     bound={};curves={};accepted=set();issues=list(problems);bindings=[]
     def bind(pid,e):
+        allowed, why = professional_scope(profiles.get(pid),e,LAB_FIELDS)
+        if not allowed:
+            issues.append(issue('scope_mismatch', why));return
         bindings.append((pid,e['evidence_id']))
         value,converted=normalized(e)
         e={**e,'value':value,'unit_converted':converted}
@@ -93,7 +99,7 @@ def build_comparison(task,alternatives,evidence,problems,profiles,associations,f
                 capacity_records.setdefault((target,'ram_gb'),[]).append(e)
                 accepted.add(e['evidence_id'])
                 continue
-            if (e['metric_id'] not in MODEL_FIELDS|MEDIA_FIELDS|{OFFICIAL_CHIP_FIELD}
+            if (e['metric_id'] not in MODEL_FIELDS|MEDIA_FIELDS|set(CATEGORY_FIELDS)|set(LAB_FIELDS)|{OFFICIAL_CHIP_FIELD}
                 and not e['metric_id'].startswith(METRIC_PREFIX)) or not fact or not profile:continue
             usable,reason=metric_applicable(profile,fact)
             if not usable:
@@ -181,6 +187,7 @@ def build_comparison(task,alternatives,evidence,problems,profiles,associations,f
         comparison='comparable' if comparable else 'not_comparable' if len(categories)>1 else 'unknown'
         title=('官网机型参考 · ' if chosen and all(e['evidence_type']=='manufacturer_spec' for e in chosen) else '')+labels.get(metric,metric)
         note='官网参考值仅适用于所标机型/组件，不代表全部销售版本实测。套装总量、报价与测试条件未核实项不生成排名。'
+        if metric in CATEGORY_FIELDS:note=CATEGORY_FIELDS[metric][3]+'。本页面以证据为参考，不据此计算体验排名。'
         if metric=='purchase_cost':
             note='按报价性质和已知配置分列。容量、销售方、优惠资格及采集时间都需要核对，价差不代表优惠。'
             if chosen:
@@ -191,6 +198,10 @@ def build_comparison(task,alternatives,evidence,problems,profiles,associations,f
                     title+=' · '+(ram+'GB+' if ram else '')+terms['storage_gb']+'GB'
         if metric in MEDIA_FIELDS:note='媒体正文报告的实验室实测，单位分钟；主动降噪开/关分列，来源、音量、样机和固件见证据。未核实完整测试协议时不判定可比或生成排名；不同来源数值冲突时保留缺失。'
         if metric in ('battery_runtime_socpk_5','charging_duration_full'):note='极客湾公开整机测试记录；测试项目、系统版本及充电器条件见证据。与其他媒体协议或不同版本不合并，机型测试不代表所有容量/地区SKU。'
+        if metric in LAB_FIELDS and chosen:
+            terms={c['key']:c['value'].get('value','') for c in chosen[0]['conditions']}
+            title=str(terms.get('publisher','独立测评'))+' · '+title
+            note=(LAB_FIELDS[metric][3]+'。测评样机：'+terms.get('tested_model','未披露')+'；配置：'+terms.get('test_configuration','未披露')+'。仅展示原文测量，不推广到其他配置或跨协议排序。')[:300]
         if metric in MEDIA_FIELDS and chosen:
             cs={c['key']:c['value'].get('value') for c in chosen[0]['conditions']}
             title=str(cs.get('publisher','媒体'))+' · '+title
@@ -212,7 +223,9 @@ def build_comparison(task,alternatives,evidence,problems,profiles,associations,f
             conditions_note='单条来源记录独立展示；输入能量含电路损耗，不是电池可用容量、瞬时功率或跨机型排名。测试版本与充电器条件见证据。',
             series=[dict(alternative_id=alt['alternative_id'],points=v['points'],value_type='media_report',basis=dict(kind='evidence',refs=[ref]))]))
     blocks.extend(chipset_curves(curves, alternatives, labels))
-    issues.append(issue('coverage_partial','覆盖已实际取得的官网、公开标价、SoundGuys耳机与SOCPK整机资料。B站当前仅公开元数据和录像链接，尚未自动解析完整视频；京东到手价、视频OCR和领域模型未启用。'))
+    coverage = coverage_block(alternatives, profiles, blocks, by_id, LAB_FIELDS)
+    if coverage:blocks.append(coverage)
+    issues.append(issue('coverage_partial','仅使用本次核实且可溯源的资料。厂商标称、同型号样机实验、同芯片测试分开列示；没有匹配数值不代表产品性能为零。售价优惠资格和未披露测试条件仍需核实。'))
     if not any(k[1]=='purchase_cost' for k in bound):issues.append(issue('price_missing','没有取得适用报价，价格保持缺失。'))
     # Deduplicate repeated scope warnings without discarding conflicting evidence refs.
     seen=set();unique=[]

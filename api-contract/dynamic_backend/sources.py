@@ -9,7 +9,7 @@ from .product_html import HtmlDocument, metric_key, number, parse_html, public_p
 from .source_transport import POLICIES, PublicTransport, external_id, normalize_url, policy
 from .source_types import Fact, ParsedSource, SourceFailure, clean
 
-PARSER_VERSION = 'dynamic-web-1.4.0'
+PARSER_VERSION = 'dynamic-web-1.5.0'
 
 
 def parse_source(url,raw,shared_title=None):

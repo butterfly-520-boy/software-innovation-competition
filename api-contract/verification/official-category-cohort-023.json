@@ -1,0 +1,568 @@
+{
+  "scope": "厂商专业规格证据；不代表独立整机评测、电商SKU、报价或完整版本验收。",
+  "verified_utc": "2026-12-31T02:13:49.246088+00:00",
+  "summary": {
+    "attempts": 17,
+    "success": 16,
+    "distinct_models": 16,
+    "successful_models_per_category": {
+      "camera": 4,
+      "headphones": 2,
+      "laptop": 2,
+      "phone": 4,
+      "tablet": 2,
+      "watch": 2
+    },
+    "metric_value_count": 71,
+    "distinct_metrics": 27,
+    "attempts_by_mode": {
+      "discovery_live": 14,
+      "direct_live": 3
+    },
+    "successful_by_mode": {
+      "discovery_live": 13,
+      "direct_live": 3
+    },
+    "pytest": {
+      "tests": 122,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "reproduce": {
+    "command": "python api-contract/experiments/verify_category_official.py --manifest api-contract/experiments/cohort_official_023.json --out NEW_OUTPUT_DIRECTORY --live",
+    "note": "必须使用一个不存在的新输出目录；每次抓取的页面可能变化或不可达，下列哈希属于本次访问。原始页面和完整摘录在此次本地报告同目录的 raw/ 与 report.json。"
+  },
+  "limits": [
+    "vivo X300 当前目录未出现，直接规格页经型号核对有效，两个模式分别计数。",
+    "Apple Watch Series 9/10 仅由厂商规格直链验证；在此环境，公开目录的中间产品入口返回404。",
+    "Sony 规格来自印度官网，不等于独立实测、国内销售机型或套装。WH-1000XM4 只收录规格页中无歧义的驱动直径；未将待机、通话或含义不清的内存播放值混成通常听歌时长。",
+    "该队列用于抽样验证，不是注册商品名单或服务总体覆盖率。"
+  ],
+  "metric_definitions": {
+    "battery_design_energy": {
+      "label": "内置电池标称能量",
+      "unit": "Wh",
+      "scope": "厂商标称电池能量，不是设备实测续航时间"
+    },
+    "camera_cipa_evf_shots": {
+      "label": "CIPA 取景器拍摄张数",
+      "unit": "shots",
+      "scope": "厂商按 CIPA 条件给出的取景器拍摄张数，不是视频录制时长"
+    },
+    "camera_cipa_lcd_shots": {
+      "label": "CIPA 屏幕拍摄张数",
+      "unit": "shots",
+      "scope": "厂商按 CIPA 条件给出的 LCD 拍摄张数，不是视频录制时长"
+    },
+    "camera_drive_hi_plus_max": {
+      "label": "Hi+ 最高连拍速度",
+      "unit": "fps",
+      "scope": "厂商声明的 Hi+ 最高连拍速度；与对焦模式、格式和快门条件相关，不是持续写卡实测"
+    },
+    "camera_movie_effective_pixels": {
+      "label": "视频有效像素",
+      "unit": "MP",
+      "scope": "厂商标称的视频最大有效像素，不代表所有模式"
+    },
+    "camera_still_effective_pixels": {
+      "label": "静态照片有效像素",
+      "unit": "MP",
+      "scope": "厂商标称的静态照片最大有效像素，不代表解析力实测"
+    },
+    "display_hdr_peak": {
+      "label": "HDR 峰值亮度",
+      "unit": "nit",
+      "scope": "厂商标称的 HDR 峰值，不是持续全屏亮度"
+    },
+    "display_pixel_density": {
+      "label": "内置屏幕像素密度",
+      "unit": "ppi",
+      "scope": "内置显示屏标称像素密度，不等于视觉体验评分"
+    },
+    "display_refresh_ceiling": {
+      "label": "屏幕最高刷新率",
+      "unit": "Hz",
+      "scope": "厂商标称的内置屏幕自适应刷新率上限，不是游戏实测帧率"
+    },
+    "display_sdr_max": {
+      "label": "SDR 最大亮度",
+      "unit": "nit",
+      "scope": "厂商标称的 SDR 最大亮度，不是 HDR 局部峰值"
+    },
+    "headphone_driver_diameter": {
+      "label": "耳机驱动单元直径",
+      "unit": "mm",
+      "scope": "厂商标称单元尺寸，不是声音质量评分"
+    },
+    "headphone_nc_off_playback": {
+      "label": "连续音乐播放 · 降噪关闭",
+      "unit": "h",
+      "scope": "厂商连续音乐播放最长时长，降噪关闭，不是通话时长或媒体实测"
+    },
+    "headphone_nc_on_playback": {
+      "label": "连续音乐播放 · 降噪开启",
+      "unit": "h",
+      "scope": "厂商连续音乐播放最长时长，降噪开启，不是通话时长或媒体实测"
+    },
+    "notebook_stream_runtime_max": {
+      "label": "流媒体视频最长播放时间",
+      "unit": "h",
+      "scope": "厂商指定流媒体视频播放条件的最长续航，不与离线播放混比"
+    },
+    "notebook_wifi_runtime_max": {
+      "label": "无线上网最长时间",
+      "unit": "h",
+      "scope": "厂商指定网页浏览负载的最长续航，亮度与配置见原文，不是独立整机实测"
+    },
+    "phone_local_video_max": {
+      "label": "本地视频最长播放时间",
+      "unit": "h",
+      "scope": "厂商标称本地视频播放上限，不是流媒体或综合负载实测"
+    },
+    "phone_rated_capacity": {
+      "label": "电池额定容量",
+      "unit": "mAh",
+      "scope": "厂商按所述电芯/等效条件给出的额定容量；不是续航实测"
+    },
+    "phone_rated_energy": {
+      "label": "电池额定能量",
+      "unit": "Wh",
+      "scope": "厂商标称电池额定能量；保持电芯配置和额定/典型口径区分"
+    },
+    "phone_stream_video_max": {
+      "label": "流媒体视频最长播放时间",
+      "unit": "h",
+      "scope": "厂商流媒体视频播放上限，不与本地视频或屏幕点亮时长混比"
+    },
+    "phone_touch_sample_ceiling": {
+      "label": "触控采样率上限",
+      "unit": "Hz",
+      "scope": "厂商声明的最高触控采样率，不是屏幕刷新率或游戏帧率"
+    },
+    "phone_typical_capacity": {
+      "label": "电池典型容量",
+      "unit": "mAh",
+      "scope": "厂商按所述电芯/等效条件给出的典型容量；不同电压下不按毫安时排名"
+    },
+    "phone_typical_energy": {
+      "label": "电池典型能量",
+      "unit": "Wh",
+      "scope": "厂商标称电池典型能量；不等于额定能量或使用时间"
+    },
+    "tablet_wifi_web_video_max": {
+      "label": "Wi-Fi 浏览网页或观看视频最长时间",
+      "unit": "h",
+      "scope": "厂商声明的 Wi-Fi 浏览或视频播放上限，不拆分为两个独立测试结果"
+    },
+    "unified_memory_bandwidth": {
+      "label": "统一内存标称带宽",
+      "unit": "GB/s",
+      "scope": "厂商给出的芯片内存带宽，不是整机实测吞吐量"
+    },
+    "watch_display_max": {
+      "label": "显示屏最高亮度",
+      "unit": "nit",
+      "scope": "厂商标称最高亮度，不是持续亮度或户外实测"
+    },
+    "watch_low_power_runtime": {
+      "label": "低电量模式最长续航",
+      "unit": "h",
+      "scope": "厂商指定低电量模式的最长续航；不是正常模式"
+    },
+    "watch_normal_runtime": {
+      "label": "正常使用最长续航",
+      "unit": "h",
+      "scope": "厂商指定正常使用组合的最长续航；并非独立实测"
+    }
+  },
+  "observations": [
+    {
+      "name": "official_01",
+      "mode": "discovery_live",
+      "query": "iPhone 16 Pro",
+      "query_model_key": "apple:iphone16pro",
+      "verification_time": "2026-12-31T02:13:37.921707+00:00",
+      "source_checked_at": "2026-12-31T02:13:37.921707+00:00",
+      "status": "verified_official_reference",
+      "category": "phone",
+      "model": "iPhone 16 Pro",
+      "model_key": "apple:iphone16pro",
+      "index_url": "https://support.apple.com/zh-cn/108044",
+      "index_sha256": "9613d99476d32fab74df35098924d6b8ad0f80cbb221e388dc0a1604737220b6",
+      "discovery_status": "found",
+      "url": "https://support.apple.com/zh-cn/121031",
+      "raw_sha256": "04b7e673883df33c99e4e1809a747bb5ebb0aa990e8c8dfd397b61c6566546b0",
+      "fields": {
+        "display_pixel_density": 460.0,
+        "display_refresh_ceiling": 120.0,
+        "display_hdr_peak": 1600.0,
+        "phone_local_video_max": 27.0,
+        "phone_stream_video_max": 22.0
+      }
+    },
+    {
+      "name": "official_02",
+      "mode": "discovery_live",
+      "query": "iPhone 16 Pro Max",
+      "query_model_key": "apple:iphone16promax",
+      "verification_time": "2026-12-31T02:13:38.653312+00:00",
+      "source_checked_at": "2026-12-31T02:13:38.653312+00:00",
+      "status": "verified_official_reference",
+      "category": "phone",
+      "model": "iPhone 16 Pro Max",
+      "model_key": "apple:iphone16promax",
+      "index_url": "https://support.apple.com/zh-cn/108044",
+      "index_sha256": "9613d99476d32fab74df35098924d6b8ad0f80cbb221e388dc0a1604737220b6",
+      "discovery_status": "found",
+      "url": "https://support.apple.com/zh-cn/121032",
+      "raw_sha256": "7ed8912b9d46bd193e99dfc931e7670ec5bb9d3b9923da6c3a6f749de6d9fa63",
+      "fields": {
+        "display_pixel_density": 460.0,
+        "display_refresh_ceiling": 120.0,
+        "display_hdr_peak": 1600.0,
+        "phone_local_video_max": 33.0,
+        "phone_stream_video_max": 29.0
+      }
+    },
+    {
+      "name": "official_03",
+      "mode": "discovery_live",
+      "query": "OPPO Find X9",
+      "query_model_key": "oppo:oppofindx9",
+      "verification_time": "2026-12-31T02:13:38.848329+00:00",
+      "source_checked_at": "2026-12-31T02:13:38.848329+00:00",
+      "status": "verified_official_reference",
+      "category": "phone",
+      "model": "OPPO Find X9",
+      "model_key": "oppo:oppofindx9",
+      "index_url": "https://www.oppo.com/cn/smartphones/",
+      "index_sha256": "48eb82e42e61d528d109560f6769b67fa25aa098ca4e809b29e69129c58089bc",
+      "discovery_status": "found",
+      "url": "https://www.oppo.com/cn/smartphones/series-find-x/find-x9/specs/",
+      "raw_sha256": "1ad2e464b6fee8dc6280ca05d0a87c4cc665966ac180f17690d3da74398b3c80",
+      "fields": {
+        "display_refresh_ceiling": 120.0,
+        "phone_touch_sample_ceiling": 240.0,
+        "phone_typical_capacity": 7025.0,
+        "phone_typical_energy": 26.35,
+        "phone_rated_capacity": 6840.0,
+        "phone_rated_energy": 25.65
+      }
+    },
+    {
+      "name": "official_04",
+      "mode": "discovery_live",
+      "query": "vivo X300",
+      "query_model_key": "vivo:vivox300",
+      "verification_time": "2026-12-31T02:13:39.132931+00:00",
+      "status": "unverified",
+      "index_url": "https://www.vivo.com.cn/",
+      "index_sha256": "5de71640662b038373142944a88cf5c9840852c9863abe89b6823add7f5e6549",
+      "discovery_status": "not_found",
+      "reason": "no single exact directory entry"
+    },
+    {
+      "name": "official_05",
+      "mode": "direct_live",
+      "verification_time": "2026-12-31T02:13:39.448610+00:00",
+      "source_checked_at": "2026-12-31T02:13:39.448610+00:00",
+      "status": "verified_official_reference",
+      "category": "phone",
+      "model": "vivo X300",
+      "model_key": "vivo:vivox300",
+      "url": "https://www.vivo.com.cn/vivo/param/x300",
+      "raw_sha256": "cb570592b167b56deb6b5fa18c50ba12dfd9c4b9efeaa3299bf58edc0864daf3",
+      "fields": {
+        "phone_typical_capacity": 6040.0,
+        "phone_typical_energy": 22.78,
+        "phone_rated_capacity": 5925.0,
+        "phone_rated_energy": 22.34,
+        "display_refresh_ceiling": 120.0
+      }
+    },
+    {
+      "name": "official_06",
+      "mode": "discovery_live",
+      "query": "iPad Pro 11 英寸 M4",
+      "query_model_key": "apple:ipadpro11m4",
+      "verification_time": "2026-12-31T02:13:39.830144+00:00",
+      "source_checked_at": "2026-12-31T02:13:39.830144+00:00",
+      "status": "verified_official_reference",
+      "category": "tablet",
+      "model": "iPad Pro 11 M4",
+      "model_key": "apple:ipadpro11m4",
+      "index_url": "https://support.apple.com/zh-cn/108043",
+      "index_sha256": "0ad81fd90e16f67d7727a8d567e1a7523b7649f72821f663b71bb06b40069318",
+      "discovery_status": "found",
+      "url": "https://support.apple.com/zh-cn/119892",
+      "raw_sha256": "3d5baa98bcc6bbdecca1355057b9682ae59169677761dd4b01caf075a3245b43",
+      "fields": {
+        "display_pixel_density": 264.0,
+        "display_refresh_ceiling": 120.0,
+        "display_sdr_max": 1000.0,
+        "display_hdr_peak": 1600.0,
+        "unified_memory_bandwidth": 120.0,
+        "battery_design_energy": 31.29,
+        "tablet_wifi_web_video_max": 10.0
+      }
+    },
+    {
+      "name": "official_07",
+      "mode": "discovery_live",
+      "query": "iPad Pro 13 英寸 M4",
+      "query_model_key": "apple:ipadpro13m4",
+      "verification_time": "2026-12-31T02:13:40.166011+00:00",
+      "source_checked_at": "2026-12-31T02:13:40.166011+00:00",
+      "status": "verified_official_reference",
+      "category": "tablet",
+      "model": "iPad Pro 13 M4",
+      "model_key": "apple:ipadpro13m4",
+      "index_url": "https://support.apple.com/zh-cn/108043",
+      "index_sha256": "0ad81fd90e16f67d7727a8d567e1a7523b7649f72821f663b71bb06b40069318",
+      "discovery_status": "found",
+      "url": "https://support.apple.com/zh-cn/119891",
+      "raw_sha256": "65ad51d5eedabd88b2d18af1bba6b18e776cf8eba47a4e15f6bc77cb805aca18",
+      "fields": {
+        "display_pixel_density": 264.0,
+        "display_refresh_ceiling": 120.0,
+        "display_sdr_max": 1000.0,
+        "display_hdr_peak": 1600.0,
+        "unified_memory_bandwidth": 120.0,
+        "battery_design_energy": 38.99,
+        "tablet_wifi_web_video_max": 10.0
+      }
+    },
+    {
+      "name": "official_08",
+      "mode": "discovery_live",
+      "query": "MacBook Air 13 M4",
+      "query_model_key": "apple:macbookair13m4",
+      "verification_time": "2026-12-31T02:13:40.327002+00:00",
+      "source_checked_at": "2026-12-31T02:13:40.327002+00:00",
+      "status": "verified_official_reference",
+      "category": "laptop",
+      "model": "MacBook Air 13 M4",
+      "model_key": "apple:macbookair13m4",
+      "index_url": "https://support.apple.com/zh-cn/102869",
+      "index_sha256": "0aa795247159ce850502edd1c7bda2d7dc03b9e583055b5daf2f50dbe53ba1c3",
+      "discovery_status": "found",
+      "url": "https://support.apple.com/zh-cn/122209",
+      "raw_sha256": "157c9b18bc9a6597a8e4192d0b0e48c23b9ea224d7654932c6ef94f367d199a1",
+      "fields": {
+        "unified_memory_bandwidth": 120.0,
+        "display_pixel_density": 224.0,
+        "notebook_stream_runtime_max": 18.0,
+        "notebook_wifi_runtime_max": 15.0,
+        "battery_design_energy": 53.8
+      }
+    },
+    {
+      "name": "official_09",
+      "mode": "discovery_live",
+      "query": "MacBook Air 15 M4",
+      "query_model_key": "apple:macbookair15m4",
+      "verification_time": "2026-12-31T02:13:41.036987+00:00",
+      "source_checked_at": "2026-12-31T02:13:41.036987+00:00",
+      "status": "verified_official_reference",
+      "category": "laptop",
+      "model": "MacBook Air 15 M4",
+      "model_key": "apple:macbookair15m4",
+      "index_url": "https://support.apple.com/zh-cn/102869",
+      "index_sha256": "0aa795247159ce850502edd1c7bda2d7dc03b9e583055b5daf2f50dbe53ba1c3",
+      "discovery_status": "found",
+      "url": "https://support.apple.com/zh-cn/122210",
+      "raw_sha256": "7764dafe4e8790dc989fd7c4e734fdab4f5e5afd37ede86ed9ad837aef3e8b46",
+      "fields": {
+        "unified_memory_bandwidth": 120.0,
+        "display_pixel_density": 224.0,
+        "notebook_stream_runtime_max": 18.0,
+        "notebook_wifi_runtime_max": 15.0,
+        "battery_design_energy": 66.5
+      }
+    },
+    {
+      "name": "official_10",
+      "mode": "discovery_live",
+      "query": "Sony a6600",
+      "query_model_key": "sony:ilce6600",
+      "verification_time": "2026-12-31T02:13:41.423338+00:00",
+      "source_checked_at": "2026-12-31T02:13:41.423338+00:00",
+      "status": "verified_official_reference",
+      "category": "camera",
+      "model": "ILCE-6600",
+      "model_key": "sony:ilce6600",
+      "index_url": "https://www.sony.co.in/interchangeable-lens-cameras/aps-c-e-mount-mirrorless",
+      "index_sha256": "0ad80ca07ae243ece2bf1724ced1dc7f2dcc86954724dfdfee96d95bddb0df49",
+      "discovery_status": "found",
+      "url": "https://www.sony.co.in/electronics/interchangeable-lens-cameras/ilce-6600/specifications",
+      "raw_sha256": "1e3ad24b701dad964d4a444c4fd954a58fd9b11c9e8f01f59af18458a5007b87",
+      "fields": {
+        "camera_drive_hi_plus_max": 11.0,
+        "camera_cipa_evf_shots": 720.0,
+        "camera_cipa_lcd_shots": 810.0
+      }
+    },
+    {
+      "name": "official_11",
+      "mode": "discovery_live",
+      "query": "Sony a6700",
+      "query_model_key": "sony:ilce6700",
+      "verification_time": "2026-12-31T02:13:42.908902+00:00",
+      "source_checked_at": "2026-12-31T02:13:42.908902+00:00",
+      "status": "verified_official_reference",
+      "category": "camera",
+      "model": "ILCE-6700",
+      "model_key": "sony:ilce6700",
+      "index_url": "https://www.sony.co.in/interchangeable-lens-cameras/aps-c-e-mount-mirrorless",
+      "index_sha256": "0ad80ca07ae243ece2bf1724ced1dc7f2dcc86954724dfdfee96d95bddb0df49",
+      "discovery_status": "found",
+      "url": "https://www.sony.co.in/interchangeable-lens-cameras/products/ilce-6700/spec",
+      "raw_sha256": "860fcf71d984c013e5b58c71a86c4e4df40f8d4fc6d1d5d96ae6a76a955854d9",
+      "navigation": [
+        {
+          "url": "https://www.sony.co.in/electronics/interchangeable-lens-cameras/ilce-6700/specifications",
+          "sha256": "2d49e56339edb6d4e84a4599dfe6f326ad8886fb3f397eac3509f07fcc56d91a",
+          "status": "explicit_full_specification_link"
+        }
+      ],
+      "fields": {
+        "camera_still_effective_pixels": 26.0,
+        "camera_movie_effective_pixels": 19.9,
+        "camera_drive_hi_plus_max": 11.0,
+        "camera_cipa_evf_shots": 550.0,
+        "camera_cipa_lcd_shots": 570.0
+      }
+    },
+    {
+      "name": "official_12",
+      "mode": "discovery_live",
+      "query": "Sony WH-1000XM4",
+      "query_model_key": "sony:wh1000xm4",
+      "verification_time": "2026-12-31T02:13:44.678411+00:00",
+      "source_checked_at": "2026-12-31T02:13:44.678411+00:00",
+      "status": "verified_official_reference",
+      "category": "headphones",
+      "model": "WH-1000XM4",
+      "model_key": "sony:wh1000xm4",
+      "index_url": "https://www.sony.co.in/headphones/headband",
+      "index_sha256": "372d52b90551f4283afa7848b731f44736c363cf5c6a9cb0b6b4578a513b45c3",
+      "discovery_status": "found",
+      "url": "https://www.sony.co.in/electronics/headband-headphones/wh-1000xm4/specifications",
+      "raw_sha256": "e9fb855ef2cb46c7857b248082cc13728431af741bf6c180bc013ef4e29b572c",
+      "fields": {
+        "headphone_driver_diameter": 40.0
+      }
+    },
+    {
+      "name": "official_13",
+      "mode": "discovery_live",
+      "query": "Sony WH-1000XM5",
+      "query_model_key": "sony:wh1000xm5",
+      "verification_time": "2026-12-31T02:13:45.801325+00:00",
+      "source_checked_at": "2026-12-31T02:13:45.801325+00:00",
+      "status": "verified_official_reference",
+      "category": "headphones",
+      "model": "WH-1000XM5",
+      "model_key": "sony:wh1000xm5",
+      "index_url": "https://www.sony.co.in/headphones/headband",
+      "index_sha256": "372d52b90551f4283afa7848b731f44736c363cf5c6a9cb0b6b4578a513b45c3",
+      "discovery_status": "found",
+      "url": "https://www.sony.co.in/electronics/headband-headphones/wh-1000xm5/specifications",
+      "raw_sha256": "a4865932075bbdb9a24fec9f47b32a36f474fcb55217eb56e5d748b0eda16b79",
+      "fields": {
+        "headphone_driver_diameter": 30.0,
+        "headphone_nc_on_playback": 30.0,
+        "headphone_nc_off_playback": 40.0
+      }
+    },
+    {
+      "name": "official_16",
+      "mode": "discovery_live",
+      "query": "Sony A6100",
+      "query_model_key": "sony:ilce6100",
+      "verification_time": "2026-12-31T02:13:46.253610+00:00",
+      "source_checked_at": "2026-12-31T02:13:46.253610+00:00",
+      "status": "verified_official_reference",
+      "category": "camera",
+      "model": "ILCE-6100",
+      "model_key": "sony:ilce6100",
+      "index_url": "https://www.sony.co.in/interchangeable-lens-cameras/aps-c-e-mount-mirrorless",
+      "index_sha256": "0ad80ca07ae243ece2bf1724ced1dc7f2dcc86954724dfdfee96d95bddb0df49",
+      "discovery_status": "found",
+      "url": "https://www.sony.co.in/electronics/interchangeable-lens-cameras/ilce-6100/specifications",
+      "raw_sha256": "72c002f5feb78e5de8e6feb508e0562c2ef49807e4c8e3ea03936a0eed31d12b",
+      "fields": {
+        "camera_drive_hi_plus_max": 11.0,
+        "camera_cipa_evf_shots": 380.0,
+        "camera_cipa_lcd_shots": 420.0
+      }
+    },
+    {
+      "name": "official_17",
+      "mode": "discovery_live",
+      "query": "Sony A6400",
+      "query_model_key": "sony:ilce6400",
+      "verification_time": "2026-12-31T02:13:46.795699+00:00",
+      "source_checked_at": "2026-12-31T02:13:46.795699+00:00",
+      "status": "verified_official_reference",
+      "category": "camera",
+      "model": "ILCE-6400",
+      "model_key": "sony:ilce6400",
+      "index_url": "https://www.sony.co.in/interchangeable-lens-cameras/aps-c-e-mount-mirrorless",
+      "index_sha256": "0ad80ca07ae243ece2bf1724ced1dc7f2dcc86954724dfdfee96d95bddb0df49",
+      "discovery_status": "found",
+      "url": "https://www.sony.co.in/interchangeable-lens-cameras/products/ilce-6400/spec",
+      "raw_sha256": "09f131094f0b8caa46fa4d449c28e6433e3dd6d6ab0d6e7d3675a1542284f347",
+      "navigation": [
+        {
+          "url": "https://www.sony.co.in/electronics/interchangeable-lens-cameras/ilce-6400/specifications",
+          "sha256": "ffdbc995c0b5308813c97c131695ebbf185f47a93a0e5727185d1cb56adc1313",
+          "status": "explicit_full_specification_link"
+        }
+      ],
+      "fields": {
+        "camera_drive_hi_plus_max": 11.0,
+        "camera_cipa_evf_shots": 360.0,
+        "camera_cipa_lcd_shots": 410.0
+      }
+    },
+    {
+      "name": "official_14",
+      "mode": "direct_live",
+      "verification_time": "2026-12-31T02:13:48.944818+00:00",
+      "source_checked_at": "2026-12-31T02:13:48.944818+00:00",
+      "status": "verified_official_reference",
+      "category": "watch",
+      "model": "Apple Watch Series 9",
+      "model_key": "apple:applewatchseries9",
+      "url": "https://support.apple.com/zh-cn/111833",
+      "raw_sha256": "c8fdc7d7a26c0df543e6bcdb5bd625ba5d5f1a35f0546f3170b153a1046625bb",
+      "fields": {
+        "watch_display_max": 2000.0,
+        "display_pixel_density": 326.0,
+        "watch_normal_runtime": 18.0,
+        "watch_low_power_runtime": 36.0
+      }
+    },
+    {
+      "name": "official_15",
+      "mode": "direct_live",
+      "verification_time": "2026-12-31T02:13:49.246088+00:00",
+      "source_checked_at": "2026-12-31T02:13:49.246088+00:00",
+      "status": "verified_official_reference",
+      "category": "watch",
+      "model": "Apple Watch Series 10",
+      "model_key": "apple:applewatchseries10",
+      "url": "https://support.apple.com/zh-cn/121202",
+      "raw_sha256": "cf560edc564cb5be1ccba2397174ef6a27fde92a145acc289c424498f610ca3d",
+      "fields": {
+        "watch_display_max": 2000.0,
+        "display_pixel_density": 326.0,
+        "watch_normal_runtime": 18.0,
+        "watch_low_power_runtime": 36.0
+      }
+    }
+  ]
+}

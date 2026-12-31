@@ -13,6 +13,7 @@ from .identification import identify, listing_identity
 from .iphone_memory import iphone_ram_reference
 from .ocr_data import reviewed_source
 from .review_library import supplemental_reviews
+from .public_review_reuse import enrich_public_reviews
 from .socpk_efficiency import OFFICIAL_CHIP_FIELD
 from .source_types import ParsedSource
 from .sources import normalize_url, text_urls
@@ -47,6 +48,7 @@ class SourcePipeline:
         targets = tuple(self.records)
         self._memory_references(targets)
         self._official_specs(targets)
+        enrich_public_reviews(self, targets)
         self._headphone_reviews(targets)
         self._phone_tests(targets)
         self._recordings()

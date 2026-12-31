@@ -3,7 +3,10 @@ from collections import defaultdict
 from decimal import Decimal
 import hashlib,json
 
-VERSION='evidence-audit-1.2.0'
+from .category_specs import FIELDS as OFFICIAL_FIELDS
+from .independent_labs import LAB_FIELDS
+
+VERSION='evidence-audit-1.3.0'
 PHYSICAL={'carry_weight','width','height','depth','thickness','screen_size'}
 UNKNOWN={'','unknown','未核实','未披露','来源未披露','来源未提供','article does not specify','not specified','null','none','n/a'}
 
@@ -25,6 +28,9 @@ def measurement_context(e):
         # Retain the identity and sampling method for each curve, even when the
         # display chart has multiple chipsets sharing the same benchmark axes.
         keys=(*MEDIA_CONTEXT, 'chipset', 'sample_format')
+    elif kind=='media_report' and e['metric_id'] in LAB_FIELDS:
+        # A distinct tested device/configuration is a distinct record group, not just a publisher.
+        keys=tuple(sorted(k for k in c if k not in {'snapshot_sha256','configuration_scope'}))
     elif kind=='media_report':
         keys=MEDIA_CONTEXT
     else:keys=('configuration_scope',)
@@ -93,6 +99,7 @@ def build_audit(task,result,evidence,bindings,context_blocks):
         elif metric=='battery_runtime_socpk_5':required={'system_version':'测试系统版本','ambient_temperature':'环境温度','screen_brightness':'屏幕亮度','workload':'具体测试负载'}
         elif metric.startswith('battery_runtime_anc_'):required={'sound_level':'播放音量','codec':'蓝牙编码','firmware_version':'固件版本'}
         elif metric.startswith('charging_'):required={'charger_power_w':'充电器功率','system_version':'测试系统版本','ambient_temperature':'环境温度'}
+        elif metric in LAB_FIELDS:required={'publisher':'测评来源','tested_model':'测试样机','test_protocol':'测试方法','test_configuration':'测试配置'}
         missing_conditions=[label for k,label in required.items() if c.get(k,'').strip().lower() in UNKNOWN or any(w in c.get(k,'').lower() for w in ('未核实','未披露','not specify','unspecified'))]
         if conflicts and metric=='purchase_cost':
             state='reference_only';reasons.append('存在不同报价，但时间、销售方或优惠资格未完整核实；并列保留，不认定为同一成交条件下的矛盾。');conflicts=[]
@@ -109,6 +116,8 @@ def build_audit(task,result,evidence,bindings,context_blocks):
         else:
             state='reference_only'
             if metric=='purchase_cost':reasons.append('报价的时点、资格、税费或优惠条件未完整核实，不能据此认定最低到手价。')
+            elif metric in OFFICIAL_FIELDS:reasons.append('厂商公布的技术规格，不是独立测试；该项不评价整机体验。')
+            elif metric in LAB_FIELDS:reasons.append('仅代表所列样机和原文方法；不会推广到未核实的销售配置，或与其他实验协议合并。')
             elif metric in PHYSICAL:reasons.append('配置、地区或品类范围尚未满足统一比较条件。')
             else:reasons.append('记录已按媒体、协议、版本和条件分组，完整实验条件尚未核实。')
         if len(targets)==1 and not conflicts:state='reference_only';reasons.append('当前只有一个购买对象，不产生跨商品优劣结论。')

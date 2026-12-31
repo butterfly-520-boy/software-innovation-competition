@@ -43,6 +43,22 @@ fun localTimestamp(raw: String?): String = raw?.let {
     runCatching { OffsetDateTime.parse(it).atZoneSameInstant(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")) }.getOrDefault(it)
 } ?: "未披露"
 
+/** Prefer the published result's exact metric and evidence revision, not an inferred label from its unit. */
+fun reviewMetricTitle(result: AnalysisResult, evidence: Evidence): String {
+    val ref = EvidenceRef(evidence.id, evidence.version)
+    val published = result.blocks.filterIsInstance<ResultBlock.Metric>().firstOrNull { block ->
+        block.metricId == evidence.metric && block.data.any { ref in it.basis.refs }
+    }
+    if (published != null) return published.title
+    val cs = evidence.conditionValues
+    val label = when (evidence.metric) {
+        "battery_runtime_socpk_5" -> "整机续航 · 5.0"
+        "charging_duration_full" -> "来源标注充满时长"
+        else -> when (cs["anc"]) { "on" -> "降噪开启"; "off" -> "降噪关闭"; else -> cs["test_protocol"] ?: "测试条件见原文" }
+    }
+    return "${cs["publisher"] ?: "测评媒体"} · $label"
+}
+
 fun measuredDuration(value: Value?): String {
     val number = (value as? Value.Number)?.takeIf { it.unit == "min" && it.amount >= 0 && it.amount.isFinite() }?.amount
         ?: return value?.display() ?: "暂无数据"

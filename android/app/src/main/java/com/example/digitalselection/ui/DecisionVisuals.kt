@@ -100,7 +100,7 @@ internal fun ConfigurationGrid(block: ResultBlock.Matrix, result: AnalysisResult
             Text(block.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Row {
                 Column(Modifier.width(94.dp)) {
-                    GridCell("配置项", scheme.surfaceContainer, 52)
+                    GridCell(if (block.id == "professional_evidence_coverage") "证据类型" else "配置项", scheme.surfaceContainer, 52)
                     block.rows.forEach { GridCell(it.label, scheme.surfaceContainerLow, 58) }
                 }
                 Column(Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
@@ -133,7 +133,8 @@ internal fun ConfigurationGrid(block: ResultBlock.Matrix, result: AnalysisResult
                     }
                 }
             }
-            Text(if (block.id == "phone_memory_comparison") "运行内存与机身存储是两项规格。点有来源的数字可核查。"
+            Text(if (block.id == "professional_evidence_coverage") "按已核实的不同指标计数，不是产品得分。缺少独立实测不会用厂商标称补齐；点单元格可看原文。"
+                else if (block.id == "phone_memory_comparison") "运行内存与机身存储是两项规格。点有来源的数字可核查。"
                 else "对比色标出不同配置。点有来源的单元格可核查原文。", style = MaterialTheme.typography.bodySmall,
                 color = scheme.onSurfaceVariant)
         }

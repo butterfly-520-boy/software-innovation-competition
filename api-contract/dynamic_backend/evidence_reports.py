@@ -7,6 +7,7 @@ from sqlalchemy import select
 from . import schema as s
 from .common import stamp, utcnow
 from .media_data import MEDIA_SCALARS
+from .independent_labs import LAB_FIELDS
 from .price_data import fresh_at, validity
 
 
@@ -117,25 +118,45 @@ def price_report(c, task):
     ], quotes=quotes)
 
 
+def _published_measurement_targets(result):
+    # A document may match the model of several SKUs, but its sample configuration
+    # may only apply to one. Use the actual result cell, not all model-level links.
+    targets = {}
+    for alt in result.get("alternatives", []):
+        if len(alt["items"]) == 1 and alt["items"][0]["quantity"] == 1:
+            targets[alt["alternative_id"]] = alt["items"][0]["product_id"]
+    visible = defaultdict(set)
+    for block in result.get("blocks", []):
+        if block["type"] != "metric_comparison":
+            continue
+        for cell in block["data"]:
+            aid = cell["alternative_id"]
+            if aid not in targets or cell["value"]["kind"] != "number":
+                continue
+            b = cell["basis"]
+            for ref in b.get("refs", b.get("input_refs", [])):
+                visible[(ref["evidence_id"],ref["version"])].add(targets[aid])
+    return visible
+
+
 def review_report(c, task):
     run_id = task["active_run_id"]
     result = _snapshot(c, task)
     allowed = {(r["evidence_id"], r["version"]) for r in result.get("evidence_refs", [])}
-    primary = _targets(result)
-    links = _media_links(c, run_id)
+    visible = _published_measurement_targets(result)
     rows = c.execute(
         select(s.evidence, s.document.c.source_url, s.document.c.source_kind, s.document.c.platform_key,
                s.document.c.collected_at, s.document.c.metadata_json, s.document.c.snapshot_sha256)
-        .join(s.document).where(s.document.c.run_id == run_id, s.evidence.c.metric_key.in_(MEDIA_SCALARS),
+        .join(s.document).where(s.document.c.run_id == run_id, s.evidence.c.metric_key.in_(MEDIA_SCALARS | set(LAB_FIELDS)),
                                 s.evidence.c.evidence_type == "media_report")
     ).mappings()
     measurements = []
     for row in rows:
         if (row["evidence_id"], row["version"]) not in allowed:
             continue
-        pid = row["product_id"]
-        targets = ({pid} | links[row["document_id"], pid]) & primary
-        measurements.append(dict(target_product_ids=sorted(targets), evidence=evidence_wire(row)))
+        targets = visible.get((row['evidence_id'], row['version']))
+        if targets:
+            measurements.append(dict(target_product_ids=sorted(targets), evidence=evidence_wire(row)))
     return _report(task, [
         "只提供通过型号关联的媒体正文或公开实验表记录，视频时长、产品规格库和广告不作为实验室结果。",
         "测试项目、系统、样机和编码按来源披露；条件未完整核实时不进行跨来源排名或平均。充电曲线在通用结果指标中返回。",

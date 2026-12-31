@@ -1,0 +1,73 @@
+[
+  {
+    "name": "official_01",
+    "query": "iPhone 16 Pro"
+  },
+  {
+    "name": "official_02",
+    "query": "iPhone 16 Pro Max"
+  },
+  {
+    "name": "official_03",
+    "query": "OPPO Find X9"
+  },
+  {
+    "name": "official_04",
+    "query": "vivo X300"
+  },
+  {
+    "name": "official_05",
+    "url": "https://www.vivo.com.cn/vivo/param/x300",
+    "expected_model_key": "vivo:vivox300"
+  },
+  {
+    "name": "official_06",
+    "query": "iPad Pro 11 英寸 M4"
+  },
+  {
+    "name": "official_07",
+    "query": "iPad Pro 13 英寸 M4"
+  },
+  {
+    "name": "official_08",
+    "query": "MacBook Air 13 M4"
+  },
+  {
+    "name": "official_09",
+    "query": "MacBook Air 15 M4"
+  },
+  {
+    "name": "official_10",
+    "query": "Sony a6600"
+  },
+  {
+    "name": "official_11",
+    "query": "Sony a6700"
+  },
+  {
+    "name": "official_12",
+    "query": "Sony WH-1000XM4"
+  },
+  {
+    "name": "official_13",
+    "query": "Sony WH-1000XM5"
+  },
+  {
+    "name": "official_16",
+    "query": "Sony A6100"
+  },
+  {
+    "name": "official_17",
+    "query": "Sony A6400"
+  },
+  {
+    "name": "official_14",
+    "url": "https://support.apple.com/zh-cn/111833",
+    "expected_model_key": "apple:applewatchseries9"
+  },
+  {
+    "name": "official_15",
+    "url": "https://support.apple.com/zh-cn/121202",
+    "expected_model_key": "apple:applewatchseries10"
+  }
+]
