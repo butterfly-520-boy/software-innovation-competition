@@ -13,7 +13,7 @@ from collections import Counter
 from candidate_artifacts import (
     ROOT, VERSION, CODE, NATIVE, ROLES, SHA1, SHA256, check_file, check_source_archive, file_record,
     git, inspect_apk, json_read, json_write, junit_totals, private_scan, require, safe_name, sha,
-    source_index, source_scopes, source_state,
+    source_index, source_scopes, source_state, write_source_zip,
 )
 
 
@@ -175,9 +175,7 @@ def build_package(out: Path, arm: Path, qa: Path, backend: Path, runtime: Path, 
     json_write(out/name,{"source_commit":state["source_commit"],"source_tree":state["source_tree"],"files":idx})
     track(name,"source_index")
     archive_name="DigitalSelection-"+VERSION+"-source.zip"
-    with (out/archive_name).open("xb") as sink:
-        raw=git(root,"archive","--format=zip",state["source_commit"],"--",*scopes)
-        sink.write(raw)
+    write_source_zip(out/archive_name,idx,root)
     check_source_archive(out/archive_name,idx,root,state["source_commit"])
     track(archive_name,"source_archive")
     require(source_state(root,state["source_commit"])==state,"source changed during packaging")

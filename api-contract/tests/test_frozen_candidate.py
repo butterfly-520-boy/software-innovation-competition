@@ -31,6 +31,12 @@ def blob(content):
     return hashlib.sha1(f"blob {len(content)}\0".encode()+content).hexdigest()
 
 
+def zip_source(z,name,raw,mode="100644"):
+    info=zipfile.ZipInfo(name,date_time=(1980,1,1,0,0,0))
+    info.create_system=3;info.external_attr=int(mode,8)<<16
+    z.writestr(info,raw)
+
+
 def junit(n):
     return '<testsuite tests="%s" failures="0" errors="0" skipped="0">'%n+"".join(
         f'<testcase name="controlled-{i}"/>' for i in range(n))+'</testsuite>'
@@ -65,13 +71,39 @@ def test_private_data_scan_refuses_strings_without_exposing_them(contents):
 def test_source_blob_content_and_missing_or_extra_zip_members(tmp_path):
     path=tmp_path/"source.zip";name="src/example.py";raw=b"print(1)\n"
     index=[{"path":name,"blob":blob(raw),"mode":"100644"}]
-    with zipfile.ZipFile(path,"w") as z:z.writestr(name,raw)
+    with zipfile.ZipFile(path,"w") as z:zip_source(z,name,raw)
     core.check_source_archive(path,index)
     for extras,payload in [([],b"print(2)\n"),(["undeclared.py"],raw),([],None)]:
         with zipfile.ZipFile(path,"w") as z:
-            if payload is not None:z.writestr(name,payload)
-            for extra in extras:z.writestr(extra,"unexpected")
+            if payload is not None:zip_source(z,name,payload)
+            for extra in extras:zip_source(z,extra,b"unexpected")
         with pytest.raises(ValueError):core.check_source_archive(path,index)
+
+
+def test_line_endings_and_executable_modes_are_exact(tmp_path):
+    raw=b"hello\n";index=[{"path":"run.sh","blob":blob(raw),"mode":"100755"}]
+    path=tmp_path/"bad.zip"
+    for contents,mode in [(b"hello\r\n","100755"),(raw,"100644")]:
+        with zipfile.ZipFile(path,"w") as z:zip_source(z,"run.sh",contents,mode)
+        with pytest.raises(ValueError):core.check_source_archive(path,index)
+    with zipfile.ZipFile(path,"w") as z:
+        zip_source(z,"run.sh",raw,"100755");z.writestr("extra/",b"")
+    with pytest.raises(ValueError):core.check_source_archive(path,index)
+
+
+def test_deterministic_blob_writer_preserves_raw_lf_and_mode(tmp_path,monkeypatch):
+    raw=b"line1\nline2\n";oid=blob(raw)
+    index=[{"path":"script.sh","blob":oid,"mode":"100755"}]
+    def batch(cmd,**kwargs):
+        assert cmd[-2:]==["cat-file","--batch"] and kwargs["input"]==(oid+"\n").encode()
+        return f"{oid} blob {len(raw)}\n".encode()+raw+b"\n"
+    monkeypatch.setattr(core.subprocess,"check_output",batch)
+    a=tmp_path/"a.zip";b=tmp_path/"b.zip"
+    core.write_source_zip(a,index,tmp_path);core.write_source_zip(b,index,tmp_path)
+    assert a.read_bytes()==b.read_bytes()
+    core.check_source_archive(a,index)
+    with zipfile.ZipFile(a) as z:
+        assert z.read("script.sh")==raw and z.getinfo("script.sh").external_attr>>16==0o100755
 
 
 def test_junit_must_match_actual_cases_and_skip_neither(tmp_path):
@@ -94,7 +126,8 @@ def test_manifest_extracted_from_actual_apk_binary_tool_output_rejects_role_vers
     with zipfile.ZipFile(file,"w") as z:z.writestr("lib/arm64-v8a/libphone_ai.so",b"synthetic")
     monkeypatch.setattr(core,"apk_tools",lambda sdk,jdk:(Path("aapt"),Path("apksigner.jar"),Path("java")))
     state={"commit":COMMIT,"role":"arm64","version":core.VERSION}
-    def command(*args):
+    def command(*args, **kwargs):
+        assert kwargs.get("cwd")==file.parent and file.name in args and file not in args
         if "badging" in args:
             return f"package: name='{core.PACKAGE}' versionCode='{core.CODE}' versionName='{state['version']}'\napplication-debuggable"
         if "xmltree" in args:
@@ -153,7 +186,7 @@ def package(tmp_path,monkeypatch):
     index=[{"path":init_path,"blob":blob(native_init),"mode":"100644"}]
     data(out,"source-index.json",{"source_commit":COMMIT,"source_tree":STATE["source_tree"],"files":index});track("source-index.json","source_index")
     zipname="DigitalSelection-"+core.VERSION+"-source.zip"
-    with zipfile.ZipFile(out/zipname,"w") as z:z.writestr(init_path,native_init)
+    with zipfile.ZipFile(out/zipname,"w") as z:zip_source(z,init_path,native_init)
     track(zipname,"source_archive")
     manifest={"schema_version":2,**STATE,"version":core.VERSION,"version_code":core.CODE,
         "created_utc":"controlled fixture","distribution":"LOCAL_DEBUG_CANDIDATE_NOT_PUBLICLY_RELEASED",

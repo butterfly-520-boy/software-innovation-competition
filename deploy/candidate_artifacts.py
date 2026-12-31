@@ -6,6 +6,7 @@ An integrity manifest is not an externally authenticated release signature.
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import os
 import re
@@ -166,6 +167,42 @@ def source_index(root: Path, commit: str, scopes: list[str]) -> list[dict]:
     return sorted(index, key=lambda item: item["path"])
 
 
+def write_source_zip(path: Path, index: list[dict], root: Path) -> None:
+    """Write raw frozen Git blobs, never checkout/export-converted line endings.
+
+    git archive observes local autocrlf/export settings on Windows. Reading the
+    object database directly makes the ZIP byte representation deterministic.
+    """
+    ordered = sorted(index, key=lambda item: item["path"])
+    require(ordered == index and len({item["path"] for item in ordered}) == len(ordered), "invalid sorted source index")
+    objects = []
+    for item in ordered:
+        source_name(item["path"])
+        oid=item["blob"]
+        require(item["mode"] in {"100644","100755"} and SHA1.fullmatch(oid),"invalid source object")
+        objects.append(oid)
+    data=subprocess.check_output(["git","cat-file","--batch"],cwd=root,stderr=subprocess.PIPE,
+                                 input=("".join(oid+"\n" for oid in objects)).encode("ascii"))
+    stream=io.BytesIO(data)
+    with zipfile.ZipFile(path,"x",compression=zipfile.ZIP_DEFLATED,compresslevel=9) as archive:
+        for record in ordered:
+            name=record["path"];oid=record["blob"]
+            header=stream.readline().split()
+            require(len(header)==3 and header[0].decode("ascii")==oid and header[1]==b"blob" and header[2].isdigit(),
+                    f"invalid Git blob receipt: {name}")
+            size=int(header[2]);require(0<=size<=30_000_000,f"oversized Git blob: {name}")
+            raw=stream.read(size)
+            require(len(raw)==size and stream.read(1)==b"\n" and
+                    hashlib.sha1(f"blob {size}\0".encode()+raw).hexdigest()==oid,
+                    f"truncated or changed Git blob: {name}")
+            private_scan(name,raw)
+            info=zipfile.ZipInfo(name,date_time=(1980,1,1,0,0,0))
+            info.create_system=3
+            info.external_attr=int(record["mode"],8)<<16
+            archive.writestr(info,raw,compress_type=zipfile.ZIP_DEFLATED,compresslevel=9)
+        require(stream.read(1)==b"","unexpected extra Git object bytes")
+
+
 def check_source_archive(path: Path, index: list[dict], root: Path | None = None, commit: str | None = None) -> None:
     expected = {}
     for row in index:
@@ -173,7 +210,7 @@ def check_source_archive(path: Path, index: list[dict], root: Path | None = None
         name = source_name(row["path"])
         require(name not in expected and SHA1.fullmatch(row["blob"]) and row["mode"] in {"100644","100755"},
                 f"invalid/duplicate source entry: {name}")
-        expected[name] = row["blob"]
+        expected[name] = (row["blob"], int(row["mode"],8))
     if root is not None:
         require(commit and source_index(root, commit, source_scopes(root, commit)) == index,
                 "source receipt is not the trusted committed tree")
@@ -183,13 +220,12 @@ def check_source_archive(path: Path, index: list[dict], root: Path | None = None
             name = row.filename.rstrip("/")
             source_name(name)
             require(not stat.S_ISLNK(row.external_attr >> 16), f"symbolic link in ZIP: {name}")
-            if row.is_dir():
-                continue
-            require(name not in names and name in expected, f"unexpected/duplicate source file: {name}")
+            require(not row.is_dir() and name not in names and name in expected,f"unexpected/duplicate source entry: {name}")
+            require(row.create_system==3 and (row.external_attr>>16)==expected[name][1],f"source mode mismatch: {name}")
             require(0 <= row.file_size <= 30_000_000, f"oversized source entry: {name}")
             raw = archive.read(row)
             blob = hashlib.sha1(f"blob {len(raw)}\0".encode() + raw).hexdigest()
-            require(blob == expected[name], f"source blob mismatch: {name}")
+            require(blob == expected[name][0], f"source blob mismatch: {name}")
             private_scan(name, raw)
             names.add(name)
         require(names == set(expected) and archive.testzip() is None, "missing or corrupt committed source files")
@@ -230,8 +266,8 @@ def apk_tools(sdk: Path, jdk: Path) -> tuple[Path, Path, Path]:
     return tool/executable, tool/"lib/apksigner.jar", java
 
 
-def run_text(*cmd: Path | str) -> str:
-    return subprocess.check_output([str(v) for v in cmd], stderr=subprocess.STDOUT).decode("utf8", "replace")
+def run_text(*cmd: Path | str, cwd: Path | None = None) -> str:
+    return subprocess.check_output([str(v) for v in cmd], cwd=cwd, stderr=subprocess.STDOUT).decode("utf8", "replace")
 
 
 def manifest_meta(xml_tree: str, key: str) -> str:
@@ -247,24 +283,27 @@ def manifest_meta(xml_tree: str, key: str) -> str:
 def inspect_apk(path: Path, sdk: Path, jdk: Path, role: str, commit: str, instrumentation: bool = False) -> dict:
     require(role in ROLES and SHA1.fullmatch(commit), "invalid APK expectation")
     aapt, signer, java = apk_tools(sdk,jdk)
-    badging = run_text(aapt,"dump","badging",path)
+    # Windows aapt uses a narrow argument parser; a Unicode checkout path can
+    # fail even when the APK exists. Use the verified directory and ASCII filename.
+    require(path.name.isascii() and path.is_file(), "candidate APK requires an existing ASCII filename")
+    badging = run_text(aapt,"dump","badging",path.name,cwd=path.parent)
     header = next((s for s in badging.splitlines() if s.startswith("package: ")), "")
     package = re.search(r"\bname='([^']+)'", header)
     require(package and package[1] == PACKAGE + (".test" if instrumentation else ""), "APK package mismatch")
-    verified = run_text(java,"-jar",signer,"verify","--verbose","--print-certs",path)
+    verified = run_text(java,"-jar",signer,"verify","--verbose","--print-certs",path.name,cwd=path.parent)
     require("Verified using v2 scheme (APK Signature Scheme v2): true" in verified, "APK lacks verified v2 signature")
     digest = re.findall(r"(?im)^Signer #\d+ certificate SHA-256 digest:\s*([a-f0-9]{64})\s*$", verified)
     require(len(digest) == 1, "unexpected APK signing certificate count")
     info = {"package": package[1], "sha256": sha(path), "v2_signature": True, "certificate_sha256": digest[0].lower()}
     if instrumentation:
-        tree = run_text(aapt,"dump","xmltree",path,"AndroidManifest.xml")
+        tree = run_text(aapt,"dump","xmltree",path.name,"AndroidManifest.xml",cwd=path.parent)
         targets = re.findall(r'android:targetPackage\([^)]*\)="([^"]+)"',tree)
         require(targets == [PACKAGE] and re.search(r'android:name\([^)]*\)="androidx\.test\.runner\.AndroidJUnitRunner"',tree)
                 and "application-debuggable" in badging, "instrumentation target or runner mismatch")
         return {**info,"target_package":PACKAGE,"runner":"androidx.test.runner.AndroidJUnitRunner"}
     require(f"versionName='{VERSION}'" in header and f"versionCode='{CODE}'" in header, "APK version mismatch")
     require("application-debuggable" in badging, "candidate APK must be debug build")
-    tree = run_text(aapt,"dump","xmltree",path,"AndroidManifest.xml")
+    tree = run_text(aapt,"dump","xmltree",path.name,"AndroidManifest.xml",cwd=path.parent)
     require(manifest_meta(tree,PACKAGE+".SOURCE_COMMIT") == commit and manifest_meta(tree,PACKAGE+".BUILD_ROLE") == role,
             "APK source commit or build role mismatch")
     with zipfile.ZipFile(path) as archive:
