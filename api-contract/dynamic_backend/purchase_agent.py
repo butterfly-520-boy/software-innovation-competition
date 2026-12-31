@@ -6,10 +6,12 @@ from .agent_model import ModelFailure
 from .contracts import ShoppingDecision, ShoppingIntent
 from .discovery import INDEXES
 from .purchase_decision import LABEL, decide_purchase
-from .purchase_intent import parse_intent, has_semantic_hints, enrich_intent
+from .purchase_intent import parse_intent, has_semantic_hints, has_specific_hints, enrich_intent
 from .common import BackendError
 from .jd_observations import rebind
 from .purchase_followup import continue_intent
+from .agent_evidence import (current_offer, identity_for, supports_media, prior_urls, viable_routes,
+                             OFFICIAL_FIELDS, explanation_options, select_explanation, explanation_text, only_manufacturer_references)
 
 LOOKUP = {"media": "discover_media_tests", "official": "discover_official_sources"}
 ACTION = {"media": "查询媒体实测", "official": "查找厂商规格", "price": "刷新公开报价"}
@@ -27,7 +29,7 @@ def _fingerprint(result):
                                for p in a["items"])) for a in result["alternatives"])
 
 
-def _routes(result, decision, products, task, quotes):
+def _routes(result, decision, products, task, quotes, known_media=lambda identity: False):
     """Only evidence that can be obtained without a new SKU choice is actionable."""
     alternatives = {a["alternative_id"]: a for a in result["alternatives"]}
     slots = {a["alternative_id"]: i for i, a in enumerate(result["alternatives"], 1)}
@@ -41,26 +43,32 @@ def _routes(result, decision, products, task, quotes):
         pid = items[0]["product_id"]
         product = products[pid]
         family = (product["brand"], product["category_id"])
+        identity = identity_for(product)
+        row = next(r for r in decision["rows"] if r["alternative_id"] == aid)
+        if row["state"] == "excluded":
+            continue
         if action == "price":
-            row = next(r for r in decision["rows"] if r["alternative_id"] == aid)
             if (row.get("jd_quote") or {}).get("status") in ("usable", "conditional"):
-                continue  # a public page cannot resolve a personal eligibility condition
-            # A different capacity or an unverified discount needs human input, not another refresh.
-            fresh = any(q["product_id"] == pid and q["freshness"] == "fresh_snapshot" and
-                        q["selection"] == "single_offer" for q in quotes)
-            pages = [d for d in task["source_documents"] if d["source_kind"] == "retailer" and d["source_url"]]
+                continue  # public refresh cannot settle personal eligibility
+            fresh = any(q["product_id"] == pid and current_offer(q) for q in quotes)
+            identities = {(r.get("platform_key"),r.get("external_id")) for r in product.get("identities", [])}
+            pages = [d for d in task["source_documents"] if d["source_kind"] == "retailer" and d["source_url"]
+                     and (identity.model_key and (d.get("normalized_identity") or {}).get("model_key") == identity.model_key
+                          or d.get("external_id") and (d.get("platform_key"),d.get("external_id")) in identities
+                          or any(q["product_id"] == pid for q in quotes) and len(result["alternatives"])==1)]
             if fresh or not (pages or family in {("Apple","phone"), ("DJI","camera")}):
                 continue
             key = ("refresh",)
         else:
-            if action == "official" and family not in INDEXES:
+            facts=[f for f in row["facts"] if f["field"] == field]
+            if facts and not (action=="media" and only_manufacturer_references(result,aid,facts)):
+                continue  # known measured reference/incomplete conditions need human input, not the same request
+            if action == "official" and (identity.status != "identified" or family not in INDEXES
+                                         or identity.category not in OFFICIAL_FIELDS.get(field,set())):
                 continue
-            if action == "media" and family[1] not in ("phone", "headphones"):
-                continue
-            # Existing measurements without matched protocols must not trigger an infinite re-read.
-            row = next(r for r in decision["rows"] if r["alternative_id"] == aid)
-            if any(f["field"] == field for f in row["facts"]):
-                continue
+            if action == "media" and not supports_media(identity,field):
+                if not known_media(identity) or not supports_media(identity,field,has_history=True):
+                    continue
             key = (action, pid)
         if key in seen:
             continue
@@ -92,6 +100,21 @@ def select_route(model, routes, intent, timeout):
     return route, usage
 
 
+def interpret_scene(intent, goal, invoke_model):
+    """A concrete unresolved use-case cannot degrade into a budget-only recommendation."""
+    if intent["clarifications"] or not has_semantic_hints(intent,goal):
+        return intent
+    needs_specific=has_specific_hints(intent,goal)
+    initial=tuple(intent["priorities"])
+    candidate=invoke_model()
+    chosen=bool(candidate and candidate["interpretation"]=="model_assisted"
+                and tuple(candidate["priorities"])!=initial)
+    interpreted=candidate or intent
+    if needs_specific and not chosen and not interpreted["clarifications"]:
+        interpreted["clarifications"].append("具体使用场景尚未确认对应的比较指标；预算等规则只能用于条件核对，不能据此推荐满足该场景的商品。请明确最重视的指标。")
+    return interpreted
+
+
 def run_purchase(executor, job, owner, deadline):
     repo, store = executor.repo, executor.store
     usage, limits = job["usage"], job["limits"]
@@ -113,6 +136,8 @@ def run_purchase(executor, job, owner, deadline):
 
     def invoke(name, operation):
         nonlocal model_ok
+        if usage["model_calls"] >= limits["model_calls"]:
+            return None
         usage["model_calls"] += 1
         commit()
         try:
@@ -145,11 +170,9 @@ def run_purchase(executor, job, owner, deadline):
         intent = parse_intent(job["goal"], budget.get("amount") if use_budget else None)
     if budget and not use_budget:
         intent["clarifications"].append("任务预算涉及其他币种或增购差额，请先确认人民币总预算。")
-    if model_ok and not intent["clarifications"] and has_semantic_hints(intent, job["goal"]):
-        candidate = invoke("infer_preferences", lambda timeout:
-                           enrich_intent(intent, job["goal"], executor.model, timeout))
-        if candidate:
-            intent = candidate
+    intent = interpret_scene(intent, job["goal"], lambda:
+        invoke("infer_preferences", lambda timeout:
+               enrich_intent(intent, job["goal"], executor.model, timeout)) if model_ok else None)
     intent = ShoppingIntent.model_validate(intent).model_dump(mode="json")
     text = "、".join(LABEL[f] for f in intent["priorities"]) or "只核对明确条件"
     announce("interpret_goal", ("模型辅助理解" if intent["interpretation"] == "model_assisted" else "规则解析")
@@ -158,11 +181,15 @@ def run_purchase(executor, job, owner, deadline):
     decision = decide_purchase(result, audit, quotes, intent, jd_quotes=confirmed)
     initial = _fingerprint(result)
     before = {(g["alternative_id"],g["field"]) for g in decision["gaps"]}
-    previous_facts = {(row["alternative_id"], f["field"]) for row in decision["rows"] for f in row["facts"]}
     announce("compare_candidates", f"核对了 {len(decision['rows'])} 个方案，发现 {len(before)} 个影响选购的缺项。")
     products = {p["product_id"]:repo.get_product(owner,p["product_id"])
                 for a in result["alternatives"] for p in a["items"]} if before else {}
-    routes = _routes(result, decision, products, task, quotes) if before else []
+    history = {}
+    def known_media(identity):
+        if identity.model_key not in history:
+            history[identity.model_key] = bool(prior_urls(executor.backend, owner, tid, identity))
+        return history[identity.model_key]
+    routes = _routes(result, decision, products, task, quotes, known_media) if before else []
     follow_up = ""
     exhausted = False
     while routes and model_ok:
@@ -170,7 +197,7 @@ def run_purchase(executor, job, owner, deadline):
                 or usage["tool_calls"] >= limits["tool_calls"]):
             exhausted = True
             break
-        route = invoke("choose_evidence", lambda timeout: select_route(executor.model, routes, intent, timeout))
+        route = invoke("choose_evidence", lambda timeout: select_route(executor.model, viable_routes(routes, intent), intent, timeout))
         if not route:
             break
         routes.remove(route)
@@ -195,10 +222,14 @@ def run_purchase(executor, job, owner, deadline):
         else:
             usage["source_reads"] += 1
         # Re-run the existing source pipeline once. Never append a model-selected URL as a product.
+        if usage["analysis_updates"] >= 1:
+            exhausted = True
+            break
         usage["tool_calls"] += 1
         job["shopping"] = None
         announce("recheck", "启动一次原任务刷新，重新校验商品、配置与证据版本。")
-        outcome = executor.execute_tool(job, owner, "refresh_analysis", {}, deadline)
+        priority = {"priority_product_id":pid,"priority_kind":action} if identity_for(products[pid]).status=="identified" else {}
+        outcome = executor.execute_tool(job, owner, "refresh_analysis", priority, deadline)
         announce("refresh_analysis", outcome["message"])
         task, result, audit, quotes = snapshot()
         decision = decide_purchase(result, audit, quotes, intent, jd_quotes=rebind(result, confirmed))
@@ -210,10 +241,9 @@ def run_purchase(executor, job, owner, deadline):
             after = {(g["alternative_id"],g["field"]) for g in decision["gaps"]}
             follow_up = f"已刷新一次。缺项从 {len(before)} 项变为 {len(after)} 项。"
             if after:
-                facts = {(row["alternative_id"], f["field"]) for row in decision["rows"] for f in row["facts"]}
-                added = [LABEL[k] for k in LABEL if any(f == k for _,f in facts - previous_facts)]
-                if added:
-                    follow_up += "新增了" + "、".join(added) + "记录，仍需核实下列条件。"
+                follow_up += "剩余缺项仍可能改变结论，没有把目录命中当成实测。"
+            if any(row["state"]=="excluded" for row in decision["rows"]):
+                follow_up += "因硬条件排除的方案不参与余下偏好比较；缺项减少不等于其证据补齐。"
         announce("recompute", follow_up)
         break
 
@@ -222,15 +252,31 @@ def run_purchase(executor, job, owner, deadline):
                      "没有取得新增资料，请按缺项补充。" if model_ok else "模型不可用，本轮未自动更新资料。")
     if not model_ok and not follow_up:
         follow_up = "模型未就绪，本次仅按规则筛选。"
+    explanation_source = "rules"
+    explanation_refs = []
+    options = explanation_options(decision, intent, result)
+    if (len(options) >= 2 and model_ok and usage["model_calls"] < limits["model_calls"]
+            and usage["tool_calls"] < limits["tool_calls"] and deadline-time.monotonic() > .5):
+        option = invoke("choose_explanation", lambda timeout:
+                        select_explanation(executor.model, options, decision, timeout))
+        if option:
+            explanation_source = "model_selected"
+            explanation_refs = option["refs"]
+            usage["tool_calls"] += 1
+            announce("choose_explanation", "模型从本轮可追溯事实中选择解释重点；未更改推荐结果。",
+                     {"field":option["field"],"reason":option["id"]})
+            focus = explanation_text(option,LABEL[option["field"]])
+            follow_up += (" " if follow_up else "") + focus
     if decision["status"] == "clarify":
         job["requests"] = intent["clarifications"] or [decision["summary"]]
     else:
         job["requests"] = [g["message"] for g in decision["gaps"][:6]]
     checkpoint()
     if continuation:
-        follow_up = continuation + "上一轮：" + job["previous_outcome"] + " 本轮：" + decision["summary"] + (" " + follow_up if follow_up else "")
+        follow_up = continuation + "上一轮需求已按本轮资料重新核对。 " + follow_up
     job["shopping"] = ShoppingDecision.model_validate(
-        dict(**decision, intent=intent, result_id=result["result_id"], follow_up=follow_up)
+        dict(**decision, intent=intent, result_id=result["result_id"], follow_up=follow_up,
+             explanation_source=explanation_source, explanation_evidence_refs=explanation_refs)
     ).model_dump(mode="json")
     terminal = "budget_exhausted" if exhausted else "needs_input" if job["requests"] else "completed"
     executor.stop(job, terminal, decision["summary"][:500])

@@ -1,0 +1,131 @@
+[
+  {
+    "id": "semantic-1",
+    "category": "phone",
+    "goal": "预算4500元，曾在机场找不到插座",
+    "must": [
+      "battery"
+    ],
+    "allowed": [
+      "battery"
+    ]
+  },
+  {
+    "id": "semantic-2",
+    "category": "phone",
+    "goal": "常出差，背包装满了每天背着走",
+    "must": [
+      "carry"
+    ],
+    "allowed": [
+      "carry"
+    ]
+  },
+  {
+    "id": "semantic-3",
+    "category": "tablet",
+    "goal": "平板上课时需要缓存电影，预算2000元",
+    "must": [
+      "storage"
+    ],
+    "allowed": [
+      "storage"
+    ]
+  },
+  {
+    "id": "semantic-4",
+    "category": "laptop",
+    "goal": "笔记本编译代码时经常压缩文件，至少512GB存储",
+    "must": [
+      "cpu_efficiency"
+    ],
+    "allowed": [
+      "cpu_efficiency"
+    ]
+  },
+  {
+    "id": "semantic-5",
+    "category": "watch",
+    "goal": "手表通勤每天带着走，电量不够",
+    "must": [
+      "battery"
+    ],
+    "allowed": [
+      "battery",
+      "carry"
+    ]
+  },
+  {
+    "id": "semantic-6",
+    "category": "headphones",
+    "goal": "耳机带去旅行，想少带充电宝",
+    "must": [
+      "battery"
+    ],
+    "allowed": [
+      "battery"
+    ]
+  },
+  {
+    "id": "semantic-7",
+    "category": "camera",
+    "goal": "相机4K25p横移拍摄，预算10000元",
+    "must": [
+      "camera_readout"
+    ],
+    "allowed": [
+      "camera_readout"
+    ]
+  },
+  {
+    "id": "semantic-8",
+    "category": "tablet",
+    "goal": "显示设备内屏文字颗粒感明显，想看细节",
+    "must": [
+      "display_density"
+    ],
+    "allowed": [
+      "display_density"
+    ]
+  },
+  {
+    "id": "semantic-9",
+    "category": "display",
+    "goal": "sdr内容看不清",
+    "must": [
+      "display_sdr"
+    ],
+    "allowed": [
+      "display_sdr"
+    ]
+  },
+  {
+    "id": "semantic-10",
+    "category": "phone",
+    "goal": "不玩原神，外出一天经常找不到插座",
+    "must": [
+      "battery"
+    ],
+    "allowed": [
+      "battery"
+    ]
+  },
+  {
+    "id": "semantic-11",
+    "category": "phone",
+    "goal": "原神玩得多，但不考虑GPU能效",
+    "must": [],
+    "allowed": []
+  },
+  {
+    "id": "semantic-12",
+    "category": "laptop",
+    "goal": "统一内存带宽受限",
+    "must": [
+      "memory_bandwidth"
+    ],
+    "allowed": [
+      "memory_bandwidth"
+    ]
+  }
+]

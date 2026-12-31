@@ -144,7 +144,7 @@ def test_power_bank_hint_is_not_a_fast_charging_preference():
     assert intent == before
     messages, definitions, timeout = model.decide.call_args.args
     assert timeout == 10 and len(definitions) == 1
-    assert set(json.loads(messages[1]["content"])["可选"]) == {"battery", "carry"}
+    assert set(json.loads(messages[1]["content"])["可选"]) == {"battery"}
 
 
 def test_assisted_preferences_follow_user_priorities_and_respect_negation():
@@ -191,8 +191,13 @@ def test_no_hints_no_model_call_and_timeout_prevents_inference():
     ("每天通勤，背包重", "carry"),
 ])
 def test_a_specific_need_beats_incidental_scene(goal,preferred):
-    value, _ = enrich_intent(parsed(goal),goal,tool({"priorities":["carry","battery"]}),10)
-    assert value["priorities"] == [preferred]
+    base=parsed(goal)
+    # A generic location is excluded in advance. Even if the model emits a
+    # well-formed list containing it, the result is rejected, not silently rewritten.
+    with pytest.raises(ModelFailure):
+        enrich_intent(base,goal,tool({"priorities":["carry","battery"]}),10)
+    value,_=enrich_intent(base,goal,tool({"priorities":[preferred]}),10)
+    assert value["priorities"]==[preferred]
 
 
 def test_commute_does_not_add_unrequested_metrics_to_an_explicit_comparison():
@@ -200,3 +205,27 @@ def test_commute_does_not_add_unrequested_metrics_to_an_explicit_comparison():
     assert not has_semantic_hints(parsed(goal),goal)
     goal = "每天通勤，优先轻便，路上找不到插座"
     assert has_semantic_hints(parsed(goal),goal)
+
+def test_specific_hint_helper_distinguishes_incidental_context_and_negation():
+    from dynamic_backend.purchase_intent import has_specific_hints
+    for goal in ("耳机出差一整天找不到插座","要编译代码","编译大型软件","编译本地工程","软件编译","内屏文字颗粒感"):
+        assert has_specific_hints(parsed(goal),goal)
+    for goal in ("常出差","上课","不玩原神","学习编译原理","优先续航，常出差"):
+        assert not has_specific_hints(parsed(goal),goal)
+
+
+def test_model_abstention_on_concrete_need_does_not_become_an_unrelated_recommendation():
+    goal="耳机出差一整天找不到插座"
+    base=parsed(goal)
+    value,_=enrich_intent(base,goal,tool({"priorities":[]}),10)
+    assert not value["priorities"] and value["clarifications"]
+    assert not base["clarifications"]
+
+@pytest.mark.parametrize("goal,key",[
+    ("重量不超过220","max_weight_g"),("重量上限220","max_weight_g"),
+    ("运存至少16","min_ram_gb"),("存储至少256","min_storage_gb"),
+    ("刷新率120Hz",None),("统一内存带宽120GB/s",None),("Hi+最高连拍11fps",None)])
+def test_unitless_or_unsupported_numeric_requirements_never_become_another_field(goal,key):
+    result=parsed(goal)
+    assert result["budget"] is None and result["clarifications"]
+    if key:assert result[key] is None

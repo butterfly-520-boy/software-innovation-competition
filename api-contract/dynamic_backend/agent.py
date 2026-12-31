@@ -16,6 +16,7 @@ from .agent_store import AgentStore,TERMINAL
 from .agent_model import AgentModel,ModelFailure,tools,SYSTEM
 from .identification import identify
 from .sources import normalize_url
+from .agent_evidence import discover_media, identity_for
 
 
 class Halt(Exception):pass
@@ -92,24 +93,22 @@ class AgentExecutor:
         if name in ('discover_official_sources','discover_media_tests'):
             if r['usage']['source_reads']>=r['limits']['source_reads']:
                 return dict(message='来源查询额度已用完；请结束补查或请求用户资料。',candidates=[])
-            r['usage']['source_reads']+=1;self.store.save(r)
+            r['usage']['source_reads']+=1
+            if not self.store.save(r):raise Halt()
+            self.checkpoint(r,owner,deadline)
             pid=args['product_id'];p=self.repo.get_product(owner,pid)
-            ident=identify(p['model'],brand=p['brand'],category=p['category_id'])
+            ident=identity_for(p)
             existing={d['source_url'] for d in task['source_documents'] if d['source_url']}
             def lookup():
                 if name=='discover_official_sources':
                     attempt=self.backend.discovery.discover(ident)
                     return attempt.candidates,attempt.message
-                if ident.category=='phone':
-                    found,attempts=self.backend.socpk.discover(ident)
-                    return [f.url for f in found],f'公开整机测试表匹配到 {len(found)} 条来源；数值须由分析管线核验后才能使用。'
-                attempt=self.backend.media_discovery.discover(ident)
-                return attempt.candidates,attempt.message
+                return discover_media(self.backend, owner, r['task_id'], ident)
             urls,message=self.read_with_deadline(r,deadline,lookup)
             self.checkpoint(r,owner,deadline)
             ids=[cid for url in urls[:4] if (cid:=self.candidate(r,url,pid,existing))]
             if urls and not ids:message+=' 对应来源已在当前结果中，无需重复加入。'
-            return dict(message=message,found=bool(urls),candidates=[dict(candidate_id=cid,product_id=pid) for cid in ids])
+            return dict(message=message,found=bool(urls),verified=False,candidates=[dict(candidate_id=cid,product_id=pid) for cid in ids])
         if name in ('add_discovered_source','refresh_analysis'):
             if r['usage']['analysis_updates']>=1:return dict(message='本次分析更新额度已用完；请结束补查。')
             if name=='add_discovered_source':
@@ -119,9 +118,15 @@ class AgentExecutor:
                 if any(d['source_url']==url for d in task['source_documents']):return dict(message='该来源已在当前结果中，未重复提交。')
                 body=dict(inputs=[dict(kind='link',entry='share',payload=dict(url=url))]);operation='append'
             else:body=dict(reason='refresh');operation='refresh'
+            priority=None
+            if name=='refresh_analysis' and r.get('mode')=='purchase' and args:
+                # Internal selection from the purchase planner. Not accepted in a model tool schema.
+                if set(args)!={'priority_product_id','priority_kind'} or args['priority_kind'] not in ('official','media','price'):
+                    raise ModelFailure('无效的本轮服务端补查范围。')
+                priority={'product_id':args['priority_product_id'],'kind':args['priority_kind']}
             # Locks task -> agent job, and checks both revision and run within the mutation transaction.
             updated=self.repo.mutate(owner,r['job_id']+'-'+str(len(r['events'])),r['task_id'],str(r['expected_revision']),body,operation,
-                expected_run_id=r['expected_run_id'],agent_job_id=r['job_id'])
+                expected_run_id=r['expected_run_id'],agent_job_id=r['job_id'],agent_priority=priority)
             r['expected_revision']=updated['revision'];r['expected_run_id']=updated['active_run']['run_id'];r['usage']['analysis_updates']+=1
             self.store.save(r);self.backend.notify()
             while True:

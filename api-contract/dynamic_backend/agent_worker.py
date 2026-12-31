@@ -21,7 +21,7 @@ def run_once(backend,model=None):
     try:executor.run(report)
     except Exception as exc:
         LOG.error('Agent %s failed: %s',report['job_id'],type(exc).__name__)
-        report.update(state='failed',stop_reason='执行器暂时不可用；记录已保留，未编造补查结果。')
+        report.update(state='failed',shopping=None,continuation=None,requests=[],stop_reason='执行器暂时不可用；记录已保留，未编造补查结果。')
         executor.store.save(report)
     finally:stop.set();heartbeat.join(timeout=2)
     return True

@@ -5,6 +5,7 @@ from . import schema as s
 from .common import BackendError, uid, utcnow, stamp
 from .jd_observations import validate_bindings
 from .contracts import ShoppingIntent
+from .agent_publication import checked_shopping,turn_context
 
 TERMINAL={'completed','needs_input','cancelled','superseded','budget_exhausted','failed'}
 
@@ -35,7 +36,7 @@ class AgentStore:
                 # be a completed decision for precisely this analysis snapshot.
                 if not parent or parent["mode"] != "purchase" or parent["state"] not in {"completed","needs_input","budget_exhausted"} or not parent.get("shopping"):
                     raise BackendError(422,"AGENT_BAD_PARENT","只能继续当前任务中已完成的一轮选购。")
-                if (parent["current_result_id"] != result["result_id"] or parent["expected_revision"] != task["revision"]
+                if (parent["task_id"] != taskid or parent["current_result_id"] != result["result_id"] or parent["expected_revision"] != task["revision"]
                         or parent["expected_run_id"] != task["active_run_id"]):
                     raise BackendError(412,"AGENT_STALE_PARENT","上一轮结果已变化，请按当前资料重新提交完整需求。")
                 latest = c.execute(select(s.agent_job.c.job_id).where(s.agent_job.c.task_id == taskid).order_by(
@@ -50,8 +51,11 @@ class AgentStore:
             report.update(mode=body.get('mode', 'audit'), shopping=None)
             if parent:
                 report["previous_job_id"] = parent["job_id"]
-                report["previous_intent"] = ShoppingIntent.model_validate(parent["shopping"]["intent"]).model_dump(mode="json")
-                report["previous_outcome"] = parent["shopping"]["summary"]
+                report["previous_intent"] = ShoppingIntent.model_validate(parent.get("committed_intent",parent["shopping"]["intent"])).model_dump(mode="json")
+                if parent["shopping"]["status"]=="clarify" and not parent.get("committed_intent"):
+                    raise BackendError(422,"AGENT_OLD_CLARIFICATION","旧版本澄清轮没有可验证的确认状态，请重新提交完整需求。")
+                report["previous_status"] = parent["shopping"]["status"]
+                report["previous_outcome"] = parent["shopping"]["status"]
             if body.get("jd_quotes"):
                 report["jd_quotes"] = body["jd_quotes"]
             c.execute(insert(s.agent_job).values(job_id=jobid,task_id=taskid,state='queued',report_json=report,lease_until=None,created_at=now,updated_at=now))
@@ -95,13 +99,33 @@ class AgentStore:
                 if (task["revision"] != report["expected_revision"]
                         or task["active_run_id"] != report["expected_run_id"]
                         or task["latest_result_id"] != report["current_result_id"]):
-                    report.update(state="superseded", shopping=None, requests=[],
+                    report.update(state="superseded", shopping=None, continuation=None, requests=[],
                                   stop_reason="保存前分析已更新，请按新结果重新核查。")
-            row=c.execute(select(s.agent_job.c.state).where(s.agent_job.c.job_id==report['job_id']).with_for_update()).scalar()
-            if row!='running':return False
+                elif report["state"] not in {"completed","needs_input","budget_exhausted"}:
+                    report.update(shopping=None,continuation=None,requests=[])
+                else:
+                    try:
+                        current=c.execute(select(s.result.c.result_json).where(s.result.c.result_id==task["latest_result_id"])).scalar_one()
+                        audit=c.execute(select(s.audit.c.report_json).where(s.audit.c.result_id==task["latest_result_id"])).scalar_one()
+                        report["shopping"]=checked_shopping(report,current,audit)
+                        report["continuation"]=turn_context(report)
+                        # Intent from the parser is a committed state; its clarification list describes unresolved questions.
+                        report["committed_intent"]=report["shopping"]["intent"]
+                    except (ValueError,KeyError,TypeError,BackendError):
+                        report.update(state="failed",shopping=None,continuation=None,requests=[],
+                                      stop_reason="建议的资料版本或候选依据未通过发布核对；没有展示未经核验的建议。")
+            row=c.execute(select(s.agent_job).where(s.agent_job.c.job_id==report["job_id"]).with_for_update()).mappings().first()
+            if not row or row["task_id"]!=report["task_id"] or row["state"]!="running":return False
+            if row["lease_until"] is None or row["lease_until"]<utcnow():
+                original=dict(row["report_json"])
+                original.update(state="failed",shopping=None,continuation=None,requests=[],updated_at=stamp(utcnow()),
+                                stop_reason="执行器租约已过期；没有发布过期建议。")
+                c.execute(update(s.agent_job).where(s.agent_job.c.job_id==report["job_id"]).values(
+                    state="failed",report_json=original,lease_until=None,updated_at=utcnow()))
+                return False
             report['updated_at']=stamp(utcnow())
             c.execute(update(s.agent_job).where(s.agent_job.c.job_id==report['job_id']).values(state=report['state'],report_json=report,lease_until=utcnow()+timedelta(seconds=45) if report['state']=='running' else None,updated_at=utcnow()))
             return True
     def heartbeat(self,jobid):
         with self.repo.engine.begin() as c:
-            return c.execute(update(s.agent_job).where(s.agent_job.c.job_id==jobid,s.agent_job.c.state=='running').values(lease_until=utcnow()+timedelta(seconds=45))).rowcount==1
+            return c.execute(update(s.agent_job).where(s.agent_job.c.job_id==jobid,s.agent_job.c.state=='running',s.agent_job.c.lease_until>=utcnow()).values(lease_until=utcnow()+timedelta(seconds=45))).rowcount==1

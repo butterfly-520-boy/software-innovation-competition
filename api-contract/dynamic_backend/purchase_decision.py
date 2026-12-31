@@ -9,12 +9,31 @@ from .price_data import fresh_at, validity
 from .purchase_advice import PRIORITIES
 from .jd_observations import check_observation, validate_bindings
 from .professional_metrics import SUITES, chip_readings
+from .category_specs import FIELDS as MANUFACTURER
+from .independent_labs import LAB_FIELDS
 
 LABEL = dict(carry="重量", storage="机身存储", ram="运行内存", battery="续航", charging="充满用时", price="公开标价",
-             cpu_efficiency="CPU 能效", gpu_efficiency="GPU 能效")
+             cpu_efficiency="CPU 能效", gpu_efficiency="GPU 能效",
+             display_refresh="屏幕最高刷新率", display_sdr="SDR 最大亮度", display_density="标称像素密度",
+             camera_readout="4K 25p 滚动读出", camera_burst="Hi+ 最高连拍", memory_bandwidth="统一内存标称带宽")
 UNIT = dict(carry="g", storage="GB", ram="GB", battery="分钟", charging="分钟", price="元",
-            cpu_efficiency="分", gpu_efficiency="分")
-LOWER = {"price", "carry", "charging"}
+            cpu_efficiency="分", gpu_efficiency="分", display_refresh="Hz", display_sdr="nit",
+            display_density="ppi", camera_readout="ms", camera_burst="fps", memory_bandwidth="GB/s")
+LOWER = {"price", "carry", "charging", "camera_readout"}
+TECHNICAL = {
+    "display_refresh": {"display_refresh_ceiling"}, "display_sdr": {"display_sdr_max"},
+    "display_density": {"display_pixel_density"}, "camera_readout": {"cined_rolling_shutter_4k25"},
+    "camera_burst": {"camera_drive_hi_plus_max"}, "memory_bandwidth": {"unified_memory_bandwidth"},
+}
+# Explicit reference conditions only. No equivalence between rated capacity, energy and runtime.
+RUNTIME_REFERENCE = {"notebook_wifi_runtime_max", "notebook_stream_runtime_max", "tablet_wifi_web_video_max",
+    "phone_local_video_max", "phone_stream_video_max", "watch_normal_runtime", "watch_low_power_runtime",
+    "headphone_nc_on_playback", "headphone_nc_off_playback"}
+LAB_RUNTIME = {"notebookcheck_wifi_runtime", "notebookcheck_wifi_runtime_unstated", "notebookcheck_wifi_runtime_max"}
+REFERENCE_LABELS = {
+    "battery_runtime_anc_on": "降噪开启续航", "battery_runtime_anc_off": "降噪关闭续航",
+    "battery_runtime_socpk_5": "极客湾整机续航", "charging_duration_full": "充满用时",
+}
 # Waiting for a specific SKU cannot be resolved by looking up its generic model specs.
 NEXT = {
     "carry": ("official", "核对所选版本的官方重量"),
@@ -25,6 +44,12 @@ NEXT = {
     "charging": ("media", "补查相同协议和充电功率的充满用时"),
     "cpu_efficiency": ("official", "核对厂商公布的 CPU 型号和对应的极客湾采样记录"),
     "gpu_efficiency": ("official", "核对厂商公布的芯片型号和对应的极客湾 GPU 采样记录"),
+    "display_refresh": ("official", "核对内置屏幕的标称最高刷新率"),
+    "display_sdr": ("official", "核对内置屏幕 SDR 最大亮度，不混用 HDR 峰值"),
+    "display_density": ("official", "核对内置屏幕官方像素密度"),
+    "camera_readout": ("media", "补查相同 4K25p 读出模式的实测，不能代用高帧率或不明帧率"),
+    "camera_burst": ("official", "核对相同拍摄模式下的 Hi+ 最高连拍速度"),
+    "memory_bandwidth": ("official", "核对芯片与统一内存标称带宽"),
 }
 
 
@@ -35,9 +60,10 @@ class Reading:
     context: tuple | None  # None means never rank across alternatives.
     suffix: str = ""
     threshold_ok: bool = True
+    reference_display: str = ""
 
     def display(self, field):
-        return f"{self.amount.normalize():f} {UNIT[field]}{self.suffix}"
+        return self.reference_display or f"{self.amount.normalize():f} {UNIT[field]}{self.suffix}"
 
 
 def _number(raw):
@@ -80,11 +106,18 @@ def _capacity(result, aid, field, declared):
 
 
 def _measurement(groups, aid, field, declared):
-    keys = {"carry_weight"} if field == "carry" else PRIORITIES[field][0]
-    unit = "g" if field == "carry" else "min"
-    samples = []
+    if field == "carry":
+        keys, unit = {"carry_weight"}, "g"
+    elif field in TECHNICAL:
+        keys, unit = TECHNICAL[field], UNIT[field]
+    elif field == "battery":
+        keys, unit = PRIORITIES["battery"][0] | LAB_RUNTIME | RUNTIME_REFERENCE, "min"
+    else:
+        keys, unit = PRIORITIES["charging"][0] | {"chargerlab_charge_full"}, "min"
+    measured, declared_specs = [], []
     for group in groups:
-        if group["metric_id"] not in keys:
+        metric = group["metric_id"]
+        if metric not in keys:
             continue
         records = [r for r in group["records"] if r["alternative_id"] == aid]
         if not records:
@@ -99,21 +132,54 @@ def _measurement(groups, aid, field, declared):
             values.add(_number(val["value"]))
         if len(values) != 1 or None in values:
             return None
-        comparable = (group["status"] == "comparable" and not group.get("missing_conditions")
+        amount = values.pop()
+        refs = [r["evidence_ref"] for r in records]
+        # New publisher groups retain a particular sample, configuration, and protocol.
+        # Manufacturer maxima are separate from independent physical measurements.
+        # No lab map or official value is rankable unless its dedicated audit policy
+        # actually establishes a common scope. 0.23 new groups intentionally do not.
+        reference = metric in LAB_FIELDS or metric in MANUFACTURER
+        comparable = (not reference and group["status"] == "comparable" and not group.get("missing_conditions")
                       and not group.get("missing_alternative_ids"))
         details = group.get("conditions", {})
+        if reference:
+            label = (LAB_FIELDS[metric][0] if metric in LAB_FIELDS else MANUFACTURER[metric][0])
+            scope = "样机参考" if metric in LAB_FIELDS else "厂商标称参考，非独立实测"
+            if metric == "chargerlab_charge_full":
+                scope += "，" + str(details.get("tested_case_mm", "尺寸未披露")) + " mm，原装线"
+            custom = f"{label} {amount.normalize():f} {UNIT[field]} · {scope}"
+            item = Reading(amount, refs, None, threshold_ok=False, reference_display=custom)
+            (declared_specs if metric in MANUFACTURER and field == "battery" else measured).append((metric,item))
+            continue
         if field == "carry":
             suffix = "" if comparable else " · 单项记录"
         else:
             attributes = [details.get("test_protocol"), details.get("system_version")]
             if field == "charging" and details.get("charger_power_w"):
                 attributes.append(str(details["charger_power_w"]) + " W")
-            suffix = " · " + " · ".join(["实测" if comparable else "样机参考"] + [x[:36] for x in attributes if x])
-        samples.append(Reading(values.pop(), [r["evidence_ref"] for r in records],
-                               (group["group_id"],) if comparable else None, suffix,
-                               threshold_ok=comparable or field == "carry"))
-    # Do not cherry-pick a favourable protocol among several measurements.
-    return samples[0] if len(samples) == 1 else None
+            suffix = " · " + " · ".join(["实测" if comparable else "样机参考"] + [str(x)[:36] for x in attributes if x])
+        measured.append((metric, Reading(amount, refs, (group["group_id"],) if comparable else None, suffix,
+                               threshold_ok=comparable or field == "carry")))
+    readings = measured or declared_specs
+    if len(readings) == 1:
+        return readings[0][1]
+    if not readings or field == "carry":
+        return None
+    # Distinct protocols/capacities cannot be collapsed into a 'best' runtime.
+    # Keep each distinct reading as a labelled reference, with no threshold/rank value.
+    refs = {}
+    parts = []
+    for metric,item in sorted(readings, key=lambda row:(row[0],row[1].amount)):
+        for ref in item.refs:
+            refs[_key(ref)] = ref
+        display = item.reference_display or f"{REFERENCE_LABELS.get(metric, '来源中的单项记录')} {item.amount.normalize():f} {UNIT[field]}{item.suffix}"
+        if display not in parts:
+            parts.append(display)
+    text = "；".join(parts)
+    if len(text)>262:
+        text = text[:262]+"…（其余记录见证据）"
+    return Reading(readings[0][1].amount, list(refs.values()), None, threshold_ok=False,
+                   reference_display=text+"；不同口径，仅参考")
 
 
 def _price(groups, aid, pid, quotes, values, declared, now):
@@ -233,7 +299,8 @@ def _compare(rows, values, priorities):
             continue
         margin = min(abs(v - best) for v in amounts.values() if v != best)
         direction = dict(price="低", carry="轻", charging="短", battery="长", ram="大", storage="大",
-                         cpu_efficiency="高", gpu_efficiency="高")[field]
+                         cpu_efficiency="高", gpu_efficiency="高", display_refresh="高", display_sdr="高",
+                         display_density="高", camera_readout="短", camera_burst="高", memory_bandwidth="高")[field]
         title = _winning_names(rows, winners)
         next_ids = {aid for aid, value in amounts.items() if abs(value - best) == margin}
         subject = LABEL[field] + "方面"
@@ -278,6 +345,12 @@ _CHECK_BEFORE_BUYING = {
     "battery": "出门不方便补电时，优先核对与你日常亮度和使用负载相近的续航测试。",
     "charging": "若常在出门前短时补电，还需核对常用充电器在短时间内能补多少电。",
     "price": "先确认销售版本和优惠资格，再按同配置的结算金额做决定。",
+    "display_refresh": "最高刷新率不等于实际游戏帧率，须核对应用、动态刷新与供电条件。",
+    "display_sdr": "SDR最大亮度不代表HDR局部峰值或户外持续亮度。",
+    "display_density": "像素密度只是像素几何指标，不能推断色准、对比度和观感。",
+    "camera_readout": "仅同一分辨率、帧率、传感器读出及裁切模式下有意义，不等于快门延迟或画质。",
+    "camera_burst": "厂商最高连拍速度受快门、对焦、文件格式和缓存限制，不代表持续连拍表现。",
+    "memory_bandwidth": "统一内存标称带宽不是应用吞吐量、主板功耗或游戏帧率。",
 }
 
 
@@ -307,7 +380,7 @@ def decide_purchase(result, audit, quotes, intent, now=None, *, jd_quotes=()):
                 data["price"] = _price(audit["groups"], aid, alt["items"][0]["product_id"], quotes, data, declared, now)
             if aid in observations:
                 checked = _apply_device_reading(alt, observations[aid], data, now)
-            for field in ("carry", "battery", "charging"):
+            for field in ("carry", "battery", "charging", *TECHNICAL):
                 if field in fields:
                     data[field] = _measurement(audit["groups"], aid, field, declared)
         rows.append(_screen(alt, fields, limits, data))
@@ -349,8 +422,8 @@ def decide_purchase(result, audit, quotes, intent, now=None, *, jd_quotes=()):
                 text = "报价条件或配置尚未对齐，不能把价差当优惠"
             if field == "price" and (row.get("jd_quote") or {}).get("status") == "conditional":
                 action, text = "ask", "请先核实京东优惠资格与实际应付金额"
-            if entry and field in ("battery", "charging"):
-                text = f"{LABEL[field]}目前仅供样机参考，需核对测试条件"
+            if entry and field in ("battery", "charging", *TECHNICAL) and not entry.threshold_ok:
+                text = f"{LABEL[field]}目前仅是标称或样机参考，需核对相同指标、设备配置及测试条件"
             if entry and field in SUITES:
                 action = "media"
                 text = f"{LABEL[field]}目前仅供参考，需同一版本、同一子项和相同功耗的原始采样点"

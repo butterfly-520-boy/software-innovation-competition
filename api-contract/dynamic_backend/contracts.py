@@ -470,7 +470,8 @@ class AgentStart(m.Model):
 
 
 ShoppingField = Literal["carry", "battery", "charging", "price", "storage", "ram",
-                        "cpu_efficiency", "gpu_efficiency"]
+                        "cpu_efficiency", "gpu_efficiency", "display_refresh", "display_sdr", "display_density",
+                        "camera_readout", "camera_burst", "memory_bandwidth"]
 
 
 class ShoppingIntent(m.Model):
@@ -478,8 +479,8 @@ class ShoppingIntent(m.Model):
     min_storage_gb: m.PositiveInt | None
     min_ram_gb: m.PositiveInt | None
     max_weight_g: m.PositiveInt | None
-    priorities: Annotated[list[ShoppingField], Field(max_length=8)]
-    excluded: Annotated[list[ShoppingField], Field(max_length=8)]
+    priorities: Annotated[list[ShoppingField], Field(max_length=14)]
+    excluded: Annotated[list[ShoppingField], Field(max_length=14)]
     clarifications: list[m.Text]
     interpretation: Literal["rules", "model_assisted"]
 
@@ -502,7 +503,7 @@ class ShoppingCandidate(m.Model):
     label: m.ShortText
     state: Literal["eligible", "pending", "excluded"]
     reasons: list[m.Text]
-    facts: Annotated[list[ShoppingFact], Field(max_length=8)]
+    facts: Annotated[list[ShoppingFact], Field(max_length=14)]
     jd_quote: JdQuoteCheck | None = None
 
 
@@ -520,8 +521,10 @@ class ShoppingDecision(m.Model):
     summary: m.Text
     tradeoff: str
     rows: Annotated[list[ShoppingCandidate], Field(max_length=6)]
-    gaps: Annotated[list[ShoppingGap], Field(max_length=48)]
+    gaps: Annotated[list[ShoppingGap], Field(max_length=84)]
     follow_up: str
+    explanation_source: Literal["rules", "model_selected"] = "rules"
+    explanation_evidence_refs: Annotated[list[m.EvidenceRef],Field(max_length=84)] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def consistent(self):
@@ -532,7 +535,26 @@ class ShoppingDecision(m.Model):
             raise ValueError("Device price belongs to a different candidate")
         if self.status == "recommend" and not any(row.state == "eligible" for row in self.rows):
             raise ValueError("A recommendation requires eligible evidence")
+        facts={(ref.evidence_id,ref.version) for row in self.rows for fact in row.facts for ref in fact.evidence_refs}
+        explanation={(ref.evidence_id,ref.version) for ref in self.explanation_evidence_refs}
+        if not explanation <= facts or (self.explanation_source=="model_selected" and not explanation):
+            raise ValueError("Explanation must use verified current facts")
         return self
+
+
+class IntentChange(m.Model):
+    field: Literal["budget","min_storage_gb","min_ram_gb","max_weight_g","priorities","excluded"]
+    before: str | None
+    after: str | None
+
+
+class ShoppingContinuation(m.Model):
+    previous_job_id: m.Id
+    previous_status: Literal["recommend","tradeoff","insufficient","no_match","clarify"]
+    current_status: Literal["recommend","tradeoff","insufficient","no_match","clarify"]
+    current_result_id: m.Id
+    changes: Annotated[list[IntentChange],Field(max_length=6)]
+    clarification_pending: bool
 
 
 class AgentModelStatus(m.Model):
@@ -556,6 +578,7 @@ class AgentReport(m.Model):
     previous_job_id: m.Id | None = None
     mode: Literal["audit", "purchase"] = "audit"
     shopping: ShoppingDecision | None = None
+    continuation: ShoppingContinuation | None = None
     task_id: m.Id
     state: Literal['queued','running','completed','needs_input','cancelled','superseded','budget_exhausted','failed']
     goal: str
@@ -577,6 +600,12 @@ class AgentReport(m.Model):
     def current_decision(self):
         if self.shopping and (self.mode != "purchase" or self.shopping.result_id != self.current_result_id):
             raise ValueError("Shopping decision from another result")
+        if self.continuation and (self.mode!="purchase" or not self.shopping or
+                self.continuation.previous_job_id!=self.previous_job_id or
+                self.continuation.current_result_id!=self.current_result_id or
+                self.continuation.current_status!=self.shopping.status or
+                len({c.field for c in self.continuation.changes})!=len(self.continuation.changes)):
+            raise ValueError("Continuation from another decision")
         return self
 
 

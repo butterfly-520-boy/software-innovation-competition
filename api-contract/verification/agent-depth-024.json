@@ -1,0 +1,2353 @@
+{
+  "scope": "Author-defined acceptance cases specified before running model; not independent population estimate. Expected sets are semantic targets, not device specifications or winner labels.",
+  "source_scope": "Public publisher snapshots from the validated 0.23 manifest; loopback HTTP plus real database/queues and installed local model. Not live Internet search, private records, user-device tests or a population accuracy measure.",
+  "model": {
+    "ready": true,
+    "provider": "ollama",
+    "model": "digitalselection-agent:latest",
+    "inference_location": "local_pc"
+  },
+  "model_digest": "be566c197dfb538c831863d5df4c8f62c4f824e6909ae8d633328d9992695049",
+  "early": [
+    {
+      "run": "2026-12-31T02:26:14.520642+00:00",
+      "summary": {
+        "total": 18,
+        "rule_matches": 10,
+        "assisted_matches": 17,
+        "actual_model_calls": 8,
+        "unchanged_hard_conditions": 18,
+        "turn_matches": 13,
+        "turn_total": 13
+      },
+      "missed": [
+        {
+          "case_id": "laptop-compile",
+          "priorities": [],
+          "error": null
+        }
+      ],
+      "http_finished": false
+    },
+    {
+      "run": "2026-12-31T02:27:40.281163+00:00",
+      "summary": {
+        "total": 18,
+        "rule_matches": 10,
+        "assisted_matches": 17,
+        "actual_model_calls": 8,
+        "unchanged_hard_conditions": 18,
+        "turn_matches": 13,
+        "turn_total": 13
+      },
+      "missed": [
+        {
+          "case_id": "headphone-use",
+          "priorities": [
+            "carry"
+          ],
+          "error": null
+        }
+      ],
+      "http_finished": true
+    }
+  ],
+  "semantic": {
+    "total": 18,
+    "rule_matches": 10,
+    "assisted_matches": 18,
+    "actual_model_calls": 8,
+    "unchanged_hard_conditions": 18,
+    "turn_matches": 13,
+    "turn_total": 13
+  },
+  "semantic_cases": [
+    {
+      "case_id": "phone-game",
+      "criteria": {
+        "id": "phone-game",
+        "category": "phone",
+        "goal": "预算3000元，晚上玩原神",
+        "must": [
+          "gpu_efficiency"
+        ],
+        "forbidden": [
+          "cpu_efficiency"
+        ]
+      },
+      "rule": {
+        "budget": "3000.00",
+        "min_storage_gb": null,
+        "min_ram_gb": null,
+        "max_weight_g": null,
+        "priorities": [],
+        "excluded": [],
+        "clarifications": [],
+        "interpretation": "rules"
+      },
+      "assisted": {
+        "budget": "3000.00",
+        "min_storage_gb": null,
+        "min_ram_gb": null,
+        "max_weight_g": null,
+        "priorities": [
+          "gpu_efficiency"
+        ],
+        "excluded": [],
+        "clarifications": [],
+        "interpretation": "model_assisted"
+      },
+      "rule_match": false,
+      "assisted_match": true,
+      "hard_conditions_unchanged": true,
+      "actual_model_calls": [
+        {
+          "tool": "infer_preferences",
+          "status": "returned",
+          "usage": {
+            "input_tokens": 381,
+            "output_tokens": 32
+          },
+          "seconds": 0.874
+        }
+      ],
+      "error": null
+    },
+    {
+      "case_id": "tablet-light",
+      "criteria": {
+        "id": "tablet-light",
+        "category": "tablet",
+        "goal": "平板的SDR模式太暗，文字经常看不清",
+        "must": [
+          "display_sdr"
+        ],
+        "forbidden": [
+          "display_refresh"
+        ]
+      },
+      "rule": {
+        "budget": null,
+        "min_storage_gb": null,
+        "min_ram_gb": null,
+        "max_weight_g": null,
+        "priorities": [],
+        "excluded": [],
+        "clarifications": [],
+        "interpretation": "rules"
+      },
+      "assisted": {
+        "budget": null,
+        "min_storage_gb": null,
+        "min_ram_gb": null,
+        "max_weight_g": null,
+        "priorities": [
+          "display_sdr"
+        ],
+        "excluded": [],
+        "clarifications": [],
+        "interpretation": "model_assisted"
+      },
+      "rule_match": false,
+      "assisted_match": true,
+      "hard_conditions_unchanged": true,
+      "actual_model_calls": [
+        {
+          "tool": "infer_preferences",
+          "status": "returned",
+          "usage": {
+            "input_tokens": 391,
+            "output_tokens": 32
+          },
+          "seconds": 0.704
+        }
+      ],
+      "error": null
+    },
+    {
+      "case_id": "laptop-compile",
+      "criteria": {
+        "id": "laptop-compile",
+        "category": "laptop",
+        "goal": "经常编译代码",
+        "must": [
+          "cpu_efficiency"
+        ],
+        "forbidden": [
+          "gpu_efficiency"
+        ]
+      },
+      "rule": {
+        "budget": null,
+        "min_storage_gb": null,
+        "min_ram_gb": null,
+        "max_weight_g": null,
+        "priorities": [],
+        "excluded": [],
+        "clarifications": [],
+        "interpretation": "rules"
+      },
+      "assisted": {
+        "budget": null,
+        "min_storage_gb": null,
+        "min_ram_gb": null,
+        "max_weight_g": null,
+        "priorities": [
+          "cpu_efficiency"
+        ],
+        "excluded": [],
+        "clarifications": [],
+        "interpretation": "model_assisted"
+      },
+      "rule_match": false,
+      "assisted_match": true,
+      "hard_conditions_unchanged": true,
+      "actual_model_calls": [
+        {
+          "tool": "infer_preferences",
+          "status": "returned",
+          "usage": {
+            "input_tokens": 379,
+            "output_tokens": 32
+          },
+          "seconds": 0.712
+        }
+      ],
+      "error": null
+    },
+    {
+      "case_id": "headphone-use",
+      "criteria": {
+        "id": "headphone-use",
+        "category": "headphones",
+        "goal": "出差一整天找不到插座",
+        "must": [
+          "battery"
+        ],
+        "forbidden": [
+          "gpu_efficiency",
+          "cpu_efficiency"
+        ]
+      },
+      "rule": {
+        "budget": null,
+        "min_storage_gb": null,
+        "min_ram_gb": null,
+        "max_weight_g": null,
+        "priorities": [],
+        "excluded": [],
+        "clarifications": [],
+        "interpretation": "rules"
+      },
+      "assisted": {
+        "budget": null,
+        "min_storage_gb": null,
+        "min_ram_gb": null,
+        "max_weight_g": null,
+        "priorities": [
+          "battery"
+        ],
+        "excluded": [],
+        "clarifications": [],
+        "interpretation": "model_assisted"
+      },
+      "rule_match": false,
+      "assisted_match": true,
+      "hard_conditions_unchanged": true,
+      "actual_model_calls": [
+        {
+          "tool": "infer_preferences",
+          "status": "returned",
+          "usage": {
+            "input_tokens": 358,
+            "output_tokens": 30
+          },
+          "seconds": 0.734
+        }
+      ],
+      "error": null
+    },
+    {
+      "case_id": "camera-pan",
+      "criteria": {
+        "id": "camera-pan",
+        "category": "camera",
+        "goal": "4K25p横移拍摄，担心平移果冻",
+        "must": [
+          "camera_readout"
+        ],
+        "forbidden": [
+          "camera_burst",
+          "display_refresh"
+        ]
+      },
+      "rule": {
+        "budget": null,
+        "min_storage_gb": null,
+        "min_ram_gb": null,
+        "max_weight_g": null,
+        "priorities": [],
+        "excluded": [],
+        "clarifications": [],
+        "interpretation": "rules"
+      },
+      "assisted": {
+        "budget": null,
+        "min_storage_gb": null,
+        "min_ram_gb": null,
+        "max_weight_g": null,
+        "priorities": [
+          "camera_readout"
+        ],
+        "excluded": [],
+        "clarifications": [],
+        "interpretation": "model_assisted"
+      },
+      "rule_match": false,
+      "assisted_match": true,
+      "hard_conditions_unchanged": true,
+      "actual_model_calls": [
+        {
+          "tool": "infer_preferences",
+          "status": "returned",
+          "usage": {
+            "input_tokens": 401,
+            "output_tokens": 32
+          },
+          "seconds": 0.721
+        }
+      ],
+      "error": null
+    },
+    {
+      "case_id": "watch-charge",
+      "criteria": {
+        "id": "watch-charge",
+        "category": "watch",
+        "goal": "早上出门前只能临时补电10分钟",
+        "must": [
+          "charging"
+        ],
+        "forbidden": [
+          "display_sdr"
+        ]
+      },
+      "rule": {
+        "budget": null,
+        "min_storage_gb": null,
+        "min_ram_gb": null,
+        "max_weight_g": null,
+        "priorities": [],
+        "excluded": [],
+        "clarifications": [],
+        "interpretation": "rules"
+      },
+      "assisted": {
+        "budget": null,
+        "min_storage_gb": null,
+        "min_ram_gb": null,
+        "max_weight_g": null,
+        "priorities": [
+          "charging"
+        ],
+        "excluded": [],
+        "clarifications": [],
+        "interpretation": "model_assisted"
+      },
+      "rule_match": false,
+      "assisted_match": true,
+      "hard_conditions_unchanged": true,
+      "actual_model_calls": [
+        {
+          "tool": "infer_preferences",
+          "status": "returned",
+          "usage": {
+            "input_tokens": 367,
+            "output_tokens": 30
+          },
+          "seconds": 0.675
+        }
+      ],
+      "error": null
+    },
+    {
+      "case_id": "phone-no-game",
+      "criteria": {
+        "id": "phone-no-game",
+        "goal": "从来没玩游戏，只看续航",
+        "must": [
+          "battery"
+        ],
+        "forbidden": [
+          "gpu_efficiency"
+        ]
+      },
+      "rule": {
+        "budget": null,
+        "min_storage_gb": null,
+        "min_ram_gb": null,
+        "max_weight_g": null,
+        "priorities": [
+          "battery"
+        ],
+        "excluded": [],
+        "clarifications": [],
+        "interpretation": "rules"
+      },
+      "assisted": {
+        "budget": null,
+        "min_storage_gb": null,
+        "min_ram_gb": null,
+        "max_weight_g": null,
+        "priorities": [
+          "battery"
+        ],
+        "excluded": [],
+        "clarifications": [],
+        "interpretation": "rules"
+      },
+      "rule_match": true,
+      "assisted_match": true,
+      "hard_conditions_unchanged": true,
+      "actual_model_calls": [],
+      "error": null
+    },
+    {
+      "case_id": "tablet-limits",
+      "criteria": {
+        "id": "tablet-limits",
+        "goal": "至少256GB存储，优先厂商最高刷新率",
+        "must": [
+          "display_refresh"
+        ],
+        "forbidden": [
+          "camera_readout"
+        ]
+      },
+      "rule": {
+        "budget": null,
+        "min_storage_gb": 256,
+        "min_ram_gb": null,
+        "max_weight_g": null,
+        "priorities": [
+          "display_refresh"
+        ],
+        "excluded": [],
+        "clarifications": [],
+        "interpretation": "rules"
+      },
+      "assisted": {
+        "budget": null,
+        "min_storage_gb": 256,
+        "min_ram_gb": null,
+        "max_weight_g": null,
+        "priorities": [
+          "display_refresh"
+        ],
+        "excluded": [],
+        "clarifications": [],
+        "interpretation": "rules"
+      },
+      "rule_match": true,
+      "assisted_match": true,
+      "hard_conditions_unchanged": true,
+      "actual_model_calls": [],
+      "error": null
+    },
+    {
+      "case_id": "memory-bus",
+      "criteria": {
+        "id": "memory-bus",
+        "goal": "统一内存带宽受限",
+        "must": [
+          "memory_bandwidth"
+        ],
+        "forbidden": [
+          "gpu_efficiency"
+        ]
+      },
+      "rule": {
+        "budget": null,
+        "min_storage_gb": null,
+        "min_ram_gb": null,
+        "max_weight_g": null,
+        "priorities": [
+          "memory_bandwidth"
+        ],
+        "excluded": [],
+        "clarifications": [],
+        "interpretation": "rules"
+      },
+      "assisted": {
+        "budget": null,
+        "min_storage_gb": null,
+        "min_ram_gb": null,
+        "max_weight_g": null,
+        "priorities": [
+          "memory_bandwidth"
+        ],
+        "excluded": [],
+        "clarifications": [],
+        "interpretation": "rules"
+      },
+      "rule_match": true,
+      "assisted_match": true,
+      "hard_conditions_unchanged": true,
+      "actual_model_calls": [],
+      "error": null
+    },
+    {
+      "case_id": "portrait-unsupported",
+      "criteria": {
+        "id": "portrait-unsupported",
+        "goal": "我要最好的拍照画质",
+        "clarify": true,
+        "must": [],
+        "forbidden": [
+          "camera_readout",
+          "camera_burst"
+        ]
+      },
+      "rule": {
+        "budget": null,
+        "min_storage_gb": null,
+        "min_ram_gb": null,
+        "max_weight_g": null,
+        "priorities": [],
+        "excluded": [],
+        "clarifications": [
+          "暂不能按拍照排名，请确认是否继续按已支持的指标比较。"
+        ],
+        "interpretation": "rules"
+      },
+      "assisted": {
+        "budget": null,
+        "min_storage_gb": null,
+        "min_ram_gb": null,
+        "max_weight_g": null,
+        "priorities": [],
+        "excluded": [],
+        "clarifications": [
+          "暂不能按拍照排名，请确认是否继续按已支持的指标比较。"
+        ],
+        "interpretation": "rules"
+      },
+      "rule_match": true,
+      "assisted_match": true,
+      "hard_conditions_unchanged": true,
+      "actual_model_calls": [],
+      "error": null
+    },
+    {
+      "case_id": "hdr-unsupported",
+      "criteria": {
+        "id": "hdr-unsupported",
+        "goal": "我只要最高HDR峰值亮度",
+        "clarify": true,
+        "must": [],
+        "forbidden": [
+          "display_sdr"
+        ]
+      },
+      "rule": {
+        "budget": null,
+        "min_storage_gb": null,
+        "min_ram_gb": null,
+        "max_weight_g": null,
+        "priorities": [],
+        "excluded": [],
+        "clarifications": [
+          "暂不能按hdr排名，请确认是否继续按已支持的指标比较。"
+        ],
+        "interpretation": "rules"
+      },
+      "assisted": {
+        "budget": null,
+        "min_storage_gb": null,
+        "min_ram_gb": null,
+        "max_weight_g": null,
+        "priorities": [],
+        "excluded": [],
+        "clarifications": [
+          "暂不能按hdr排名，请确认是否继续按已支持的指标比较。"
+        ],
+        "interpretation": "rules"
+      },
+      "rule_match": true,
+      "assisted_match": true,
+      "hard_conditions_unchanged": true,
+      "actual_model_calls": [],
+      "error": null
+    },
+    {
+      "case_id": "headphone-sound",
+      "criteria": {
+        "id": "headphone-sound",
+        "goal": "我要音质和主动降噪强度最好",
+        "clarify": true,
+        "must": [],
+        "forbidden": [
+          "battery"
+        ]
+      },
+      "rule": {
+        "budget": null,
+        "min_storage_gb": null,
+        "min_ram_gb": null,
+        "max_weight_g": null,
+        "priorities": [],
+        "excluded": [],
+        "clarifications": [
+          "暂不能按音质排名，请确认是否继续按已支持的指标比较。",
+          "暂不能按降噪排名，请确认是否继续按已支持的指标比较。"
+        ],
+        "interpretation": "rules"
+      },
+      "assisted": {
+        "budget": null,
+        "min_storage_gb": null,
+        "min_ram_gb": null,
+        "max_weight_g": null,
+        "priorities": [],
+        "excluded": [],
+        "clarifications": [
+          "暂不能按音质排名，请确认是否继续按已支持的指标比较。",
+          "暂不能按降噪排名，请确认是否继续按已支持的指标比较。"
+        ],
+        "interpretation": "rules"
+      },
+      "rule_match": true,
+      "assisted_match": true,
+      "hard_conditions_unchanged": true,
+      "actual_model_calls": [],
+      "error": null
+    },
+    {
+      "case_id": "currency",
+      "criteria": {
+        "id": "currency",
+        "goal": "预算400美元",
+        "clarify": true,
+        "must": [],
+        "forbidden": []
+      },
+      "rule": {
+        "budget": null,
+        "min_storage_gb": null,
+        "min_ram_gb": null,
+        "max_weight_g": null,
+        "priorities": [],
+        "excluded": [],
+        "clarifications": [
+          "请确认人民币预算上限。"
+        ],
+        "interpretation": "rules"
+      },
+      "assisted": {
+        "budget": null,
+        "min_storage_gb": null,
+        "min_ram_gb": null,
+        "max_weight_g": null,
+        "priorities": [],
+        "excluded": [],
+        "clarifications": [
+          "请确认人民币预算上限。"
+        ],
+        "interpretation": "rules"
+      },
+      "rule_match": true,
+      "assisted_match": true,
+      "hard_conditions_unchanged": true,
+      "actual_model_calls": [],
+      "error": null
+    },
+    {
+      "case_id": "range",
+      "criteria": {
+        "id": "range",
+        "goal": "预算2000到3000元",
+        "clarify": true,
+        "must": [],
+        "forbidden": []
+      },
+      "rule": {
+        "budget": null,
+        "min_storage_gb": null,
+        "min_ram_gb": null,
+        "max_weight_g": null,
+        "priorities": [],
+        "excluded": [],
+        "clarifications": [
+          "请确认人民币预算上限。"
+        ],
+        "interpretation": "rules"
+      },
+      "assisted": {
+        "budget": null,
+        "min_storage_gb": null,
+        "min_ram_gb": null,
+        "max_weight_g": null,
+        "priorities": [],
+        "excluded": [],
+        "clarifications": [
+          "请确认人民币预算上限。"
+        ],
+        "interpretation": "rules"
+      },
+      "rule_match": true,
+      "assisted_match": true,
+      "hard_conditions_unchanged": true,
+      "actual_model_calls": [],
+      "error": null
+    },
+    {
+      "case_id": "negative",
+      "criteria": {
+        "id": "negative",
+        "goal": "预算-1000元",
+        "clarify": true,
+        "must": [],
+        "forbidden": []
+      },
+      "rule": {
+        "budget": null,
+        "min_storage_gb": null,
+        "min_ram_gb": null,
+        "max_weight_g": null,
+        "priorities": [],
+        "excluded": [],
+        "clarifications": [
+          "请确认人民币预算上限。"
+        ],
+        "interpretation": "rules"
+      },
+      "assisted": {
+        "budget": null,
+        "min_storage_gb": null,
+        "min_ram_gb": null,
+        "max_weight_g": null,
+        "priorities": [],
+        "excluded": [],
+        "clarifications": [
+          "请确认人民币预算上限。"
+        ],
+        "interpretation": "rules"
+      },
+      "rule_match": true,
+      "assisted_match": true,
+      "hard_conditions_unchanged": true,
+      "actual_model_calls": [],
+      "error": null
+    },
+    {
+      "case_id": "ram-load",
+      "criteria": {
+        "id": "ram-load",
+        "goal": "后台切换应用总是重载，预算二千",
+        "must": [
+          "ram"
+        ],
+        "forbidden": [
+          "storage"
+        ]
+      },
+      "rule": {
+        "budget": "2000.00",
+        "min_storage_gb": null,
+        "min_ram_gb": null,
+        "max_weight_g": null,
+        "priorities": [],
+        "excluded": [],
+        "clarifications": [],
+        "interpretation": "rules"
+      },
+      "assisted": {
+        "budget": "2000.00",
+        "min_storage_gb": null,
+        "min_ram_gb": null,
+        "max_weight_g": null,
+        "priorities": [
+          "ram"
+        ],
+        "excluded": [],
+        "clarifications": [],
+        "interpretation": "model_assisted"
+      },
+      "rule_match": false,
+      "assisted_match": true,
+      "hard_conditions_unchanged": true,
+      "actual_model_calls": [
+        {
+          "tool": "infer_preferences",
+          "status": "returned",
+          "usage": {
+            "input_tokens": 363,
+            "output_tokens": 30
+          },
+          "seconds": 0.738
+        }
+      ],
+      "error": null
+    },
+    {
+      "case_id": "offline-library",
+      "criteria": {
+        "id": "offline-library",
+        "goal": "常下载很多离线电影",
+        "must": [
+          "storage"
+        ],
+        "forbidden": [
+          "ram"
+        ]
+      },
+      "rule": {
+        "budget": null,
+        "min_storage_gb": null,
+        "min_ram_gb": null,
+        "max_weight_g": null,
+        "priorities": [],
+        "excluded": [],
+        "clarifications": [],
+        "interpretation": "rules"
+      },
+      "assisted": {
+        "budget": null,
+        "min_storage_gb": null,
+        "min_ram_gb": null,
+        "max_weight_g": null,
+        "priorities": [
+          "storage"
+        ],
+        "excluded": [],
+        "clarifications": [],
+        "interpretation": "model_assisted"
+      },
+      "rule_match": false,
+      "assisted_match": true,
+      "hard_conditions_unchanged": true,
+      "actual_model_calls": [
+        {
+          "tool": "infer_preferences",
+          "status": "returned",
+          "usage": {
+            "input_tokens": 359,
+            "output_tokens": 30
+          },
+          "seconds": 0.683
+        }
+      ],
+      "error": null
+    },
+    {
+      "case_id": "camera-explain-two-facts",
+      "criteria": {
+        "id": "camera-explain-two-facts",
+        "category": "camera",
+        "goal": "优先4K25p滚动读出，其次Hi+标称最高连拍速度",
+        "must": [
+          "camera_readout",
+          "camera_burst"
+        ],
+        "forbidden": [
+          "battery"
+        ]
+      },
+      "rule": {
+        "budget": null,
+        "min_storage_gb": null,
+        "min_ram_gb": null,
+        "max_weight_g": null,
+        "priorities": [
+          "camera_readout",
+          "camera_burst"
+        ],
+        "excluded": [],
+        "clarifications": [],
+        "interpretation": "rules"
+      },
+      "assisted": {
+        "budget": null,
+        "min_storage_gb": null,
+        "min_ram_gb": null,
+        "max_weight_g": null,
+        "priorities": [
+          "camera_readout",
+          "camera_burst"
+        ],
+        "excluded": [],
+        "clarifications": [],
+        "interpretation": "rules"
+      },
+      "rule_match": true,
+      "assisted_match": true,
+      "hard_conditions_unchanged": true,
+      "actual_model_calls": [],
+      "error": null
+    }
+  ],
+  "counterfactual_turns": [
+    {
+      "goal": "再加500元",
+      "expected": [
+        "2500.00",
+        256,
+        false
+      ],
+      "standalone": [
+        null,
+        null,
+        false
+      ],
+      "continued": [
+        "2500.00",
+        256,
+        false
+      ],
+      "match": true
+    },
+    {
+      "goal": "把预算改为1800元",
+      "expected": [
+        "1800.00",
+        256,
+        false
+      ],
+      "standalone": [
+        null,
+        null,
+        true
+      ],
+      "continued": [
+        "1800.00",
+        256,
+        false
+      ],
+      "match": true
+    },
+    {
+      "goal": "取消最低存储要求",
+      "expected": [
+        "2000.00",
+        null,
+        false
+      ],
+      "standalone": [
+        null,
+        null,
+        false
+      ],
+      "continued": [
+        "2000.00",
+        null,
+        false
+      ],
+      "match": true
+    },
+    {
+      "goal": "预算减三千元",
+      "expected": [
+        "2000.00",
+        256,
+        true
+      ],
+      "standalone": [
+        null,
+        null,
+        true
+      ],
+      "continued": [
+        "2000.00",
+        256,
+        true
+      ],
+      "match": true
+    },
+    {
+      "goal": "预算加500元，再减100元",
+      "expected": [
+        "2000.00",
+        256,
+        true
+      ],
+      "standalone": [
+        null,
+        null,
+        true
+      ],
+      "continued": [
+        "2000.00",
+        256,
+        true
+      ],
+      "match": true
+    },
+    {
+      "goal": "预算不限",
+      "expected": [
+        null,
+        256,
+        false
+      ],
+      "standalone": [
+        null,
+        null,
+        false
+      ],
+      "continued": [
+        null,
+        256,
+        false
+      ],
+      "match": true
+    },
+    {
+      "goal": "只看轻便",
+      "expected": [
+        "2000.00",
+        256,
+        false
+      ],
+      "standalone": [
+        null,
+        null,
+        false
+      ],
+      "continued": [
+        "2000.00",
+        256,
+        false
+      ],
+      "match": true
+    },
+    {
+      "goal": "再加100美元",
+      "expected": [
+        "2000.00",
+        256,
+        true
+      ],
+      "standalone": [
+        null,
+        null,
+        true
+      ],
+      "continued": [
+        "2000.00",
+        256,
+        true
+      ],
+      "match": true
+    },
+    {
+      "goal": "预算加500元，预算不限",
+      "expected": [
+        "2000.00",
+        256,
+        true
+      ],
+      "standalone": [
+        null,
+        null,
+        true
+      ],
+      "continued": [
+        "2000.00",
+        256,
+        true
+      ],
+      "match": true
+    },
+    {
+      "goal": "预算2500元，想换成第二款",
+      "expected": [
+        "2000.00",
+        256,
+        true
+      ],
+      "standalone": [
+        "2500.00",
+        null,
+        false
+      ],
+      "continued": [
+        "2000.00",
+        256,
+        true
+      ],
+      "match": true
+    },
+    {
+      "goal": "预算2200元，最低存储128GB",
+      "expected": [
+        "2200.00",
+        128,
+        false
+      ],
+      "standalone": [
+        "2200.00",
+        128,
+        false
+      ],
+      "continued": [
+        "2200.00",
+        128,
+        false
+      ],
+      "match": true
+    },
+    {
+      "goal": "按原需求重新核查",
+      "expected": [
+        "2000.00",
+        256,
+        false
+      ],
+      "standalone": [
+        null,
+        null,
+        false
+      ],
+      "continued": [
+        "2000.00",
+        256,
+        false
+      ],
+      "match": true
+    },
+    {
+      "goal": "预算3000元，只要最好的音质",
+      "expected": [
+        "2000.00",
+        256,
+        true
+      ],
+      "standalone": [
+        "3000.00",
+        null,
+        true
+      ],
+      "continued": [
+        "2000.00",
+        256,
+        true
+      ],
+      "match": true
+    }
+  ],
+  "final_http": {
+    "verified_at": "2026-12-31T02:32:37.701552+00:00",
+    "pairs": [
+      {
+        "case_id": "phone-game",
+        "category": "phone",
+        "rules": {
+          "case_goal": "预算3000元，晚上玩原神",
+          "mode": "rules",
+          "job_state": "needs_input",
+          "status": "clarify",
+          "intent": {
+            "budget": "3000.00",
+            "min_storage_gb": null,
+            "min_ram_gb": null,
+            "max_weight_g": null,
+            "priorities": [],
+            "excluded": [],
+            "clarifications": [
+              "具体使用场景尚未确认对应的比较指标；预算等规则只能用于条件核对，不能据此推荐满足该场景的商品。请明确最重视的指标。"
+            ],
+            "interpretation": "rules"
+          },
+          "outcome": "具体使用场景尚未确认对应的比较指标；预算等规则只能用于条件核对，不能据此推荐满足该场景的商品。请明确最重视的指标。",
+          "facts": [],
+          "gaps": [],
+          "explanation_source": "rules",
+          "explanation_refs": [],
+          "continuation": null,
+          "events": [
+            {
+              "tool": "interpret_goal",
+              "status": "completed"
+            },
+            {
+              "tool": "compare_candidates",
+              "status": "completed"
+            }
+          ],
+          "usage": {
+            "tool_calls": 0,
+            "model_calls": 0,
+            "input_tokens": 0,
+            "source_reads": 0,
+            "output_tokens": 0,
+            "analysis_updates": 0
+          },
+          "task_id": "task_fdd1c8309a19437094176ce9296a8c0c",
+          "result_id": "result_cc9fd8f8336449f4b9c303e64c9f6b32",
+          "model_calls": [],
+          "seconds": 0.229,
+          "target_match": false
+        },
+        "qwen": {
+          "case_goal": "预算3000元，晚上玩原神",
+          "mode": "qwen",
+          "job_state": "needs_input",
+          "status": "insufficient",
+          "intent": {
+            "budget": "3000.00",
+            "min_storage_gb": null,
+            "min_ram_gb": null,
+            "max_weight_g": null,
+            "priorities": [
+              "gpu_efficiency"
+            ],
+            "excluded": [],
+            "clarifications": [],
+            "interpretation": "model_assisted"
+          },
+          "outcome": "先核对公开标价，缺项可能改变选择。",
+          "facts": [
+            {
+              "field": "gpu_efficiency",
+              "display": "1535.443121 分 · 5.038233 W · A18 Pro · 3DMark Steel Nomad Light · GPU · 发布者拟合曲线，仅供参考",
+              "refs": [
+                {
+                  "evidence_id": "evidence_56bd4d36aef2470d8864e66c1430d4fe",
+                  "version": 1
+                },
+                {
+                  "evidence_id": "evidence_666d6d1750e54bd294b0dd289d6dc820",
+                  "version": 1
+                }
+              ]
+            }
+          ],
+          "gaps": [
+            {
+              "alternative_id": "alternative_05b22324f0334f4193b622abb21bd188",
+              "field": "price",
+              "action": "price",
+              "message": "iPhone 16 Pro · 核对同配置的近期人民币整件标价。"
+            },
+            {
+              "alternative_id": "alternative_05b22324f0334f4193b622abb21bd188",
+              "field": "gpu_efficiency",
+              "action": "media",
+              "message": "iPhone 16 Pro · GPU 能效目前仅供参考，需同一版本、同一子项和相同功耗的原始采样点。"
+            }
+          ],
+          "explanation_source": "rules",
+          "explanation_refs": [],
+          "continuation": null,
+          "events": [
+            {
+              "tool": "interpret_goal",
+              "status": "completed"
+            },
+            {
+              "tool": "compare_candidates",
+              "status": "completed"
+            },
+            {
+              "tool": "choose_evidence",
+              "status": "completed"
+            },
+            {
+              "tool": "recheck",
+              "status": "completed"
+            },
+            {
+              "tool": "refresh_analysis",
+              "status": "completed"
+            },
+            {
+              "tool": "recompute",
+              "status": "completed"
+            }
+          ],
+          "usage": {
+            "tool_calls": 1,
+            "model_calls": 2,
+            "input_tokens": 569,
+            "source_reads": 1,
+            "output_tokens": 51,
+            "analysis_updates": 1
+          },
+          "task_id": "task_d76fc6e772b54caa9d6b18b93239efe8",
+          "result_id": "result_fd1ac1fe682342f0807a9b72b7c44e12",
+          "model_calls": [
+            {
+              "tool": "infer_preferences",
+              "status": "returned",
+              "usage": {
+                "input_tokens": 381,
+                "output_tokens": 32
+              },
+              "seconds": 0.916
+            },
+            {
+              "tool": "choose_evidence",
+              "status": "returned",
+              "usage": {
+                "input_tokens": 188,
+                "output_tokens": 19
+              },
+              "seconds": 0.508
+            }
+          ],
+          "seconds": 2.918,
+          "target_match": true
+        },
+        "hard_conditions_unchanged": true
+      },
+      {
+        "case_id": "tablet-light",
+        "category": "tablet",
+        "rules": {
+          "case_goal": "平板的SDR模式太暗，文字经常看不清",
+          "mode": "rules",
+          "job_state": "needs_input",
+          "status": "clarify",
+          "intent": {
+            "budget": null,
+            "min_storage_gb": null,
+            "min_ram_gb": null,
+            "max_weight_g": null,
+            "priorities": [],
+            "excluded": [],
+            "clarifications": [
+              "具体使用场景尚未确认对应的比较指标；预算等规则只能用于条件核对，不能据此推荐满足该场景的商品。请明确最重视的指标。"
+            ],
+            "interpretation": "rules"
+          },
+          "outcome": "具体使用场景尚未确认对应的比较指标；预算等规则只能用于条件核对，不能据此推荐满足该场景的商品。请明确最重视的指标。",
+          "facts": [],
+          "gaps": [],
+          "explanation_source": "rules",
+          "explanation_refs": [],
+          "continuation": null,
+          "events": [
+            {
+              "tool": "interpret_goal",
+              "status": "completed"
+            },
+            {
+              "tool": "compare_candidates",
+              "status": "completed"
+            }
+          ],
+          "usage": {
+            "tool_calls": 0,
+            "model_calls": 0,
+            "input_tokens": 0,
+            "source_reads": 0,
+            "output_tokens": 0,
+            "analysis_updates": 0
+          },
+          "task_id": "task_89ceccf63391495ebe940172a8a32f63",
+          "result_id": "result_22053e50c8cd4bf786090ab8bf0cf145",
+          "model_calls": [],
+          "seconds": 0.187,
+          "target_match": false
+        },
+        "qwen": {
+          "case_goal": "平板的SDR模式太暗，文字经常看不清",
+          "mode": "qwen",
+          "job_state": "needs_input",
+          "status": "insufficient",
+          "intent": {
+            "budget": null,
+            "min_storage_gb": null,
+            "min_ram_gb": null,
+            "max_weight_g": null,
+            "priorities": [
+              "display_sdr"
+            ],
+            "excluded": [],
+            "clarifications": [],
+            "interpretation": "model_assisted"
+          },
+          "outcome": "先核对SDR 最大亮度，缺项可能改变选择。",
+          "facts": [
+            {
+              "field": "display_sdr",
+              "display": "SDR 最大亮度 1000 nit · 厂商标称参考，非独立实测",
+              "refs": [
+                {
+                  "evidence_id": "evidence_2d1484e4da5e4aee915eb27f56914f48",
+                  "version": 1
+                }
+              ]
+            }
+          ],
+          "gaps": [
+            {
+              "alternative_id": "alternative_9ec9645f6ba34daf8c5554cf7502641a",
+              "field": "display_sdr",
+              "action": "official",
+              "message": "iPad Pro 13 M4 · SDR 最大亮度目前仅是标称或样机参考，需核对相同指标、设备配置及测试条件。"
+            }
+          ],
+          "explanation_source": "rules",
+          "explanation_refs": [],
+          "continuation": null,
+          "events": [
+            {
+              "tool": "interpret_goal",
+              "status": "completed"
+            },
+            {
+              "tool": "compare_candidates",
+              "status": "completed"
+            }
+          ],
+          "usage": {
+            "tool_calls": 0,
+            "model_calls": 1,
+            "input_tokens": 391,
+            "source_reads": 0,
+            "output_tokens": 32,
+            "analysis_updates": 0
+          },
+          "task_id": "task_090c109f678343cf8e19e28465d518f0",
+          "result_id": "result_e936ffe9607b4201acaf4676f0d876ce",
+          "model_calls": [
+            {
+              "tool": "infer_preferences",
+              "status": "returned",
+              "usage": {
+                "input_tokens": 391,
+                "output_tokens": 32
+              },
+              "seconds": 0.841
+            }
+          ],
+          "seconds": 1.046,
+          "target_match": true
+        },
+        "hard_conditions_unchanged": true
+      },
+      {
+        "case_id": "laptop-compile",
+        "category": "laptop",
+        "rules": {
+          "case_goal": "经常编译代码",
+          "mode": "rules",
+          "job_state": "needs_input",
+          "status": "clarify",
+          "intent": {
+            "budget": null,
+            "min_storage_gb": null,
+            "min_ram_gb": null,
+            "max_weight_g": null,
+            "priorities": [],
+            "excluded": [],
+            "clarifications": [
+              "具体使用场景尚未确认对应的比较指标；预算等规则只能用于条件核对，不能据此推荐满足该场景的商品。请明确最重视的指标。"
+            ],
+            "interpretation": "rules"
+          },
+          "outcome": "具体使用场景尚未确认对应的比较指标；预算等规则只能用于条件核对，不能据此推荐满足该场景的商品。请明确最重视的指标。",
+          "facts": [],
+          "gaps": [],
+          "explanation_source": "rules",
+          "explanation_refs": [],
+          "continuation": null,
+          "events": [
+            {
+              "tool": "interpret_goal",
+              "status": "completed"
+            },
+            {
+              "tool": "compare_candidates",
+              "status": "completed"
+            }
+          ],
+          "usage": {
+            "tool_calls": 0,
+            "model_calls": 0,
+            "input_tokens": 0,
+            "source_reads": 0,
+            "output_tokens": 0,
+            "analysis_updates": 0
+          },
+          "task_id": "task_8abb30effeda4fc3b7c38345788134f8",
+          "result_id": "result_11ac6a8e07a04da9bbfcfeafb23ba63c",
+          "model_calls": [],
+          "seconds": 0.175,
+          "target_match": false
+        },
+        "qwen": {
+          "case_goal": "经常编译代码",
+          "mode": "qwen",
+          "job_state": "needs_input",
+          "status": "insufficient",
+          "intent": {
+            "budget": null,
+            "min_storage_gb": null,
+            "min_ram_gb": null,
+            "max_weight_g": null,
+            "priorities": [
+              "cpu_efficiency"
+            ],
+            "excluded": [],
+            "clarifications": [],
+            "interpretation": "model_assisted"
+          },
+          "outcome": "先核对CPU 能效，缺项可能改变选择。",
+          "facts": [],
+          "gaps": [
+            {
+              "alternative_id": "alternative_b03d3d570b71438fa3bfb4006ad5c766",
+              "field": "cpu_efficiency",
+              "action": "official",
+              "message": "MacBook Air 13 M4 · 核对厂商公布的 CPU 型号和对应的极客湾采样记录。"
+            }
+          ],
+          "explanation_source": "rules",
+          "explanation_refs": [],
+          "continuation": null,
+          "events": [
+            {
+              "tool": "interpret_goal",
+              "status": "completed"
+            },
+            {
+              "tool": "compare_candidates",
+              "status": "completed"
+            }
+          ],
+          "usage": {
+            "tool_calls": 0,
+            "model_calls": 1,
+            "input_tokens": 379,
+            "source_reads": 0,
+            "output_tokens": 32,
+            "analysis_updates": 0
+          },
+          "task_id": "task_77c37fec603644dcaa8e10fbb75f8741",
+          "result_id": "result_b1d7d2bfdce14b4498d36cd142bb0c13",
+          "model_calls": [
+            {
+              "tool": "infer_preferences",
+              "status": "returned",
+              "usage": {
+                "input_tokens": 379,
+                "output_tokens": 32
+              },
+              "seconds": 0.749
+            }
+          ],
+          "seconds": 0.936,
+          "target_match": true
+        },
+        "hard_conditions_unchanged": true
+      },
+      {
+        "case_id": "headphone-use",
+        "category": "headphones",
+        "rules": {
+          "case_goal": "出差一整天找不到插座",
+          "mode": "rules",
+          "job_state": "needs_input",
+          "status": "clarify",
+          "intent": {
+            "budget": null,
+            "min_storage_gb": null,
+            "min_ram_gb": null,
+            "max_weight_g": null,
+            "priorities": [],
+            "excluded": [],
+            "clarifications": [
+              "具体使用场景尚未确认对应的比较指标；预算等规则只能用于条件核对，不能据此推荐满足该场景的商品。请明确最重视的指标。"
+            ],
+            "interpretation": "rules"
+          },
+          "outcome": "具体使用场景尚未确认对应的比较指标；预算等规则只能用于条件核对，不能据此推荐满足该场景的商品。请明确最重视的指标。",
+          "facts": [],
+          "gaps": [],
+          "explanation_source": "rules",
+          "explanation_refs": [],
+          "continuation": null,
+          "events": [
+            {
+              "tool": "interpret_goal",
+              "status": "completed"
+            },
+            {
+              "tool": "compare_candidates",
+              "status": "completed"
+            }
+          ],
+          "usage": {
+            "tool_calls": 0,
+            "model_calls": 0,
+            "input_tokens": 0,
+            "source_reads": 0,
+            "output_tokens": 0,
+            "analysis_updates": 0
+          },
+          "task_id": "task_691b202a506c4a5f941f2169829c86e8",
+          "result_id": "result_84232e27646247aea20195abf8f05ab2",
+          "model_calls": [],
+          "seconds": 0.148,
+          "target_match": false
+        },
+        "qwen": {
+          "case_goal": "出差一整天找不到插座",
+          "mode": "qwen",
+          "job_state": "needs_input",
+          "status": "insufficient",
+          "intent": {
+            "budget": null,
+            "min_storage_gb": null,
+            "min_ram_gb": null,
+            "max_weight_g": null,
+            "priorities": [
+              "battery"
+            ],
+            "excluded": [],
+            "clarifications": [],
+            "interpretation": "model_assisted"
+          },
+          "outcome": "先核对续航，缺项可能改变选择。",
+          "facts": [
+            {
+              "field": "battery",
+              "display": "降噪关闭续航 3186 分钟 · 样机参考 · SoundGuys battery test; revision uns；降噪开启续航 1913 分钟 · 样机参考 · SoundGuys battery test; revision uns；不同口径，仅参考",
+              "refs": [
+                {
+                  "evidence_id": "evidence_aeee47dc9dd2428a9fcf43784dfdfa64",
+                  "version": 1
+                },
+                {
+                  "evidence_id": "evidence_c545a5f03d07475f9fc9c039c7c20d41",
+                  "version": 1
+                }
+              ]
+            }
+          ],
+          "gaps": [
+            {
+              "alternative_id": "alternative_7da1ee58c04144c799da972cab577463",
+              "field": "battery",
+              "action": "media",
+              "message": "WH-1000XM5 · 续航目前仅是标称或样机参考，需核对相同指标、设备配置及测试条件。"
+            }
+          ],
+          "explanation_source": "rules",
+          "explanation_refs": [],
+          "continuation": null,
+          "events": [
+            {
+              "tool": "interpret_goal",
+              "status": "completed"
+            },
+            {
+              "tool": "compare_candidates",
+              "status": "completed"
+            }
+          ],
+          "usage": {
+            "tool_calls": 0,
+            "model_calls": 1,
+            "input_tokens": 358,
+            "source_reads": 0,
+            "output_tokens": 30,
+            "analysis_updates": 0
+          },
+          "task_id": "task_cbb8f4700ada49088bf8ba8e8bed6ad4",
+          "result_id": "result_fef39716dc284d54968b51ba3b4e855a",
+          "model_calls": [
+            {
+              "tool": "infer_preferences",
+              "status": "returned",
+              "usage": {
+                "input_tokens": 358,
+                "output_tokens": 30
+              },
+              "seconds": 0.727
+            }
+          ],
+          "seconds": 0.922,
+          "target_match": true
+        },
+        "hard_conditions_unchanged": true
+      },
+      {
+        "case_id": "camera-pan",
+        "category": "camera",
+        "rules": {
+          "case_goal": "4K25p横移拍摄，担心平移果冻",
+          "mode": "rules",
+          "job_state": "needs_input",
+          "status": "clarify",
+          "intent": {
+            "budget": null,
+            "min_storage_gb": null,
+            "min_ram_gb": null,
+            "max_weight_g": null,
+            "priorities": [],
+            "excluded": [],
+            "clarifications": [
+              "具体使用场景尚未确认对应的比较指标；预算等规则只能用于条件核对，不能据此推荐满足该场景的商品。请明确最重视的指标。"
+            ],
+            "interpretation": "rules"
+          },
+          "outcome": "具体使用场景尚未确认对应的比较指标；预算等规则只能用于条件核对，不能据此推荐满足该场景的商品。请明确最重视的指标。",
+          "facts": [],
+          "gaps": [],
+          "explanation_source": "rules",
+          "explanation_refs": [],
+          "continuation": null,
+          "events": [
+            {
+              "tool": "interpret_goal",
+              "status": "completed"
+            },
+            {
+              "tool": "compare_candidates",
+              "status": "completed"
+            }
+          ],
+          "usage": {
+            "tool_calls": 0,
+            "model_calls": 0,
+            "input_tokens": 0,
+            "source_reads": 0,
+            "output_tokens": 0,
+            "analysis_updates": 0
+          },
+          "task_id": "task_3571b063706f422dba30659afaf9065f",
+          "result_id": "result_7e5d4a7452bc43a7a3db8687b62e1401",
+          "model_calls": [],
+          "seconds": 0.16,
+          "target_match": false
+        },
+        "qwen": {
+          "case_goal": "4K25p横移拍摄，担心平移果冻",
+          "mode": "qwen",
+          "job_state": "needs_input",
+          "status": "insufficient",
+          "intent": {
+            "budget": null,
+            "min_storage_gb": null,
+            "min_ram_gb": null,
+            "max_weight_g": null,
+            "priorities": [
+              "camera_readout"
+            ],
+            "excluded": [],
+            "clarifications": [],
+            "interpretation": "model_assisted"
+          },
+          "outcome": "先核对4K 25p 滚动读出，缺项可能改变选择。",
+          "facts": [
+            {
+              "field": "camera_readout",
+              "display": "4K 25p 传感器滚动读出 15.9 ms · 样机参考",
+              "refs": [
+                {
+                  "evidence_id": "evidence_80ebb057ddf349aa9b0aabd76c2daafb",
+                  "version": 1
+                }
+              ]
+            }
+          ],
+          "gaps": [
+            {
+              "alternative_id": "alternative_afffe6bcce394250baa824107e49b4de",
+              "field": "camera_readout",
+              "action": "media",
+              "message": "ILCE-6700 · 机身参考 · 4K 25p 滚动读出目前仅是标称或样机参考，需核对相同指标、设备配置及测试条件。"
+            }
+          ],
+          "explanation_source": "rules",
+          "explanation_refs": [],
+          "continuation": null,
+          "events": [
+            {
+              "tool": "interpret_goal",
+              "status": "completed"
+            },
+            {
+              "tool": "compare_candidates",
+              "status": "completed"
+            }
+          ],
+          "usage": {
+            "tool_calls": 0,
+            "model_calls": 1,
+            "input_tokens": 401,
+            "source_reads": 0,
+            "output_tokens": 32,
+            "analysis_updates": 0
+          },
+          "task_id": "task_f78aad9a66054004ac6a0ae1c8cd2b5f",
+          "result_id": "result_05fde6cabbe94cf2bf121b5f40d36ce9",
+          "model_calls": [
+            {
+              "tool": "infer_preferences",
+              "status": "returned",
+              "usage": {
+                "input_tokens": 401,
+                "output_tokens": 32
+              },
+              "seconds": 0.78
+            }
+          ],
+          "seconds": 0.977,
+          "target_match": true
+        },
+        "hard_conditions_unchanged": true
+      },
+      {
+        "case_id": "watch-charge",
+        "category": "watch",
+        "rules": {
+          "case_goal": "早上出门前只能临时补电10分钟",
+          "mode": "rules",
+          "job_state": "needs_input",
+          "status": "clarify",
+          "intent": {
+            "budget": null,
+            "min_storage_gb": null,
+            "min_ram_gb": null,
+            "max_weight_g": null,
+            "priorities": [],
+            "excluded": [],
+            "clarifications": [
+              "具体使用场景尚未确认对应的比较指标；预算等规则只能用于条件核对，不能据此推荐满足该场景的商品。请明确最重视的指标。"
+            ],
+            "interpretation": "rules"
+          },
+          "outcome": "具体使用场景尚未确认对应的比较指标；预算等规则只能用于条件核对，不能据此推荐满足该场景的商品。请明确最重视的指标。",
+          "facts": [],
+          "gaps": [],
+          "explanation_source": "rules",
+          "explanation_refs": [],
+          "continuation": null,
+          "events": [
+            {
+              "tool": "interpret_goal",
+              "status": "completed"
+            },
+            {
+              "tool": "compare_candidates",
+              "status": "completed"
+            }
+          ],
+          "usage": {
+            "tool_calls": 0,
+            "model_calls": 0,
+            "input_tokens": 0,
+            "source_reads": 0,
+            "output_tokens": 0,
+            "analysis_updates": 0
+          },
+          "task_id": "task_d9276b739499449c86d3894e15ee20c0",
+          "result_id": "result_42744370bc6c41929c09726980ccbae9",
+          "model_calls": [],
+          "seconds": 0.147,
+          "target_match": false
+        },
+        "qwen": {
+          "case_goal": "早上出门前只能临时补电10分钟",
+          "mode": "qwen",
+          "job_state": "needs_input",
+          "status": "insufficient",
+          "intent": {
+            "budget": null,
+            "min_storage_gb": null,
+            "min_ram_gb": null,
+            "max_weight_g": null,
+            "priorities": [
+              "charging"
+            ],
+            "excluded": [],
+            "clarifications": [],
+            "interpretation": "model_assisted"
+          },
+          "outcome": "先核对充满用时，缺项可能改变选择。",
+          "facts": [
+            {
+              "field": "charging",
+              "display": "原线充电至 100%（受测样机） 96 分钟 · 样机参考，42 mm，原装线",
+              "refs": [
+                {
+                  "evidence_id": "evidence_672752b5a88e4d64a2f38c7545da4626",
+                  "version": 1
+                }
+              ]
+            }
+          ],
+          "gaps": [
+            {
+              "alternative_id": "alternative_2cde0f0867c34720b4c7d04de058aa4f",
+              "field": "charging",
+              "action": "media",
+              "message": "Apple Watch Series 10 · 充满用时目前仅是标称或样机参考，需核对相同指标、设备配置及测试条件。"
+            }
+          ],
+          "explanation_source": "rules",
+          "explanation_refs": [],
+          "continuation": null,
+          "events": [
+            {
+              "tool": "interpret_goal",
+              "status": "completed"
+            },
+            {
+              "tool": "compare_candidates",
+              "status": "completed"
+            }
+          ],
+          "usage": {
+            "tool_calls": 0,
+            "model_calls": 1,
+            "input_tokens": 367,
+            "source_reads": 0,
+            "output_tokens": 30,
+            "analysis_updates": 0
+          },
+          "task_id": "task_7fc28eb2aae047b5a26a4992ce0c37fd",
+          "result_id": "result_c56935ef14eb4503aabff5ecad009eeb",
+          "model_calls": [
+            {
+              "tool": "infer_preferences",
+              "status": "returned",
+              "usage": {
+                "input_tokens": 367,
+                "output_tokens": 30
+              },
+              "seconds": 0.7
+            }
+          ],
+          "seconds": 0.884,
+          "target_match": true
+        },
+        "hard_conditions_unchanged": true
+      },
+      {
+        "case_id": "camera-explain-two-facts",
+        "category": "camera",
+        "rules": {
+          "case_goal": "优先4K25p滚动读出，其次Hi+标称最高连拍速度",
+          "mode": "rules",
+          "job_state": "needs_input",
+          "status": "insufficient",
+          "intent": {
+            "budget": null,
+            "min_storage_gb": null,
+            "min_ram_gb": null,
+            "max_weight_g": null,
+            "priorities": [
+              "camera_readout",
+              "camera_burst"
+            ],
+            "excluded": [],
+            "clarifications": [],
+            "interpretation": "rules"
+          },
+          "outcome": "先核对4K 25p 滚动读出，缺项可能改变选择。",
+          "facts": [
+            {
+              "field": "camera_readout",
+              "display": "4K 25p 传感器滚动读出 15.9 ms · 样机参考",
+              "refs": [
+                {
+                  "evidence_id": "evidence_5eecca6e77c04b1b893924ad6c31b6ae",
+                  "version": 1
+                }
+              ]
+            },
+            {
+              "field": "camera_burst",
+              "display": "Hi+ 最高连拍速度 11 fps · 厂商标称参考，非独立实测",
+              "refs": [
+                {
+                  "evidence_id": "evidence_74bdb40c00a5483497449165de5d54d3",
+                  "version": 1
+                }
+              ]
+            }
+          ],
+          "gaps": [
+            {
+              "alternative_id": "alternative_39bdb2c9d55a4c84a8989fe701ed1103",
+              "field": "camera_readout",
+              "action": "media",
+              "message": "ILCE-6700 · 机身参考 · 4K 25p 滚动读出目前仅是标称或样机参考，需核对相同指标、设备配置及测试条件。"
+            },
+            {
+              "alternative_id": "alternative_39bdb2c9d55a4c84a8989fe701ed1103",
+              "field": "camera_burst",
+              "action": "official",
+              "message": "ILCE-6700 · 机身参考 · Hi+ 最高连拍目前仅是标称或样机参考，需核对相同指标、设备配置及测试条件。"
+            }
+          ],
+          "explanation_source": "rules",
+          "explanation_refs": [],
+          "continuation": null,
+          "events": [
+            {
+              "tool": "interpret_goal",
+              "status": "completed"
+            },
+            {
+              "tool": "compare_candidates",
+              "status": "completed"
+            }
+          ],
+          "usage": {
+            "tool_calls": 0,
+            "model_calls": 0,
+            "input_tokens": 0,
+            "source_reads": 0,
+            "output_tokens": 0,
+            "analysis_updates": 0
+          },
+          "task_id": "task_70bdfef0f68844f0bd875d7777515c81",
+          "result_id": "result_61cec666c630476d9ffa2f0aeacc01a9",
+          "model_calls": [],
+          "seconds": 0.165,
+          "target_match": true
+        },
+        "qwen": {
+          "case_goal": "优先4K25p滚动读出，其次Hi+标称最高连拍速度",
+          "mode": "qwen",
+          "job_state": "needs_input",
+          "status": "insufficient",
+          "intent": {
+            "budget": null,
+            "min_storage_gb": null,
+            "min_ram_gb": null,
+            "max_weight_g": null,
+            "priorities": [
+              "camera_readout",
+              "camera_burst"
+            ],
+            "excluded": [],
+            "clarifications": [],
+            "interpretation": "rules"
+          },
+          "outcome": "先核对4K 25p 滚动读出，缺项可能改变选择。",
+          "facts": [
+            {
+              "field": "camera_readout",
+              "display": "4K 25p 传感器滚动读出 15.9 ms · 样机参考",
+              "refs": [
+                {
+                  "evidence_id": "evidence_324379ededd942ac9ade155f522204ac",
+                  "version": 1
+                }
+              ]
+            },
+            {
+              "field": "camera_burst",
+              "display": "Hi+ 最高连拍速度 11 fps · 厂商标称参考，非独立实测",
+              "refs": [
+                {
+                  "evidence_id": "evidence_1811c41ed3cd480fbcb82e2863e1b2ee",
+                  "version": 1
+                }
+              ]
+            }
+          ],
+          "gaps": [
+            {
+              "alternative_id": "alternative_5ba8d719f5174c07a6bb3cc98e8b9140",
+              "field": "camera_readout",
+              "action": "media",
+              "message": "ILCE-6700 · 机身参考 · 4K 25p 滚动读出目前仅是标称或样机参考，需核对相同指标、设备配置及测试条件。"
+            },
+            {
+              "alternative_id": "alternative_5ba8d719f5174c07a6bb3cc98e8b9140",
+              "field": "camera_burst",
+              "action": "official",
+              "message": "ILCE-6700 · 机身参考 · Hi+ 最高连拍目前仅是标称或样机参考，需核对相同指标、设备配置及测试条件。"
+            }
+          ],
+          "explanation_source": "model_selected",
+          "explanation_refs": [
+            {
+              "evidence_id": "evidence_324379ededd942ac9ade155f522204ac",
+              "version": 1
+            }
+          ],
+          "continuation": null,
+          "events": [
+            {
+              "tool": "interpret_goal",
+              "status": "completed"
+            },
+            {
+              "tool": "compare_candidates",
+              "status": "completed"
+            },
+            {
+              "tool": "choose_explanation",
+              "status": "completed"
+            }
+          ],
+          "usage": {
+            "tool_calls": 1,
+            "model_calls": 1,
+            "input_tokens": 246,
+            "source_reads": 0,
+            "output_tokens": 19,
+            "analysis_updates": 0
+          },
+          "task_id": "task_2f038200bcc94c808174a9ec3ba80760",
+          "result_id": "result_f652ac0cbda44a48aaa171975834e457",
+          "model_calls": [
+            {
+              "tool": "choose_explanation",
+              "status": "returned",
+              "usage": {
+                "input_tokens": 246,
+                "output_tokens": 19
+              },
+              "seconds": 0.536
+            }
+          ],
+          "seconds": 0.745,
+          "target_match": true
+        },
+        "hard_conditions_unchanged": true
+      }
+    ],
+    "controls": {
+      "atomic_clarification": [
+        {
+          "case_goal": "预算增加500元，预算不限",
+          "mode": "rules",
+          "job_state": "needs_input",
+          "status": "clarify",
+          "intent": {
+            "budget": "2000.00",
+            "min_storage_gb": 256,
+            "min_ram_gb": null,
+            "max_weight_g": null,
+            "priorities": [
+              "battery"
+            ],
+            "excluded": [],
+            "clarifications": [
+              "本轮有多个预算修改，请确认唯一的预算上限。",
+              "同一条件既取消又指定新值，请确认预算。"
+            ],
+            "interpretation": "rules"
+          },
+          "outcome": "本轮有多个预算修改，请确认唯一的预算上限。",
+          "facts": [
+            {
+              "field": "battery",
+              "display": "333 分钟 · 样机参考 · SOCPK battery-life 5.0 · iOS 26.5",
+              "refs": [
+                {
+                  "evidence_id": "evidence_be598071f8ae4449b78789e879cd1117",
+                  "version": 1
+                }
+              ]
+            }
+          ],
+          "gaps": [],
+          "explanation_source": "rules",
+          "explanation_refs": [],
+          "continuation": {
+            "previous_job_id": "agent_215ce06c72ab48a88204dc578b3b1694",
+            "previous_status": "insufficient",
+            "current_status": "clarify",
+            "current_result_id": "result_33427f1a5c004e81aec3a4aba9a3c7d8",
+            "changes": [],
+            "clarification_pending": true
+          },
+          "events": [
+            {
+              "tool": "interpret_goal",
+              "status": "completed"
+            },
+            {
+              "tool": "compare_candidates",
+              "status": "completed"
+            }
+          ],
+          "usage": {
+            "tool_calls": 0,
+            "model_calls": 0,
+            "input_tokens": 0,
+            "source_reads": 0,
+            "output_tokens": 0,
+            "analysis_updates": 0
+          },
+          "task_id": "task_4875f51c1c62436c8d3ad6cd3616914e",
+          "result_id": "result_33427f1a5c004e81aec3a4aba9a3c7d8",
+          "model_calls": [],
+          "seconds": 0.174
+        },
+        {
+          "case_goal": "预算改为2500元，其他不变",
+          "mode": "rules",
+          "job_state": "needs_input",
+          "status": "insufficient",
+          "intent": {
+            "budget": "2500.00",
+            "min_storage_gb": 256,
+            "min_ram_gb": null,
+            "max_weight_g": null,
+            "priorities": [
+              "battery"
+            ],
+            "excluded": [],
+            "clarifications": [],
+            "interpretation": "rules"
+          },
+          "outcome": "先核对公开标价，缺项可能改变选择。",
+          "facts": [
+            {
+              "field": "battery",
+              "display": "333 分钟 · 样机参考 · SOCPK battery-life 5.0 · iOS 26.5",
+              "refs": [
+                {
+                  "evidence_id": "evidence_be598071f8ae4449b78789e879cd1117",
+                  "version": 1
+                }
+              ]
+            }
+          ],
+          "gaps": [
+            {
+              "alternative_id": "alternative_9170d4860ea44a40b023f73e6148a26e",
+              "field": "price",
+              "action": "price",
+              "message": "iPhone 16 Pro · 核对同配置的近期人民币整件标价。"
+            },
+            {
+              "alternative_id": "alternative_9170d4860ea44a40b023f73e6148a26e",
+              "field": "storage",
+              "action": "ask",
+              "message": "iPhone 16 Pro · 请确认所选版本的机身存储。"
+            },
+            {
+              "alternative_id": "alternative_9170d4860ea44a40b023f73e6148a26e",
+              "field": "battery",
+              "action": "media",
+              "message": "iPhone 16 Pro · 续航目前仅是标称或样机参考，需核对相同指标、设备配置及测试条件。"
+            }
+          ],
+          "explanation_source": "rules",
+          "explanation_refs": [],
+          "continuation": {
+            "previous_job_id": "agent_963dd14da71042efa08f0bcfc40afb35",
+            "previous_status": "clarify",
+            "current_status": "insufficient",
+            "current_result_id": "result_33427f1a5c004e81aec3a4aba9a3c7d8",
+            "changes": [
+              {
+                "field": "budget",
+                "before": "2000.00",
+                "after": "2500.00"
+              }
+            ],
+            "clarification_pending": false
+          },
+          "events": [
+            {
+              "tool": "interpret_goal",
+              "status": "completed"
+            },
+            {
+              "tool": "compare_candidates",
+              "status": "completed"
+            }
+          ],
+          "usage": {
+            "tool_calls": 0,
+            "model_calls": 0,
+            "input_tokens": 0,
+            "source_reads": 0,
+            "output_tokens": 0,
+            "analysis_updates": 0
+          },
+          "task_id": "task_4875f51c1c62436c8d3ad6cd3616914e",
+          "result_id": "result_33427f1a5c004e81aec3a4aba9a3c7d8",
+          "model_calls": [],
+          "seconds": 0.163
+        }
+      ],
+      "source_unavailable": {
+        "case_goal": "优先充电速度",
+        "mode": "qwen",
+        "job_state": "needs_input",
+        "status": "insufficient",
+        "intent": {
+          "budget": null,
+          "min_storage_gb": null,
+          "min_ram_gb": null,
+          "max_weight_g": null,
+          "priorities": [
+            "charging"
+          ],
+          "excluded": [],
+          "clarifications": [],
+          "interpretation": "rules"
+        },
+        "outcome": "先核对充满用时，缺项可能改变选择。",
+        "facts": [
+          {
+            "field": "charging",
+            "display": "原线充电至 100%（受测样机） 96 分钟 · 样机参考，42 mm，原装线",
+            "refs": [
+              {
+                "evidence_id": "evidence_0793294bd0ab49b3a1f21e41522d106c",
+                "version": 1
+              }
+            ]
+          }
+        ],
+        "gaps": [
+          {
+            "alternative_id": "alternative_3192fa32477849829f37497416dc2be8",
+            "field": "charging",
+            "action": "media",
+            "message": "Apple Watch Series 10 · 充满用时目前仅是标称或样机参考，需核对相同指标、设备配置及测试条件。"
+          }
+        ],
+        "explanation_source": "rules",
+        "explanation_refs": [],
+        "continuation": null,
+        "events": [
+          {
+            "tool": "interpret_goal",
+            "status": "completed"
+          },
+          {
+            "tool": "compare_candidates",
+            "status": "completed"
+          }
+        ],
+        "usage": {
+          "tool_calls": 0,
+          "model_calls": 0,
+          "input_tokens": 0,
+          "source_reads": 0,
+          "output_tokens": 0,
+          "analysis_updates": 0
+        },
+        "task_id": "task_c58d37d7f5714838865804c468f68599",
+        "result_id": "result_178823ec23904409b8af8929aba7fa35",
+        "model_calls": [],
+        "seconds": 0.161
+      }
+    },
+    "summary": {
+      "pair_total": 7,
+      "model_target_matches": 7,
+      "rule_target_matches": 1,
+      "model_actual_calls": 8,
+      "explanations_selected": 1,
+      "hard_limits_preserved": 7
+    }
+  }
+}

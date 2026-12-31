@@ -1,13 +1,36 @@
 """Schema-constrained local action planning; compatible API tool-call adapter."""
-import json,os
+import json,os,math
 from pathlib import Path
 from urllib.parse import urlsplit
 import httpx
+from jsonschema import Draft202012Validator
 from .config import ROOT
 
 
 class ModelFailure(Exception):pass
 
+
+def _unique_json(text):
+    def pairs(items):
+        result={}
+        for key,value in items:
+            if key in result:raise ValueError("duplicate JSON key")
+            result[key]=value
+        return result
+    def reject_constant(value):
+        raise ValueError("non-JSON numeric constant")
+    if not isinstance(text,str) or len(text)>32768:raise ValueError("oversized or non-text model payload")
+    return json.loads(text,object_pairs_hook=pairs,parse_constant=reject_constant)
+
+def _check_action(name,args,tools):
+    if not isinstance(name,str) or not isinstance(args,dict):raise ModelFailure("模型未返回合法的工具动作。")
+    schemas=[t["function"]["parameters"] for t in tools if t["function"]["name"]==name]
+    if len(schemas)!=1 or not Draft202012Validator(schemas[0]).is_valid(args):
+        raise ModelFailure("模型工具不在本轮允许范围，或参数不符合契约。")
+    return name,args
+
+def _tokens(raw):
+    return raw if type(raw) is int and 0<=raw<=10**9 else 0
 
 class AgentModel:
     def __init__(self):
@@ -31,8 +54,12 @@ class AgentModel:
                     ready=self.model in names
                 else:ready=bool(self.key)
             return dict(ready=ready,provider=self.provider,model=self.model,inference_location=self.location)
-        except (httpx.HTTPError,ValueError,KeyError):return dict(ready=False,provider=self.provider,model=self.model,inference_location=self.location)
+        except (httpx.HTTPError,ValueError,KeyError,TypeError,AttributeError):return dict(ready=False,provider=self.provider,model=self.model,inference_location=self.location)
     def decide(self,messages,tools,timeout):
+        if not isinstance(timeout,(int,float)) or not math.isfinite(timeout) or timeout<=0:
+            raise ModelFailure("模型调用已超过当前时间额度。")
+        if not tools or len({t["function"]["name"] for t in tools})!=len(tools):
+            raise ModelFailure("本轮没有唯一可用的工具集合。")
         headers={'Authorization':'Bearer '+self.key} if self.key else {}
         if self.provider=='ollama':
             # Small local models may invent optional arguments or spend their entire
@@ -46,24 +73,39 @@ class AgentModel:
         else:
             url=self.base+'/chat/completions';payload=dict(model=self.model,messages=messages,tools=tools,parallel_tool_calls=False,max_tokens=768,temperature=0)
         try:
-            with httpx.Client(timeout=max(1,min(timeout,75)),trust_env=False,follow_redirects=False) as c:
-                r=c.post(url,json=payload,headers=headers);r.raise_for_status();data=r.json()
+            with httpx.Client(timeout=min(timeout,75),trust_env=False,follow_redirects=False) as c:
+                r=c.post(url,json=payload,headers=headers);r.raise_for_status()
+                # Responses are data; reject duplicate keys and oversized structured outputs.
+                if len(r.content)>1_048_576:raise ModelFailure("模型响应超过读取上限。")
+                def unique_pairs(items):
+                    out={}
+                    for k,v in items:
+                        if k in out:raise ValueError("duplicate outer response key")
+                        out[k]=v
+                    return out
+                data=json.loads(r.content,object_pairs_hook=unique_pairs)
             message=data.get('message') if self.provider=='ollama' else data['choices'][0]['message']
-            usage=dict(input_tokens=data.get('prompt_eval_count',data.get('usage',{}).get('prompt_tokens',0)),output_tokens=data.get('eval_count',data.get('usage',{}).get('completion_tokens',0)))
+            counts=data.get('usage');counts=counts if isinstance(counts,dict) else {}
+            usage=dict(input_tokens=_tokens(data.get('prompt_eval_count',counts.get('prompt_tokens',0))),
+                       output_tokens=_tokens(data.get('eval_count',counts.get('completion_tokens',0))))
             if self.protocol=='structured_actions':
-                action=json.loads(message['content'])
-                if not isinstance(action,dict) or set(action)!={'tool','arguments'} or not isinstance(action['arguments'],dict):raise ModelFailure('模型未返回合法的工具动作。')
-                return action['tool'],action['arguments'],dict(role='assistant',content=json.dumps(action,ensure_ascii=False)),None,usage
-            calls=message.get('tool_calls') or []
-            if len(calls)!=1:raise ModelFailure('模型必须选择一个工具；未执行不明确的动作。')
-            call=calls[0];fn=call['function'];args=fn.get('arguments') or {}
-            if isinstance(args,str):args=json.loads(args)
-            if not isinstance(args,dict):raise ModelFailure('模型工具参数格式无效。')
-            # Do not retain thinking, API credentials, or an uncited generated recommendation.
-            assistant={'role':'assistant','content':'','tool_calls':calls}
-            return fn['name'],args,assistant,call.get('id'),usage
+                action=_unique_json(message['content'])
+                if not isinstance(action,dict) or set(action)!={'tool','arguments'}:raise ModelFailure('模型未返回合法的工具动作。')
+                name,args=_check_action(action['tool'],action['arguments'],tools)
+                return name,args,dict(role='assistant',content=json.dumps({"tool":name,"arguments":args},ensure_ascii=False)),None,usage
+            calls=message.get('tool_calls')
+            if not isinstance(calls,list) or len(calls)!=1:raise ModelFailure('模型必须选择一个工具；未执行不明确的动作。')
+            call=calls[0];fn=call['function'];args=fn.get('arguments')
+            if isinstance(args,str):args=_unique_json(args)
+            name,args=_check_action(fn.get('name'),args,tools)
+            call_id=call.get('id')
+            if not isinstance(call_id,str) or not call_id or len(call_id)>128:raise ModelFailure("模型工具调用编号无效。")
+            # Retain only the validated fields, no reasoning, arbitrary metadata or prose.
+            assistant={'role':'assistant','content':'','tool_calls':[dict(id=call_id,type="function",
+                       function=dict(name=name,arguments=json.dumps(args,ensure_ascii=False)))]}
+            return name,args,assistant,call_id,usage
         except ModelFailure:raise
-        except (httpx.HTTPError,ValueError,KeyError,TypeError) as exc:raise ModelFailure('模型服务调用失败或没有返回有效工具调用。') from exc
+        except (httpx.HTTPError,ValueError,KeyError,TypeError,AttributeError,IndexError,RecursionError) as exc:raise ModelFailure('模型服务调用失败或没有返回有效工具调用。') from exc
 
 
 def tools():

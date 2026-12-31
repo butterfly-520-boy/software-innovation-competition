@@ -3,7 +3,9 @@ package com.example.digitalselection.data
 import com.example.digitalselection.model.*
 import com.google.gson.JsonObject
 
-private val priorities = setOf("price","carry","charging","battery","storage","ram","cpu_efficiency","gpu_efficiency")
+internal val shoppingFields = setOf("price","carry","charging","battery","storage","ram","cpu_efficiency","gpu_efficiency",
+    "display_refresh","display_sdr","display_density","camera_readout","camera_burst","memory_bandwidth")
+private val priorities = shoppingFields
 
 internal fun parseShopping(data: JsonObject, resultId: String): ShoppingDecision {
     try {
@@ -43,7 +45,7 @@ internal fun parseShopping(data: JsonObject, resultId: String): ShoppingDecision
                     require(refs.isNotEmpty())
                     ShoppingFact(fact.choice("field", priorities), fact.text("display"), refs.distinct())
                 }
-                require(facts.size <= 8)
+                require(facts.size <= 14)
                 val jd = get("jd_quote")?.takeUnless { it.isJsonNull }?.asJsonObject?.let { raw ->
                     with(raw) {
                         val confirmation = getAsJsonPrimitive("confirmed")
@@ -68,11 +70,18 @@ internal fun parseShopping(data: JsonObject, resultId: String): ShoppingDecision
         }
         val ids = rows.map { it.alternativeId }.toSet()
         require(rows.size <= 6 && ids.size == rows.size && ids.none { it.isBlank() })
-        require(gaps.size <= 48 && gaps.all { it.alternativeId in ids })
+        require(gaps.size <= 84 && gaps.all { it.alternativeId in ids })
         val status = data.choice("status",setOf("recommend","tradeoff","insufficient","no_match","clarify"))
         require(status != "recommend" || rows.any { it.state == "eligible" })
+        val source = data.get("explanation_source")?.let { data.choice("explanation_source",setOf("rules","model_selected")) } ?: "rules"
+        val explain = data.getAsJsonArray("explanation_evidence_refs")?.map { item ->
+            val ref=item.asJsonObject
+            EvidenceRef(ref.text("evidence_id"), requireNotNull(ref.optionalInt("version"))).also { require(it.id.isNotBlank()) }
+        }.orEmpty()
+        require(explain.size <= 84 && rows.flatMap { it.facts }.flatMap { it.refs }.containsAll(explain))
+        require(source != "model_selected" || explain.isNotEmpty())
         return ShoppingDecision(resultId, intent, status, data.text("summary"),
-            data.text("tradeoff"),rows,gaps,data.text("follow_up"))
+            data.text("tradeoff"),rows,gaps,data.text("follow_up"),source,explain)
     } catch (_: Exception) {
         throw ContractException("选购建议的字段或引用与结果不一致，请重新核查。")
     }

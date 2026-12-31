@@ -1,7 +1,7 @@
 """Derive shopping facts from already published evidence. No external reads or interpolation."""
 from collections import defaultdict
 from dataclasses import dataclass
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
 from .evidence_audit import UNKNOWN
 from .socpk_efficiency import OFFICIAL_CHIP_FIELD, METRIC_PREFIX, chip_key
@@ -45,32 +45,44 @@ class Curve:
 
 
 def _points(value):
-    if value.get("kind") != "series" or (value["x_unit"], value["y_unit"]) != ("W", "分"):
+    if value.get("kind") != "series" or (value.get("x_unit"), value.get("y_unit")) != ("W", "分"):
         return {}
     points = {}
     last = Decimal(0)
-    for point in value["points"]:
-        watts = Decimal(str(point["x"]))
-        if not watts.is_finite() or watts <= last:
-            return {}
-        last = watts
-        if point["y"] is None:
-            continue
-        score = Decimal(str(point["y"]))
-        if not score.is_finite() or score <= 0:
-            return {}
-        points[watts] = score
+    try:
+        for point in value["points"]:
+            watts = Decimal(str(point["x"]))
+            if not watts.is_finite() or watts <= last:
+                return {}
+            last = watts
+            if point["y"] is None:
+                continue
+            score = Decimal(str(point["y"]))
+            if not score.is_finite() or score <= 0:
+                return {}
+            points[watts] = score
+    except (InvalidOperation,ValueError,TypeError,KeyError):
+        return {}
     return points
 
 
 def _curves(result, groups, declared, field):
     chips = _official_chips(result, declared)
+    published_records = defaultdict(list)
+    for block in result["blocks"]:
+        if block["type"] != "series_chart":
+            continue
+        for series in block["series"]:
+            if series["value_type"] != "media_report":
+                continue
+            for ref in series["basis"].get("refs", []):
+                published_records[(series["alternative_id"],block["metric_id"],_ref(ref))].append(series["points"])
     published = {
-        (series["alternative_id"], block["metric_id"], _ref(ref)): series["points"]
-        for block in result["blocks"] if block["type"] == "series_chart"
-        for series in block["series"] if series["value_type"] == "media_report"
-        for ref in series["basis"].get("refs", [])
+        key:values[0] for key,values in published_records.items()
+        if all(value==values[0] for value in values)
     }
+    # Two same-chip alternatives must reuse a consistent source curve rather than
+    # becoming conflicting 'whole device' performance conclusions.
     data = defaultdict(lambda: defaultdict(list))
     for group in groups:
         metric = group["metric_id"]
@@ -100,9 +112,17 @@ def _curves(result, groups, declared, field):
             points = _points(value)
             if points:
                 data[key][aid].append(Curve(chip, [*refs, ref], points))
-    return {k: {a: rows[0] for a, rows in curves.items() if len(rows) == 1}
-            for k, curves in data.items()}
-
+    consistent = {}
+    for key, alternatives in data.items():
+        unique = {a:rows[0] for a,rows in alternatives.items() if len(rows)==1}
+        by_chip=defaultdict(list)
+        for aid,curve in unique.items():
+            by_chip[chip_key(curve.label)].append((aid,curve))
+        inconsistent={aid for examples in by_chip.values()
+                      if any(curve.points!=examples[0][1].points for _,curve in examples)
+                      for aid,_ in examples}
+        consistent[key]={aid:curve for aid,curve in unique.items() if aid not in inconsistent}
+    return consistent
 
 def _nearest(powers):
     # Select an existing source point, breaking ties towards lower board power.

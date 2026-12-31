@@ -29,7 +29,10 @@ class ShoppingAgentTest {
         }}
     """.trimIndent()
     private val result = AnalysisResult("result_two", "task_one", 3, "run_two", "live", true,
-        listOf(Alternative("alt","样例A")), emptyList(), setOf(EvidenceRef("ev_a",2)))
+        listOf(Alternative("alt","样例A")),
+        listOf(ResultBlock.Metric("metric_a","重量","carry_weight","g","unknown","参考值",
+            listOf(Datum("alt",Value.Number(200.0,"g"),Basis(null,listOf(EvidenceRef("ev_a",2))))))),
+        setOf(EvidenceRef("ev_a",2)))
 
     @Test fun continuationSendsOnlyParentIdAndNewGoal() {
         val raw = AgentJson.startBody("result_two","再加500元",false,true,previousJobId="job_one")
@@ -67,6 +70,34 @@ class ShoppingAgentTest {
             raw.replace("\"mode\":\"purchase\"","\"mode\":\"audit\""))) {
             assertThrows(ContractException::class.java) { AgentJson.job(bad) }
         }
+    }
+
+    @Test fun professionalPreferenceAndContinuationRequireCurrentBoundEvidence() {
+        val root=JsonParser.parseString(raw).asJsonObject
+        val job=root.getAsJsonObject("data")
+        job.addProperty("previous_job_id","parent_ok")
+        val shopping=job.getAsJsonObject("shopping")
+        shopping.getAsJsonObject("intent").add("priorities",JsonParser.parseString("[\"camera_readout\",\"display_density\"]"))
+        shopping.getAsJsonArray("rows")[0].asJsonObject.getAsJsonArray("facts")[0].asJsonObject
+            .addProperty("field","camera_readout")
+        shopping.addProperty("explanation_source","model_selected")
+        shopping.add("explanation_evidence_refs",JsonParser.parseString("[{\"evidence_id\":\"ev_a\",\"version\":2}]"))
+        job.add("continuation",JsonParser.parseString("""{"previous_job_id":"parent_ok","previous_status":"no_match",
+            "current_status":"insufficient","current_result_id":"result_two","clarification_pending":false,
+            "changes":[{"field":"budget","before":"5500.00","after":"6000.00"}]}"""))
+        val parsed=AgentJson.job(root.toString())
+        assertEquals("5500.00",parsed.continuation!!.changes.single().before)
+        assertEquals("camera_readout",requireNotNull(parsed.decisionFor(result)).rows.single().facts.single().field)
+        val wrongCell=Datum("other",Value.Number(80.0,"g"),Basis(null,listOf(EvidenceRef("ev_a",2))))
+        val wrongBlock=ResultBlock.Metric("b","重量","carry_weight","g","unknown","",listOf(wrongCell))
+        val wrong=result.copy(blocks=listOf(wrongBlock))
+        assertNull(parsed.decisionFor(wrong))
+        val ref=shopping.getAsJsonArray("explanation_evidence_refs")[0].asJsonObject
+        ref.addProperty("version",1)
+        assertThrows(ContractException::class.java) { AgentJson.job(root.toString()) }
+        ref.addProperty("version",2)
+        job.getAsJsonObject("continuation").addProperty("current_result_id","other_result")
+        assertThrows(ContractException::class.java) { AgentJson.job(root.toString()) }
     }
 
     @Test fun livePurchaseRequestCarriesOnlyBoundedGoalAndCurrentResult() = runBlocking {

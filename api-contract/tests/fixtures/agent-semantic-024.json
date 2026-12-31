@@ -1,0 +1,529 @@
+{
+  "prior": "预算5000元，至少512GB存储，运存16GB，重量不超过220克，优先续航，其次轻便",
+  "cases": [
+    {
+      "name": "currency_alternative",
+      "mode": "initial",
+      "goal": "预算2000或3000元",
+      "expected": {
+        "budget": null
+      },
+      "clarify": true
+    },
+    {
+      "name": "unsupported_foreign",
+      "mode": "initial",
+      "goal": "最多100美元",
+      "expected": {
+        "budget": null
+      },
+      "clarify": true
+    },
+    {
+      "name": "negative_budget",
+      "mode": "initial",
+      "goal": "预算-1000元",
+      "expected": {
+        "budget": null
+      },
+      "clarify": true
+    },
+    {
+      "name": "nonpositive_budget",
+      "mode": "initial",
+      "goal": "预算0元",
+      "expected": {
+        "budget": null
+      },
+      "clarify": true
+    },
+    {
+      "name": "floating_budget",
+      "mode": "initial",
+      "goal": "预算4000元但可以加一点",
+      "expected": {
+        "budget": null
+      },
+      "clarify": true
+    },
+    {
+      "name": "mixed_price_directions",
+      "mode": "initial",
+      "goal": "预算最多5000且最少3000",
+      "expected": {
+        "budget": null
+      },
+      "clarify": true
+    },
+    {
+      "name": "bad_decimal_separator",
+      "mode": "initial",
+      "goal": "预算2,5k",
+      "expected": {
+        "budget": null
+      },
+      "clarify": true
+    },
+    {
+      "name": "explicit_caps_no_separator",
+      "mode": "initial",
+      "goal": "预算不超过5000元至少256GB",
+      "expected": {
+        "budget": "5000.00",
+        "min_storage_gb": 256
+      },
+      "clarify": false
+    },
+    {
+      "name": "fullwidth_budget",
+      "mode": "initial",
+      "goal": "预算６，５９９．９元，重量不超过180克",
+      "expected": {
+        "budget": "6599.90",
+        "max_weight_g": 180
+      },
+      "clarify": false
+    },
+    {
+      "name": "no_decay_storage",
+      "mode": "initial",
+      "goal": "存储不必至少512GB",
+      "expected": {
+        "min_storage_gb": null
+      },
+      "clarify": true
+    },
+    {
+      "name": "lower_and_upper_memory",
+      "mode": "initial",
+      "goal": "最低16GB内存，不要超过32GB",
+      "expected": {
+        "min_ram_gb": null
+      },
+      "clarify": true
+    },
+    {
+      "name": "multi_memory",
+      "mode": "initial",
+      "goal": "12GB或16GB运存",
+      "expected": {
+        "min_ram_gb": null
+      },
+      "clarify": true
+    },
+    {
+      "name": "paired_disks",
+      "mode": "initial",
+      "goal": "存储至少512GB和1TB",
+      "expected": {
+        "min_storage_gb": null
+      },
+      "clarify": true
+    },
+    {
+      "name": "distinct_memory_and_disk",
+      "mode": "initial",
+      "goal": "512GB存储和16GB内存",
+      "expected": {
+        "min_storage_gb": 512,
+        "min_ram_gb": 16
+      },
+      "clarify": false
+    },
+    {
+      "name": "new_exact_storage_label",
+      "mode": "initial",
+      "goal": "硬盘最小2TB",
+      "expected": {
+        "min_storage_gb": 2048
+      },
+      "clarify": false
+    },
+    {
+      "name": "exact_weight_not_max",
+      "mode": "initial",
+      "goal": "机身重量150克",
+      "expected": {
+        "max_weight_g": null
+      },
+      "clarify": true
+    },
+    {
+      "name": "opposite_weight_direction",
+      "mode": "initial",
+      "goal": "至少2公斤",
+      "expected": {
+        "max_weight_g": null
+      },
+      "clarify": true
+    },
+    {
+      "name": "upper_weight",
+      "mode": "initial",
+      "goal": "重量不大于200克",
+      "expected": {
+        "max_weight_g": 200
+      },
+      "clarify": false
+    },
+    {
+      "name": "tablet_explicit_refresh_sdr",
+      "mode": "initial",
+      "goal": "优先屏幕刷新率，其次SDR最大亮度",
+      "expected": {
+        "priorities": [
+          "display_refresh",
+          "display_sdr"
+        ]
+      },
+      "clarify": false
+    },
+    {
+      "name": "laptop_memory_and_disk",
+      "mode": "initial",
+      "goal": "优先统一内存带宽，存储至少1TB",
+      "expected": {
+        "priorities": [
+          "memory_bandwidth"
+        ],
+        "min_storage_gb": 1024
+      },
+      "clarify": false
+    },
+    {
+      "name": "watch_screen_density",
+      "mode": "initial",
+      "goal": "显示屏像素密度优先",
+      "expected": {
+        "priorities": [
+          "display_density"
+        ]
+      },
+      "clarify": false
+    },
+    {
+      "name": "camera_exact_modes",
+      "mode": "initial",
+      "goal": "4K 25p 滚动读出优先，其次Hi+最高连拍",
+      "expected": {
+        "priorities": [
+          "camera_readout",
+          "camera_burst"
+        ]
+      },
+      "clarify": false
+    },
+    {
+      "name": "wrong_camera_mode",
+      "mode": "initial",
+      "goal": "滚动读出4K120P",
+      "expected": {},
+      "clarify": true
+    },
+    {
+      "name": "camera_missing_protocol",
+      "mode": "initial",
+      "goal": "滚动快门越短越好",
+      "expected": {},
+      "clarify": true
+    },
+    {
+      "name": "refresh_threshold_unsupported",
+      "mode": "initial",
+      "goal": "屏幕刷新率至少120Hz",
+      "expected": {},
+      "clarify": true
+    },
+    {
+      "name": "burst_threshold_unsupported",
+      "mode": "initial",
+      "goal": "Hi+连拍至少10fps",
+      "expected": {},
+      "clarify": true
+    },
+    {
+      "name": "headphones_anc_condition",
+      "mode": "initial",
+      "goal": "降噪开启时续航优先",
+      "expected": {},
+      "clarify": true
+    },
+    {
+      "name": "headphone_sound_quality",
+      "mode": "initial",
+      "goal": "耳机音质、降噪效果优先",
+      "expected": {},
+      "clarify": true
+    },
+    {
+      "name": "untyped_memory_performance",
+      "mode": "initial",
+      "goal": "内存带宽",
+      "expected": {},
+      "clarify": true
+    },
+    {
+      "name": "no_hdr_substitution",
+      "mode": "initial",
+      "goal": "不要HDR峰值，只看SDR亮度",
+      "expected": {
+        "priorities": [
+          "display_sdr"
+        ]
+      },
+      "clarify": false
+    },
+    {
+      "name": "actual_fps_not_refresh",
+      "mode": "initial",
+      "goal": "游戏实际帧率",
+      "expected": {},
+      "clarify": true
+    },
+    {
+      "name": "ambig_camera_resolution",
+      "mode": "initial",
+      "goal": "相机画质优先",
+      "expected": {},
+      "clarify": true
+    },
+    {
+      "name": "absolute_cap",
+      "mode": "continue",
+      "goal": "预算改为3500元",
+      "expected": {
+        "budget": "3500.00"
+      },
+      "clarify": false,
+      "rollback": false
+    },
+    {
+      "name": "relative_scaled_added",
+      "mode": "continue",
+      "goal": "预算增加1k",
+      "expected": {
+        "budget": "6000.00"
+      },
+      "clarify": false,
+      "rollback": false
+    },
+    {
+      "name": "relative_cn_subtract",
+      "mode": "continue",
+      "goal": "预算减一千元",
+      "expected": {
+        "budget": "4000.00"
+      },
+      "clarify": false,
+      "rollback": false
+    },
+    {
+      "name": "too_many_deltas",
+      "mode": "continue",
+      "goal": "预算再加1000元，再减200元，存储降至256GB",
+      "expected": {},
+      "clarify": true,
+      "rollback": true
+    },
+    {
+      "name": "absolute_and_delta",
+      "mode": "continue",
+      "goal": "预算加400元，预算5000",
+      "expected": {},
+      "clarify": true,
+      "rollback": true
+    },
+    {
+      "name": "clear_and_absolute_conflict",
+      "mode": "continue",
+      "goal": "取消预算，预算2000",
+      "expected": {},
+      "clarify": true,
+      "rollback": true
+    },
+    {
+      "name": "relative_foreign",
+      "mode": "continue",
+      "goal": "再加100美元",
+      "expected": {},
+      "clarify": true,
+      "rollback": true
+    },
+    {
+      "name": "relative_below_zero",
+      "mode": "continue",
+      "goal": "预算减6000元",
+      "expected": {},
+      "clarify": true,
+      "rollback": true
+    },
+    {
+      "name": "not_a_budget_change",
+      "mode": "continue",
+      "goal": "再便宜200元",
+      "expected": {},
+      "clarify": true,
+      "rollback": true
+    },
+    {
+      "name": "disk_update",
+      "mode": "continue",
+      "goal": "存储改成1TB",
+      "expected": {
+        "min_storage_gb": 1024
+      },
+      "clarify": false,
+      "rollback": false
+    },
+    {
+      "name": "ram_update",
+      "mode": "continue",
+      "goal": "把运行内存提高到32GB",
+      "expected": {
+        "min_ram_gb": 32
+      },
+      "clarify": false,
+      "rollback": false
+    },
+    {
+      "name": "weight_relax",
+      "mode": "continue",
+      "goal": "重量可以放宽到250g",
+      "expected": {
+        "max_weight_g": 250
+      },
+      "clarify": false,
+      "rollback": false
+    },
+    {
+      "name": "multiple_exact",
+      "mode": "continue",
+      "goal": "存储改为1TB，调整运行内存到8GB，重量放宽到0.5kg",
+      "expected": {
+        "min_storage_gb": 1024,
+        "min_ram_gb": 8,
+        "max_weight_g": 500
+      },
+      "clarify": false,
+      "rollback": false
+    },
+    {
+      "name": "cancel_hard_limits",
+      "mode": "continue",
+      "goal": "预算不限，之前的存储不要限制，去掉运存限制，取消重量要求",
+      "expected": {
+        "budget": null,
+        "min_storage_gb": null,
+        "min_ram_gb": null,
+        "max_weight_g": null
+      },
+      "clarify": false,
+      "rollback": false
+    },
+    {
+      "name": "ambig_memory_reference",
+      "mode": "continue",
+      "goal": "不用那么大的内存了",
+      "expected": {},
+      "clarify": true,
+      "rollback": true
+    },
+    {
+      "name": "mixed_alt_no_budget_leak",
+      "mode": "continue",
+      "goal": "再加500元但是存储至少512GB和1TB",
+      "expected": {},
+      "clarify": true,
+      "rollback": true
+    },
+    {
+      "name": "naked_reference",
+      "mode": "continue",
+      "goal": "改成3000元",
+      "expected": {},
+      "clarify": true,
+      "rollback": true
+    },
+    {
+      "name": "candidate_slot_unsafe",
+      "mode": "continue",
+      "goal": "换成第2个，预算改为2500",
+      "expected": {},
+      "clarify": true,
+      "rollback": true
+    },
+    {
+      "name": "candidate_factual_reference",
+      "mode": "continue",
+      "goal": "上面第三个最便宜",
+      "expected": {},
+      "clarify": true,
+      "rollback": true
+    },
+    {
+      "name": "only_explicit",
+      "mode": "continue",
+      "goal": "只看轻便",
+      "expected": {
+        "priorities": [
+          "carry"
+        ]
+      },
+      "clarify": false,
+      "rollback": false
+    },
+    {
+      "name": "professional_after_context",
+      "mode": "continue",
+      "goal": "优先统一内存带宽",
+      "expected": {
+        "priorities": [
+          "memory_bandwidth",
+          "battery",
+          "carry"
+        ]
+      },
+      "clarify": false,
+      "rollback": false
+    },
+    {
+      "name": "clear_preference_only",
+      "mode": "continue",
+      "goal": "不考虑续航了",
+      "expected": {
+        "priorities": [
+          "carry"
+        ],
+        "excluded": [
+          "battery"
+        ]
+      },
+      "clarify": false,
+      "rollback": false
+    },
+    {
+      "name": "keep_conditions",
+      "mode": "continue",
+      "goal": "上面的都不变",
+      "expected": {},
+      "clarify": false,
+      "rollback": false
+    },
+    {
+      "name": "scene_negative",
+      "mode": "continue",
+      "goal": "不玩原神，都按原条件重新核查",
+      "expected": {},
+      "clarify": false,
+      "rollback": false
+    },
+    {
+      "name": "oversize",
+      "mode": "continue",
+      "goal": "预算加100元，其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变其他不变",
+      "expected": {},
+      "clarify": true,
+      "rollback": true
+    }
+  ]
+}

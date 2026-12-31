@@ -18,6 +18,7 @@ from .socpk_efficiency import OFFICIAL_CHIP_FIELD
 from .source_types import ParsedSource
 from .sources import normalize_url, text_urls
 from .storefront import jd_ranked_identities
+from .repository import AGENT_SOURCE_PRIORITY
 
 
 PRICE_PROVIDERS = {"Apple": discover_store_price, "DJI": discover_dji_store_price}
@@ -40,6 +41,21 @@ class SourcePipeline:
         self.force = task.get("reason") == "refresh"
         self.batch = SourceBatch()
         self.records = self.batch.records
+
+    def priority_model(self, *kinds):
+        plan = self.task.get("constraints_json", {}).get(AGENT_SOURCE_PRIORITY)
+        if (isinstance(plan,dict) and self.force and self.task.get("run_id")
+                and plan.get("run_id") == self.task["run_id"] and plan.get("kind") in kinds):
+            return plan.get("model_key")
+        return None
+
+    def preferred_targets(self, targets, *kinds):
+        # Preserve every original record index. Only the bounded lookup order changes.
+        rows = list(enumerate(targets))
+        target = self.priority_model(*kinds)
+        if target:
+            rows.sort(key=lambda entry: entry[1][1].identity.model_key != target)
+        return rows
 
     def collect(self) -> SourceBatch:
         self._read_inputs()
@@ -169,7 +185,7 @@ class SourcePipeline:
 
     def _official_specs(self, targets):
         extra = 0
-        for position, (index, target) in enumerate(targets):
+        for position, (index, target) in self.preferred_targets(targets, 'official'):
             identity = target.identity
             if target.source_kind == "manufacturer" or identity.status != "identified":
                 continue
@@ -201,7 +217,7 @@ class SourcePipeline:
     def _headphone_reviews(self, targets):
         seen = set()
         added = 0
-        for position, (index, target) in enumerate(targets):
+        for position, (index, target) in self.preferred_targets(targets, 'media'):
             identity = target.identity
             if (target.source_kind == "media" or identity.status != "identified"
                     or identity.category != "headphones" or identity.model_key in seen):
@@ -229,7 +245,7 @@ class SourcePipeline:
 
     def _phone_tests(self, targets):
         seen = set()
-        for position, (index, target) in enumerate(targets):
+        for position, (index, target) in self.preferred_targets(targets, 'media'):
             identity = target.identity
             if (target.source_kind == "media" and not target.video_metadata
                     or identity.status != "identified" or identity.category != "phone" or identity.model_key in seen):
@@ -270,7 +286,7 @@ class SourcePipeline:
     def _chip_curves(self, targets):
         by_index = {}
         seen = set()
-        for position, (_, target) in enumerate(targets):
+        for position, (_, target) in self.preferred_targets(targets, 'official', 'media'):
             identity = target.identity
             if (identity.category != "phone" or identity.status != "identified"
                     or target.source_kind not in ("manufacturer", "retailer") or identity.model_key in seen):
@@ -292,7 +308,7 @@ class SourcePipeline:
 
     def _store_prices(self, targets):
         by_config = {}
-        for position, (index, target) in enumerate(targets):
+        for position, (index, target) in self.preferred_targets(targets, 'price'):
             identity = target.identity
             fetcher = PRICE_PROVIDERS.get(identity.brand)
             if not identity.model_key or not fetcher or target.source_kind not in ("manufacturer", "retailer"):

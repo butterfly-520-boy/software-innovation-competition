@@ -23192,6 +23192,16 @@
               }
             ]
           },
+          "continuation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ShoppingContinuation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "task_id": {
             "type": "string",
             "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,95}$",
@@ -26106,6 +26116,52 @@
           "inputs"
         ],
         "title": "InputsAppend"
+      },
+      "IntentChange": {
+        "properties": {
+          "field": {
+            "type": "string",
+            "enum": [
+              "budget",
+              "min_storage_gb",
+              "min_ram_gb",
+              "max_weight_g",
+              "priorities",
+              "excluded"
+            ],
+            "title": "Field"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before"
+          },
+          "after": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "field",
+          "before",
+          "after"
+        ],
+        "title": "IntentChange"
       },
       "Issue": {
         "properties": {
@@ -29182,7 +29238,7 @@
               "$ref": "#/components/schemas/ShoppingFact"
             },
             "type": "array",
-            "maxItems": 8,
+            "maxItems": 14,
             "title": "Facts"
           },
           "jd_quote": {
@@ -29206,6 +29262,65 @@
           "facts"
         ],
         "title": "ShoppingCandidate"
+      },
+      "ShoppingContinuation": {
+        "properties": {
+          "previous_job_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,95}$",
+            "title": "Previous Job Id"
+          },
+          "previous_status": {
+            "type": "string",
+            "enum": [
+              "recommend",
+              "tradeoff",
+              "insufficient",
+              "no_match",
+              "clarify"
+            ],
+            "title": "Previous Status"
+          },
+          "current_status": {
+            "type": "string",
+            "enum": [
+              "recommend",
+              "tradeoff",
+              "insufficient",
+              "no_match",
+              "clarify"
+            ],
+            "title": "Current Status"
+          },
+          "current_result_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,95}$",
+            "title": "Current Result Id"
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/IntentChange"
+            },
+            "type": "array",
+            "maxItems": 6,
+            "title": "Changes"
+          },
+          "clarification_pending": {
+            "type": "boolean",
+            "title": "Clarification Pending"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "previous_job_id",
+          "previous_status",
+          "current_status",
+          "current_result_id",
+          "changes",
+          "clarification_pending"
+        ],
+        "title": "ShoppingContinuation"
       },
       "ShoppingDecision": {
         "properties": {
@@ -29251,12 +29366,29 @@
               "$ref": "#/components/schemas/ShoppingGap"
             },
             "type": "array",
-            "maxItems": 48,
+            "maxItems": 84,
             "title": "Gaps"
           },
           "follow_up": {
             "type": "string",
             "title": "Follow Up"
+          },
+          "explanation_source": {
+            "type": "string",
+            "enum": [
+              "rules",
+              "model_selected"
+            ],
+            "title": "Explanation Source",
+            "default": "rules"
+          },
+          "explanation_evidence_refs": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceRef"
+            },
+            "type": "array",
+            "maxItems": 84,
+            "title": "Explanation Evidence Refs"
           }
         },
         "additionalProperties": false,
@@ -29285,7 +29417,13 @@
               "storage",
               "ram",
               "cpu_efficiency",
-              "gpu_efficiency"
+              "gpu_efficiency",
+              "display_refresh",
+              "display_sdr",
+              "display_density",
+              "camera_readout",
+              "camera_burst",
+              "memory_bandwidth"
             ],
             "title": "Field"
           },
@@ -29330,7 +29468,13 @@
               "storage",
               "ram",
               "cpu_efficiency",
-              "gpu_efficiency"
+              "gpu_efficiency",
+              "display_refresh",
+              "display_sdr",
+              "display_density",
+              "camera_readout",
+              "camera_burst",
+              "memory_bandwidth"
             ],
             "title": "Field"
           },
@@ -29422,11 +29566,17 @@
                 "storage",
                 "ram",
                 "cpu_efficiency",
-                "gpu_efficiency"
+                "gpu_efficiency",
+                "display_refresh",
+                "display_sdr",
+                "display_density",
+                "camera_readout",
+                "camera_burst",
+                "memory_bandwidth"
               ]
             },
             "type": "array",
-            "maxItems": 8,
+            "maxItems": 14,
             "title": "Priorities"
           },
           "excluded": {
@@ -29440,11 +29590,17 @@
                 "storage",
                 "ram",
                 "cpu_efficiency",
-                "gpu_efficiency"
+                "gpu_efficiency",
+                "display_refresh",
+                "display_sdr",
+                "display_density",
+                "camera_readout",
+                "camera_burst",
+                "memory_bandwidth"
               ]
             },
             "type": "array",
-            "maxItems": 8,
+            "maxItems": 14,
             "title": "Excluded"
           },
           "clarifications": {

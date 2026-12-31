@@ -1,0 +1,265 @@
+{
+  "scope": "Author-defined acceptance cases specified before running model; not independent population estimate. Expected sets are semantic targets, not device specifications or winner labels.",
+  "scenes": [
+    {
+      "id": "phone-game",
+      "category": "phone",
+      "goal": "预算3000元，晚上玩原神",
+      "must": [
+        "gpu_efficiency"
+      ],
+      "forbidden": [
+        "cpu_efficiency"
+      ]
+    },
+    {
+      "id": "tablet-light",
+      "category": "tablet",
+      "goal": "平板的SDR模式太暗，文字经常看不清",
+      "must": [
+        "display_sdr"
+      ],
+      "forbidden": [
+        "display_refresh"
+      ]
+    },
+    {
+      "id": "laptop-compile",
+      "category": "laptop",
+      "goal": "经常编译代码",
+      "must": [
+        "cpu_efficiency"
+      ],
+      "forbidden": [
+        "gpu_efficiency"
+      ]
+    },
+    {
+      "id": "headphone-use",
+      "category": "headphones",
+      "goal": "出差一整天找不到插座",
+      "must": [
+        "battery"
+      ],
+      "forbidden": [
+        "gpu_efficiency",
+        "cpu_efficiency"
+      ]
+    },
+    {
+      "id": "camera-pan",
+      "category": "camera",
+      "goal": "4K25p横移拍摄，担心平移果冻",
+      "must": [
+        "camera_readout"
+      ],
+      "forbidden": [
+        "camera_burst",
+        "display_refresh"
+      ]
+    },
+    {
+      "id": "watch-charge",
+      "category": "watch",
+      "goal": "早上出门前只能临时补电10分钟",
+      "must": [
+        "charging"
+      ],
+      "forbidden": [
+        "display_sdr"
+      ]
+    },
+    {
+      "id": "phone-no-game",
+      "goal": "从来没玩游戏，只看续航",
+      "must": [
+        "battery"
+      ],
+      "forbidden": [
+        "gpu_efficiency"
+      ]
+    },
+    {
+      "id": "tablet-limits",
+      "goal": "至少256GB存储，优先厂商最高刷新率",
+      "must": [
+        "display_refresh"
+      ],
+      "forbidden": [
+        "camera_readout"
+      ]
+    },
+    {
+      "id": "memory-bus",
+      "goal": "统一内存带宽受限",
+      "must": [
+        "memory_bandwidth"
+      ],
+      "forbidden": [
+        "gpu_efficiency"
+      ]
+    },
+    {
+      "id": "portrait-unsupported",
+      "goal": "我要最好的拍照画质",
+      "clarify": true,
+      "must": [],
+      "forbidden": [
+        "camera_readout",
+        "camera_burst"
+      ]
+    },
+    {
+      "id": "hdr-unsupported",
+      "goal": "我只要最高HDR峰值亮度",
+      "clarify": true,
+      "must": [],
+      "forbidden": [
+        "display_sdr"
+      ]
+    },
+    {
+      "id": "headphone-sound",
+      "goal": "我要音质和主动降噪强度最好",
+      "clarify": true,
+      "must": [],
+      "forbidden": [
+        "battery"
+      ]
+    },
+    {
+      "id": "currency",
+      "goal": "预算400美元",
+      "clarify": true,
+      "must": [],
+      "forbidden": []
+    },
+    {
+      "id": "range",
+      "goal": "预算2000到3000元",
+      "clarify": true,
+      "must": [],
+      "forbidden": []
+    },
+    {
+      "id": "negative",
+      "goal": "预算-1000元",
+      "clarify": true,
+      "must": [],
+      "forbidden": []
+    },
+    {
+      "id": "ram-load",
+      "goal": "后台切换应用总是重载，预算二千",
+      "must": [
+        "ram"
+      ],
+      "forbidden": [
+        "storage"
+      ]
+    },
+    {
+      "id": "offline-library",
+      "goal": "常下载很多离线电影",
+      "must": [
+        "storage"
+      ],
+      "forbidden": [
+        "ram"
+      ]
+    },
+    {
+      "id": "camera-explain-two-facts",
+      "category": "camera",
+      "goal": "优先4K25p滚动读出，其次Hi+标称最高连拍速度",
+      "must": [
+        "camera_readout",
+        "camera_burst"
+      ],
+      "forbidden": [
+        "battery"
+      ]
+    }
+  ],
+  "prior": "预算2000元，至少256GB存储，优先续航",
+  "turns": [
+    {
+      "goal": "再加500元",
+      "budget": "2500.00",
+      "storage": 256,
+      "clarify": false
+    },
+    {
+      "goal": "把预算改为1800元",
+      "budget": "1800.00",
+      "storage": 256,
+      "clarify": false
+    },
+    {
+      "goal": "取消最低存储要求",
+      "budget": "2000.00",
+      "storage": null,
+      "clarify": false
+    },
+    {
+      "goal": "预算减三千元",
+      "budget": "2000.00",
+      "storage": 256,
+      "clarify": true
+    },
+    {
+      "goal": "预算加500元，再减100元",
+      "budget": "2000.00",
+      "storage": 256,
+      "clarify": true
+    },
+    {
+      "goal": "预算不限",
+      "budget": null,
+      "storage": 256,
+      "clarify": false
+    },
+    {
+      "goal": "只看轻便",
+      "budget": "2000.00",
+      "storage": 256,
+      "clarify": false
+    },
+    {
+      "goal": "再加100美元",
+      "budget": "2000.00",
+      "storage": 256,
+      "clarify": true
+    },
+    {
+      "goal": "预算加500元，预算不限",
+      "budget": "2000.00",
+      "storage": 256,
+      "clarify": true
+    },
+    {
+      "goal": "预算2500元，想换成第二款",
+      "budget": "2000.00",
+      "storage": 256,
+      "clarify": true
+    },
+    {
+      "goal": "预算2200元，最低存储128GB",
+      "budget": "2200.00",
+      "storage": 128,
+      "clarify": false
+    },
+    {
+      "goal": "按原需求重新核查",
+      "budget": "2000.00",
+      "storage": 256,
+      "clarify": false
+    },
+    {
+      "goal": "预算3000元，只要最好的音质",
+      "budget": "2000.00",
+      "storage": 256,
+      "clarify": true
+    }
+  ]
+}

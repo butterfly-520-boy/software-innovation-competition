@@ -19,6 +19,7 @@ from .source_transport import external_id, normalize_url, policy
 COMPARISON_LIMIT = 6
 REMOVED_PRODUCTS = '_removed_comparison_products'
 ADDED_COMPARISON_LINKS = '_added_comparison_links'
+AGENT_SOURCE_PRIORITY = '_agent_source_priority'
 
 
 def link_key(url):
@@ -72,7 +73,7 @@ class Repository(OcrRepository):
     def _task_wire(self,c,row):
         run=c.execute(select(s.run).where(s.run.c.run_id==row['active_run_id'])).mappings().one()
         docs=c.execute(select(s.document).where(s.document.c.run_id==run['run_id']).order_by(s.document.c.document_id)).mappings().all()
-        constraints={k:v for k,v in row['constraints_json'].items() if k not in (REMOVED_PRODUCTS,ADDED_COMPARISON_LINKS)}
+        constraints={k:v for k,v in row['constraints_json'].items() if k not in (REMOVED_PRODUCTS,ADDED_COMPARISON_LINKS,AGENT_SOURCE_PRIORITY)}
         result=dict(task_id=row['task_id'],revision=row['revision'],inputs=row['inputs'],alternatives=row['alternatives'],constraints=constraints,
             active_run=self._run_wire(run),latest_result_id=row['latest_result_id'],result_is_current=bool(run['result_id'] and run['result_id']==row['latest_result_id'] and run['task_revision']==row['revision']),
             created_at=stamp(row['created_at']),updated_at=stamp(row['updated_at']),source_documents=[dict(document_id=d['document_id'],run_id=d['run_id'],source_kind=d['source_kind'],source_url=d['source_url'],platform_key=d['platform_key'],
@@ -139,7 +140,7 @@ class Repository(OcrRepository):
             if replay: return replay
             self._validate_inputs(c,owner,body['inputs'],body['alternatives'])
             tid=uid('task'); now=utcnow()
-            c.execute(insert(s.task).values(task_id=tid,guest_session_hash=owner,revision=1,entry_kind=body['inputs'][0]['entry'],inputs=body['inputs'],constraints_json=body['constraints'],alternatives=body['alternatives'],
+            c.execute(insert(s.task).values(task_id=tid,guest_session_hash=owner,revision=1,entry_kind=body['inputs'][0]['entry'],inputs=body['inputs'],constraints_json={k:v for k,v in body['constraints'].items() if k!=AGENT_SOURCE_PRIORITY},alternatives=body['alternatives'],
                 state='queued',stage='resolve',active_run_id='pending',latest_result_id=None,created_at=now,updated_at=now))
             rid=self._new_run(c,tid,1,'initial')
             c.execute(update(s.task).where(s.task.c.task_id==tid).values(active_run_id=rid))
@@ -227,17 +228,43 @@ class Repository(OcrRepository):
             task['constraints_json']={**task['constraints_json'],ADDED_COMPARISON_LINKS:sorted(additions)}
         task['inputs']=task['inputs']+new_inputs
 
-    def mutate(self,owner,key,taskid,revision,body,operation='patch',expected_run_id=None,agent_job_id=None):
+    def mutate(self,owner,key,taskid,revision,body,operation='patch',expected_run_id=None,agent_job_id=None,agent_priority=None):
         with self.engine.begin() as c:
-            sk,kk,replay=self._replay(c,owner+'|'+operation+' '+taskid,key,body)
+            replay_body=body if agent_priority is None else dict(body=body,agent_priority=agent_priority)
+            sk,kk,replay=self._replay(c,owner+'|'+operation+' '+taskid,key,replay_body)
             if replay: return replay
             task=dict(self._task(c,owner,taskid,lock=True))
             if expected_run_id is not None and task['active_run_id']!=expected_run_id:
                 raise BackendError(412,'REVISION_CONFLICT','分析批次已改变，Agent不会覆盖用户操作。')
+            report=None
             if agent_job_id is not None:
-                agent_state=c.execute(select(s.agent_job.c.state).where(s.agent_job.c.job_id==agent_job_id,s.agent_job.c.task_id==taskid).with_for_update()).scalar()
-                if agent_state!='running':raise BackendError(409,'AGENT_STOPPED','Agent已停止。')
+                agent=c.execute(select(s.agent_job.c.state,s.agent_job.c.report_json).where(
+                    s.agent_job.c.job_id==agent_job_id,s.agent_job.c.task_id==taskid).with_for_update()).mappings().first()
+                if not agent or agent['state']!='running':raise BackendError(409,'AGENT_STOPPED','Agent已停止。')
+                report=agent['report_json']
             if revision!=str(task['revision']): raise BackendError(412,'REVISION_CONFLICT','任务条件已改变，请先刷新。',current_revision=task['revision'])
+            target=None
+            if agent_priority is not None:
+                # Internal keyword parameter, never a public request/constraint field.
+                if (not isinstance(agent_priority,dict) or set(agent_priority)!={'product_id','kind'}
+                        or agent_priority['kind'] not in ('official','media','price')
+                        or not report or report.get('mode')!='purchase' or operation!='refresh'
+                        or report.get('current_result_id')!=task['latest_result_id']
+                        or report.get('expected_revision')!=task['revision']
+                        or report.get('expected_run_id')!=task['active_run_id']):
+                    raise BackendError(422,'AGENT_PRIORITY_INVALID','补查计划不属于当前有效的选购任务。')
+                latest=self._latest_comparison(c,task)
+                pid=agent_priority['product_id']
+                if latest.get('run_id')!=task['active_run_id'] or not any(
+                        len(a['items'])==1 and a['items'][0]['product_id']==pid and a['items'][0]['quantity']==1
+                        for a in latest.get('alternatives',[])):
+                    raise BackendError(422,'AGENT_PRIORITY_INVALID','补查对象不属于当前候选。')
+                self._product_visible(c,owner,pid)
+                profile=c.execute(select(s.profile.c.normalized_json).where(s.profile.c.product_id==pid)).scalar()
+                if not profile or profile.get('status')!='identified' or not profile.get('model_key'):
+                    raise BackendError(422,'AGENT_PRIORITY_INVALID','补查对象尚未唯一识别。')
+                target=dict(model_key=profile['model_key'],kind=agent_priority['kind'])
+            task['constraints_json']={k:v for k,v in task['constraints_json'].items() if k!=AGENT_SOURCE_PRIORITY}
             if operation=='append':
                 self._append_comparison_inputs(c,task,body['inputs'],body.get('add_to_comparison',False))
             elif operation=='remove_comparison':
@@ -247,7 +274,7 @@ class Repository(OcrRepository):
             elif operation=='patch':
                 if 'constraints' in body:
                     comparison={k:v for k,v in task['constraints_json'].items() if k in (REMOVED_PRODUCTS,ADDED_COMPARISON_LINKS)}
-                    task['constraints_json']={**body['constraints'], **comparison}
+                    task['constraints_json']={**{k:v for k,v in body['constraints'].items() if k!=AGENT_SOURCE_PRIORITY}, **comparison}
                 if 'alternatives' in body: task['alternatives']=body['alternatives']
             if operation=='remove_comparison' and ADDED_COMPARISON_LINKS in task['constraints_json']:
                 retained_links={normalize_url(i['payload']['url']) for i in task['inputs'] if i['kind']=='link'}
@@ -262,6 +289,7 @@ class Repository(OcrRepository):
             revision_value=task['revision']+int(changed)
             reason='inputs_changed' if operation in ('append','ocr_review') else body.get('reason','refresh') if operation=='refresh' else 'conditions_changed'
             rid=self._new_run(c,taskid,revision_value,reason)
+            if target:task['constraints_json'][AGENT_SOURCE_PRIORITY]={**target,'run_id':rid}
             c.execute(update(s.task).where(s.task.c.task_id==taskid).values(inputs=task['inputs'],constraints_json=task['constraints_json'],alternatives=task['alternatives'],revision=revision_value,
                 active_run_id=rid,state='queued',stage='resolve',updated_at=utcnow()))
             result=self._task_wire(c,self._task(c,owner,taskid)); self._save_replay(c,sk,kk,result)

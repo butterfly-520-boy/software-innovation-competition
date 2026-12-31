@@ -62,7 +62,11 @@ def enrich_public_reviews(pipeline, targets):
             continue
         by_model.setdefault(ident.model_key, []).append((pos,index,ident))
     checked = 0
-    for key, positions in by_model.items():
+    priority=pipeline.priority_model("media")
+    ordered=list(by_model.items())
+    if priority:
+        ordered.sort(key=lambda pair:pair[0]!=priority)
+    for key, positions in ordered:
         if checked>=2:break
         if any(p.source_kind=="media" and p.identity.model_key==key and any(f.key in LAB_FIELDS for f in p.facts)
                for _,p in targets):

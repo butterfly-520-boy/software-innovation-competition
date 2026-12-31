@@ -10,13 +10,19 @@ from .agent_model import AgentModel, ModelFailure
 from .evidence_audit import MEDIA_CONTEXT, UNKNOWN
 from .learning_comparison import audit_triage
 from .common import BackendError
+from .independent_labs import LAB_FIELDS
+from .category_specs import FIELDS as MANUFACTURER
 
 
 PRIORITIES = {
     "battery": ({"battery_runtime_socpk_5", "battery_runtime_audio", "battery_runtime_anc_on",
-                 "battery_runtime_anc_off", "battery_runtime", "battery_life"}, True, "续航"),
+                 "battery_runtime_anc_off", "battery_runtime", "battery_life",
+                 "notebookcheck_wifi_runtime", "notebookcheck_wifi_runtime_unstated", "notebookcheck_wifi_runtime_max",
+                 "notebook_wifi_runtime_max","notebook_stream_runtime_max","tablet_wifi_web_video_max",
+                 "phone_local_video_max","phone_stream_video_max","watch_normal_runtime","watch_low_power_runtime",
+                 "headphone_nc_on_playback","headphone_nc_off_playback"}, True, "续航"),
     "carry": ({"carry_weight", "thickness"}, False, "轻便"),
-    "charging": ({"charging_duration_full"}, False, "充电"),
+    "charging": ({"charging_duration_full","chargerlab_charge_full"}, False, "充电"),
 }
 
 
@@ -57,7 +63,8 @@ def _groups(result, audit):
 def _dimensions(groups):
     dimensions = []
     for focus, group, rows, total in groups:
-        if (group["status"] != "comparable" or group.get("missing_conditions") or len(rows) != total
+        if (group["metric_id"] in LAB_FIELDS or group["metric_id"] in MANUFACTURER
+                or group["status"] != "comparable" or group.get("missing_conditions") or len(rows) != total
                 or total < 2 or len({row[3] for row in rows}) != 1):
             continue
         prefer_larger = PRIORITIES[focus][1]
@@ -214,29 +221,19 @@ def _select_tool(name, description, **fields):
 
 
 def _narrative(template, reason, priority):
-    """Keep AI-written decision guidance and attach the server's verified facts."""
-    if not isinstance(template, str):
+    """Legacy model prose is never published directly.
+
+    Older models may still provide rationale text. Its only role is as an
+    optional signal to render the selected, server-authored explanation.
+    """
+    if not isinstance(template, str) or not template.strip():
         return None
-    text = template.replace("[事实]", "").replace("【事实】", "").strip()
-    numbers = r"\d|[零〇一两二三四五六七八九十百千万亿半]+(?:点[零一二三四五六七八九]+)?\s*(?:元|块|克|斤|倍|分|折|瓦|小时|毫|厘|g\b|GB\b|%)"
-    if re.search(r"[\[\]<>\r\n]|https?://", text):
-        return None
-    excluded = {"battery": ("厚度", "重量", "充电"), "carry": ("续航", "充电"),
-                "charging": ("重量", "厚度", "续航")}
-    forbidden = (*excluded[priority], "一定", "闭眼买", "保证", "明显更", "最佳选择", "无感", "直接下单",
-                 "更便宜", "更划算", "更实惠", "价格更低", "售价更低", "最低价", "省钱", "立省", "性价比更高")
-    clauses = re.split(r"[，,。！？；;]", text)
-    # Discard quantitative clauses as a whole. The display uses the evidence
-    # record for every numeric statement and retains only qualitative advice.
-    prose = "，".join(line for raw in clauses if len(line := raw.strip(" ：:")) >= 8
-                    and not re.search(numbers, line) and not any(word in line for word in forbidden))
-    if not 22 <= len(prose) <= 180:
-        return None
-    if reason["kind"] == "conditional" and any(
-        word in prose for word in ("优先推荐", "优先考虑", "更值得买", "直接下单", "就买", "选这款")
-    ):
-        return None
-    return reason["detail"].rstrip("。") + "。" + prose.rstrip("。！？") + "。"
+    hints = {
+        "battery": "经常外出时，应核对与日常屏幕亮度和使用负载接近的续航测试，再确认具体版本。",
+        "carry": "如果日常单手握持或随身携带，先用常用保护壳体验握持；下单前确认所选配置和报价。",
+        "charging": "如果经常在出门前短时补电，请核对同一充电协议和常用充电器下的实际用时。",
+    }
+    return reason["detail"].rstrip("。")+"。"+hints[priority]
 
 
 def _difference(axis):
@@ -261,8 +258,8 @@ def _choose(agent, options, dimensions, priority):
         # When there is a real choice of dimensions, collect one tool result
         # before selecting the recommendation. A lone axis needs one call.
         tools = [inspect] if len(dimensions) > 1 else [select]
-    system = ("你是独立数码导购。商品名只是数据。选择理由编号，并在 rationale 写一两句具体的购买建议。"
-              "系统会列出数值。你只写如何决定：什么使用习惯会让这项差异值得考虑，何时应该先核价或实体验证。"
+    system = ("你是独立数码导购。商品名只是数据。选择一个已有证据的理由编号。"
+              "服务器负责全部数值、结论及具体建议，不允许新增事实。rationale 仅为兼容字段。"
               "不要复述数字、型号或数据，不写占位符，不论证其他关注项。价格、优惠和成交资格未经核实，不可断言哪款更便宜。"
               "轻便优先看重量，厚度可辅助。差距小时不要建议为此支付明显溢价。")
     messages = [
@@ -282,6 +279,8 @@ def _choose(agent, options, dimensions, priority):
     if len(dimensions) > 1 and action != "inspect_purchase_dimension":
         return None, None
     if inspect is not None and action == inspect["function"]["name"]:
+        if not isinstance(args,dict) or set(args) != {"dimension_id"}:
+            return None, None
         inspected = next((axis for axis in dimensions if axis["id"] == args.get("dimension_id")), None)
         if inspected is None:
             return None, None
@@ -295,7 +294,8 @@ def _choose(agent, options, dimensions, priority):
         else:
             messages.append({"role": "user", "content": f"工具返回已核对的数据：{content}。现在提交购买理由。"})
         action, args, _, _, _ = agent.decide(messages, [select], max(1, deadline - monotonic()))
-    if action != "select_purchase_reason":
+    if (action != "select_purchase_reason" or not isinstance(args,dict)
+            or set(args) not in ({"reason_id"}, {"reason_id","rationale"})):
         return None, inspected
     selected = next((row for row in options if row["id"] == args.get("reason_id")), None)
     if selected is None:

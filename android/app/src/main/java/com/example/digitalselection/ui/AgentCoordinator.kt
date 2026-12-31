@@ -63,7 +63,8 @@ class AgentCoordinator(private val api:ShoppingApi,private val scope:CoroutineSc
                 purchase -> api.startPurchaseAgent(result.taskId,result.id,goal.trim(),key)
                 else -> api.startAgent(result.taskId,result.id,goal,quick,key)
             }
-            if (started.baseResultId != result.id || started.mode != (if (purchase) "purchase" else "audit"))
+            if (started.baseResultId != result.id || started.mode != (if (purchase) "purchase" else "audit") ||
+                (previousJobId!=null && started.previousJobId!=previousJobId))
                 throw ContractException("任务版本或模式不匹配，请重新读取。")
             follow(result.taskId,started,expected)
         } catch(e:TimeoutCancellationException){if(epoch==expected)mutable.update { it.copy(error="等待超时，请重连查看进度。") }}
@@ -75,7 +76,7 @@ class AgentCoordinator(private val api:ShoppingApi,private val scope:CoroutineSc
             var current=first
             while(epoch==expected) {
                 if(current.taskId!=id || current.id!=first.id || current.baseResultId!=first.baseResultId ||
-                    current.mode!=first.mode)throw ContractException("Agent记录不属于当前任务")
+                    current.mode!=first.mode || current.previousJobId!=first.previousJobId)throw ContractException("Agent记录不属于当前任务或上轮需求")
                 mutable.update { it.copy(job=current,loading=false,error=null) }
                 if (!current.active) {
                     notifyAnalysis(current)
@@ -97,7 +98,7 @@ class AgentCoordinator(private val api:ShoppingApi,private val scope:CoroutineSc
         scope.launch { try {
             val stopped=api.cancelAgent(job.taskId,job.id)
             if (stopped.id != job.id || stopped.taskId != job.taskId || stopped.mode != job.mode ||
-                stopped.baseResultId != job.baseResultId || stopped.active) throw ContractException("停止状态未确认")
+                stopped.baseResultId != job.baseResultId || stopped.previousJobId != job.previousJobId || stopped.active) throw ContractException("停止状态未确认")
             if(epoch==expected) {watch?.cancel();++epoch;mutable.update { it.copy(job=stopped,loading=false,error=null) };notifyAnalysis(stopped)}
         } catch(e:CancellationException){throw e} catch(e:Exception){if(epoch==expected)mutable.update { it.copy(error="停止请求未确认，请重连查看任务状态。") }} }
     }

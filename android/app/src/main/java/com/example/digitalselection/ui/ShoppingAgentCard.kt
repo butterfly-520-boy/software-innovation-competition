@@ -25,12 +25,34 @@ private val presets = listOf(
     "轻装通勤" to "每天通勤，优先轻便，其次充电速度",
     "大容量" to "至少要 256GB 存储，优先价格低，其次续航",
     "GPU 能效" to "优先 GPU 能效，其次续航",
-    "CPU 能效" to "优先 CPU 能效，其次充电速度"
+    "CPU 能效" to "优先 CPU 能效，其次充电速度",
+    "屏幕刷新率" to "优先厂商标称最高刷新率",
+    "录像读出" to "比较4K25p滚动读出时间，不用它代替整体画质",
+    "内存带宽" to "优先厂商标称统一内存带宽"
 )
 
 private val fields = mapOf("price" to "价格", "storage" to "存储", "ram" to "运存",
     "carry" to "轻便", "battery" to "续航", "charging" to "充电",
-    "cpu_efficiency" to "CPU 能效", "gpu_efficiency" to "GPU 能效")
+    "cpu_efficiency" to "CPU 能效", "gpu_efficiency" to "GPU 能效",
+    "display_refresh" to "厂商最高刷新率", "display_sdr" to "厂商 SDR 最大亮度",
+    "display_density" to "厂商屏幕像素密度", "camera_readout" to "4K25p 样机滚动读出",
+    "camera_burst" to "厂商 Hi+ 最高连拍", "memory_bandwidth" to "厂商标称统一内存带宽")
+
+private val statusLabels=mapOf("recommend" to "优先选择","tradeoff" to "各有取舍",
+    "no_match" to "暂无匹配","clarify" to "需要确认","insufficient" to "待补资料")
+private val constraintNames=mapOf("budget" to "人民币预算上限", "min_storage_gb" to "最低存储",
+    "min_ram_gb" to "最低运存", "max_weight_g" to "重量上限","priorities" to "偏好顺序","excluded" to "不计入偏好")
+
+private fun IntentChange.display(value:String?):String {
+    if(value==null)return "无条件"
+    return when(field) {
+        "budget" -> "¥$value"
+        "min_storage_gb","min_ram_gb" -> "${value}GB"
+        "max_weight_g" -> "${value}g"
+        "priorities","excluded" -> value.split(",").joinToString("、") { fields[it] ?: it }
+        else -> value
+    }
+}
 
 private fun ShoppingIntent.constraints() = listOfNotNull(
     budget?.let { "预算 ≤ ¥$it" }, minStorage?.let { "存储 ≥ ${it}GB" },
@@ -179,6 +201,19 @@ internal fun ShoppingAgentCard(
                 }
                 Text(decision.summary, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.testTag("shopping_summary"))
+                job.continuation?.let { change ->
+                    Text("上轮 ${statusLabels[change.previousStatus]} → 本轮 ${statusLabels[change.currentStatus]}",
+                        color = colors.primary, style=MaterialTheme.typography.labelLarge,
+                        modifier=Modifier.testTag("shopping_turn_transition"))
+                    if (change.clarificationPending) Text("仍有待确认条件，未把不明确的提案当成事实。",
+                        style=MaterialTheme.typography.bodySmall, color=colors.tertiary)
+                    else if(change.changes.isEmpty()) Text("沿用已确认需求，按当前资料重新核对。", style=MaterialTheme.typography.bodySmall)
+                    change.changes.forEach { item ->
+                        Text("${constraintNames.getValue(item.field)}：${item.display(item.before)} → ${item.display(item.after)}",
+                            style=MaterialTheme.typography.bodySmall)
+                    }
+                    Text("前一轮页面价与证据引用不会复制到本轮。", style=MaterialTheme.typography.labelSmall)
+                }
                 Text("先看本轮结论，再按需核对条件、来源或修改需求。", style = MaterialTheme.typography.bodySmall)
                 var followUp by rememberSaveable(job.id) { mutableStateOf("") }
                 OutlinedTextField(followUp, { followUp = it.take(300) },
@@ -254,6 +289,11 @@ private fun DecisionContent(
         Text(it, color = colors.tertiary, style = MaterialTheme.typography.bodyMedium)
     }
     if (decision.tradeoff.isNotBlank()) Text(decision.tradeoff, style = MaterialTheme.typography.bodyMedium)
+    if (decision.explanationRefs.isNotEmpty()) {
+        TextButton({ onEvidence(decision.explanationRefs) }, modifier=Modifier.testTag("shopping_explanation_evidence")) {
+            Text(if (decision.explanationSource == "model_selected") "核对模型选择的本轮解释依据" else "核对本轮解释依据")
+        }
+    }
     val remaining = decision.gaps
     if (decision.followUp.isNotBlank()) Text(decision.followUp, color = colors.onSurfaceVariant,
         style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("shopping_follow_up"))

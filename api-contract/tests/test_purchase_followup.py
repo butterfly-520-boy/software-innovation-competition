@@ -10,7 +10,7 @@ def prior():
     return parse_intent("预算2000元，至少256GB存储，优先续航")
 
 @pytest.mark.parametrize("goal,expected",[
-    ("再加500元","2500.00"),("预算改为3000元","3000.00"),
+    ("再加500元","2500.00"),("预算再加500","2500.00"),("预算改为3000元","3000.00"),
     ("把预算提高到3100元","3100.00"),("现有预算再加100元","2100.00"),
     ("预算减少300元","1700.00"),("预算加五百元，其他不变","2500.00"),
     ("取消预算上限",None),("预算2000元","2000.00")])
@@ -23,7 +23,7 @@ def test_budget_continuation_keeps_other_conditions(prior,goal,expected):
     assert prior == saved and "上一轮" in why
 
 @pytest.mark.parametrize("goal",["预算再加500元，再减200元","预算减三千元","取消预算，预算3000元",
-                                  "再加100美元","给我优惠点","预算改成3000元左右"])
+                                  "再加100美元","再加500","减200","再加1k","给我优惠点","预算改成3000元左右"])
 def test_uncertain_changes_do_not_replace_budget(prior,goal):
     nxt,_=continue_intent(prior,goal)
     assert nxt["clarifications"] and nxt["budget"]==prior["budget"]

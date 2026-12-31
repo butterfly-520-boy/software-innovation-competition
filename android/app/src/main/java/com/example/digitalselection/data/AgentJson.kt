@@ -28,10 +28,33 @@ object AgentJson {
             if (mode != "purchase") throw ContractException("当前任务不应包含选购建议")
             parseShopping(it.asJsonObject, resultId)
         }
+        val previous = d.get("previous_job_id")?.takeUnless { it.isJsonNull }?.asString
+        val continuation = try { d.get("continuation")?.takeUnless { it.isJsonNull }?.asJsonObject?.let { turn ->
+            val statuses = setOf("recommend","tradeoff","insufficient","no_match","clarify")
+            val from = turn.get("previous_job_id").asString
+            val statusBefore = turn.get("previous_status").asString
+            val statusAfter = turn.get("current_status").asString
+            require(mode=="purchase" && shopping!=null && from==previous && from.isNotBlank())
+            require(statusBefore in statuses && statusAfter==shopping.status && turn.get("current_result_id").asString==resultId)
+            val changes=turn.getAsJsonArray("changes").map { item ->
+                val change=item.asJsonObject
+                val field=change.get("field").asString
+                require(field in setOf("budget","min_storage_gb","min_ram_gb","max_weight_g","priorities","excluded"))
+                fun side(name:String) = change.get(name)?.takeUnless { it.isJsonNull }?.asJsonPrimitive?.also { require(it.isString) }?.asString
+                val before=side("before"); val after=side("after")
+                require(before!=after)
+                if(field in setOf("priorities","excluded")) require(listOfNotNull(before,after).all { shoppingFields.containsAll(it.split(",")) })
+                IntentChange(field,before,after)
+            }
+            require(changes.map { it.field }.distinct().size==changes.size)
+            val pending=turn.getAsJsonPrimitive("clarification_pending")
+            require(pending.isBoolean && pending.asBoolean==(shopping.status=="clarify" || shopping.intent.clarifications.isNotEmpty()))
+            ShoppingContinuation(from,statusBefore,statusAfter,resultId,changes,pending.asBoolean)
+        } } catch (_:Exception) { throw ContractException("多轮条件与当前建议版本不匹配") }
         return AgentJob(d.get("job_id").asString,d.get("task_id").asString,state,d.get("base_result_id").asString,resultId,
             d.get("goal").asString,info(d.getAsJsonObject("model")),counts(d.getAsJsonObject("usage")),counts(d.getAsJsonObject("limits")),
             events,d.getAsJsonArray("requests").map { it.asString },d.get("stop_reason")?.takeUnless { it.isJsonNull }?.asString,
-            mode, revision, runId, shopping, d.get("updated_at")?.takeUnless { it.isJsonNull }?.asString)
+            mode, revision, runId, shopping, d.get("updated_at")?.takeUnless { it.isJsonNull }?.asString, previous, continuation)
     }
     fun startBody(resultId:String,goal:String,quick:Boolean,purchase:Boolean=false,
                   confirmedQuotes:List<AgentQuote> = emptyList(), previousJobId:String? = null):String=JsonObject().apply {
